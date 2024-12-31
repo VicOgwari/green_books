@@ -1,0 +1,95 @@
+/* Modal Styles */
+.modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.5); /* Semi-transparent background */
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 999;
+  }
+  
+  .modal-content {
+    background: #fff;
+    max-height: 90%;
+    background-color: white;
+    padding: 20px;
+    border-radius: 8px;
+    width: 600px;
+    overflow-y: auto;
+    position: relative;
+    box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.2);
+  }
+  
+  .close-button {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: none;
+    border: none;
+    font-size: 24px;
+    cursor: pointer;
+  }
+  
+  .compulsory-section, .optional-section {
+    margin-bottom: 20px;
+  }
+  
+  .compulsory-section h3, .optional-section h3 {
+    color: #d9534f; /* Red color for required sections */
+  }
+  
+  .optional-section h3 {
+    color: #5bc0de; /* Blue color for optional sections */
+  }
+  
+  .form-group {
+    margin-bottom: 15px;
+  }
+  
+  input[type="text"], textarea, select {
+    width: 100%;
+    padding: 10px;
+    font-size: 16px;
+    margin-top: 5px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+  }
+  
+  textarea {
+    resize: vertical;
+  }
+  
+  .year-checkboxes {
+    display: flex;
+    gap: 10px;
+  }
+  
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+  
+  .modal-actions button {
+    padding: 10px 15px;
+    font-size: 16px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  
+  .modal-actions button[type="submit"] {
+    background-color: #5cb85c; /* Green button */
+    color: white;
+  }
+  
+  .modal-actions button[type="button"] {
+    background-color: #d9534f; /* Red button */
+    color: white;
+  }
+  
+ 

@@ -1,0 +1,32 @@
+.user-images-panel {
+    width: 200px;
+    padding: 10px;
+    background-color: #f4f4f9;
+    border-left: 1px solid #ddd;
+    overflow-y: auto;
+  }
+  
+  .user-images-panel h3 {
+    font-size: 1.2em;
+    margin-bottom: 8px;
+    text-align: center;
+  }
+  
+  .images-container {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  
+  .user-image {
+    width: 100%;
+    height: auto;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: transform 0.2s ease;
+  }
+  
+  .user-image:hover {
+    transform: scale(1.05);
+  }
+  

@@ -1,0 +1,145 @@
+.publisher-container {
+    position: relative;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    background: linear-gradient(135deg, #004d00, #008000); /* Green color palette */
+    color: white;
+    text-align: center;
+}
+
+.publisher-overlay {
+    padding: 20px;
+    z-index: 1;
+}
+
+.publisher-title {
+    font-size: 3rem;
+    margin-bottom: 20px;
+    color: #e6ffe6;
+}
+
+.publisher-text {
+    font-size: 1.2rem;
+    max-width: 600px;
+    margin-bottom: 30px;
+    line-height: 1.6;
+    color: #ccffcc;
+}
+
+.page-paragraph {
+    font-size: 1.2rem;
+    max-width: 800px;
+    margin: 0 auto 30px;
+    line-height: 1.5;
+    color: #cccccc;
+}
+
+.publish-button {
+    background-color: #33cc33;
+    color: white;
+    font-size: 1.5rem;
+    padding: 15px 30px;
+    border: none;
+    border-radius: 50px;
+    box-shadow: 0 4px 15px rgba(51, 204, 51, 0.5);
+    cursor: pointer;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.publish-button:hover {
+    transform: scale(1.1);
+    box-shadow: 0 6px 25px rgba(51, 204, 51, 0.7);
+}
+
+.publisher-features {
+    display: flex;
+    justify-content: center;
+    margin-top: 50px;
+    z-index: 1;
+}
+
+.feature-box {
+    background-color: #006600;
+    padding: 20px;
+    margin: 0 20px;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 180px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+}
+
+.feature-icon {
+    font-size: 2rem;
+    margin-bottom: 10px;
+    color: #33cc33;
+}
+
+.feature-box p {
+    font-size: 1rem;
+    color: #e6ffe6;
+}
+
+.manuscript-section {
+    background-color: #004d00;
+    padding: 40px;
+    margin-top: 60px;
+    text-align: center;
+    z-index: 1;
+}
+
+.manuscript-section h2 {
+    font-size: 2.5rem;
+    margin-bottom: 20px;
+    color: #ccffcc;
+}
+
+.manuscript-text {
+    font-size: 1.2rem;
+    max-width: 700px;
+    margin: 0 auto;
+    line-height: 1.6;
+    color: #b3ffb3;
+}
+
+.publisher-footer {
+    margin-top: 50px;
+    z-index: 1;
+}
+
+.publisher-footer h2 {
+    font-size: 2rem;
+    color: #e6ffe6;
+}
+
+.contribute-button {
+    background-color: #4dff4d;
+    color: white;
+    font-size: 1.3rem;
+    padding: 15px 30px;
+    border: none;
+    border-radius: 50px;
+    box-shadow: 0 4px 15px rgba(77, 255, 77, 0.5);
+    cursor: pointer;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.contribute-button:hover {
+    transform: scale(1.1);
+    box-shadow: 0 6px 25px rgba(77, 255, 77, 0.7);
+}
+
+.publisher-background-video {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: 0;
+    opacity: 0.2;
+}

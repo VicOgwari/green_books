@@ -1,0 +1,64 @@
+.document-view-container {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 20px;
+    background-color: #f5f7fa;
+    color: #333;
+    height: 100vh;
+  }
+  
+  .document-section {
+    width: 65%;
+    padding: 20px;
+    background-color: white;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    border-radius: 8px;
+  }
+  
+  .document-title {
+    font-size: 1.8rem;
+    color: #2c3e50;
+    margin-bottom: 20px;
+    text-align: center;
+  }
+  
+  .document-iframe {
+    width: 100%;
+    height: 80vh;
+    border: none;
+  }
+  
+  .loading-message {
+    font-size: 1.2rem;
+    text-align: center;
+    margin: 20px;
+  }
+  
+  .notes-section {
+    width: 30%;
+    padding: 20px;
+    background-color: #fafafa;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    border-radius: 8px;
+  }
+  
+  .notes-textarea {
+    width: 100%;
+    height: 75vh;
+    font-size: 1rem;
+    padding: 10px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    resize: none;
+    background-color: #fff;
+    color: #333;
+    line-height: 1.6;
+  }
+  
+  .notes-textarea:focus {
+    outline: none;
+    border-color: #3498db;
+    background-color: #f0f8ff;
+  }
+  

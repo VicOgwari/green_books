@@ -1,0 +1,36 @@
+.lecture-recorder {
+    display: flex;
+    height: 100vh;
+  }
+  
+  .left-section {
+    width: 30%;
+    padding: 20px;
+    border-right: 2px solid #ccc;
+    box-sizing: border-box;
+  }
+  
+  .right-section {
+    width: 70%;
+    padding: 20px;
+    box-sizing: border-box;
+  }
+  
+  /* Optional: Add some responsive styles */
+  @media (max-width: 768px) {
+    .lecture-recorder {
+      flex-direction: column;
+    }
+  
+    .left-section,
+    .right-section {
+      width: 100%;
+      border-right: none;
+      border-bottom: 2px solid #ccc;
+    }
+  
+    .right-section {
+      border-bottom: none;
+    }
+  }
+  

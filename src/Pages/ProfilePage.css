@@ -1,0 +1,23 @@
+.profile-container {
+  display: flex;
+}
+
+.profile-sidebar {
+  width: 100%;
+  background-color: #f5f5f5;
+  padding: 20px;
+}
+
+.main-content {
+  width: 100%;
+  padding: 20px;
+}
+
+.contribution-tracker {
+  margin-bottom: 40px;
+}
+
+.activity-feed ul {
+  list-style-type: none;
+  padding-left: 0;
+}

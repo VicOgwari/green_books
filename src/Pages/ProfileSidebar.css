@@ -1,0 +1,82 @@
+/* Container for the entire profile sidebar */
+.profile-sidebar {
+    max-width: 300px;
+    background-color: #f9f9f9;
+    border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    padding: 20px;
+    margin-top: 20px;
+    margin-left: 20px;
+    font-family: 'Arial', sans-serif;
+  }
+  
+  /* Profile header with profile picture and name */
+  .profile-header {
+    display: flex;
+    margin-bottom: 20px;
+  }
+  
+  .profile-header img {
+    border-radius: 50%;
+    width: 100px;
+    height: 100px;
+    object-fit: cover;
+    margin-right: 15px;
+  }
+  
+  .profile-header h2 {
+    margin: 0;
+    font-size: 24px;
+    text-align: start;
+    margin-top: 10px;
+    color: #333;
+  }
+  
+  /* Bio section with italics */
+  .profile-header p {
+    font-style: italic;
+    color: #666;
+  }
+  
+  /* Follow button */
+  .profile-header button {
+    margin-top: 10px;
+    width: 140px;
+    padding: 8px 16px;
+    background-color: #007bff;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+  }
+  
+  .profile-header button:hover {
+    background-color: #0056b3;
+  }
+  
+  /* Profile details section */
+  .profile-details h3 {
+    margin-top: 0;
+    font-size: 18px;
+    color: #333;
+  }
+  
+  .profile-details p {
+    margin: 5px 0;
+    color: #555;
+  }
+  
+  .profile-details strong {
+    color: #333;
+  }
+  
+  /* Recent Activity list */
+  .recent-activity {
+    margin-top: 15px;
+  }
+  
+  .recent-activity p {
+    color: #555;
+    font-size: 14px;
+  }
+  

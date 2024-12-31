@@ -1,0 +1,122 @@
+/* Header.css */
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 20px;
+  width: 100%;
+  box-sizing: border-box;
+  background-color: #013503;
+  color: white; /* White text */
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1); /* Subtle shadow */
+  /* position: sticky;  */
+  top: 0; /* Stick to the top */
+  z-index: 1000; /* Ensure it stays above other content */
+}
+
+.title {
+  font-family: 'Helvetica', serif;
+  font-size: 30px;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  font-weight: bold;
+}
+
+.logo {
+  font-size: 24px;
+  font-weight: bold;
+}
+
+.navbar {
+  display: flex;
+}
+
+.nav-links {
+  list-style: none;
+  background-color: #040404;
+  display: flex;
+  gap: 15px;
+}
+
+.nav-item {
+  position: relative;
+  padding: 10px;
+  border-radius: 8px;
+  transition: background-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.nav-item a {
+  text-decoration: none;
+  color: white;
+  font-family: 'Arial', sans-serif;
+  font-size: 18px;
+}
+
+.nav-item:hover {
+  background-color: #555;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+  color: #ddd;
+}
+
+.nav-item:hover a {
+  color: #ddd;
+}
+
+.nav-item a.active {
+  color: #d9c239;
+}
+
+.nav-item1 a.active {
+  color: #d92727;
+}
+
+.nav-item2 a.active {
+  color: #39d751;
+}
+
+/* New styling for profile item */
+.profile-item a.active {
+  color: 'wheat'; /* Customize the color when active */
+}
+
+.nav-link {
+  text-decoration: none;
+  color: white;
+  font-size: 16px;
+  transition: color 0.3s;
+}
+
+.nav-link:hover {
+  color: #FFD700; /* Gold color on hover */
+}
+
+.user-name {
+  font-size: 16px;
+  color: white;
+}
+
+/* Media query for smaller screens */
+@media (max-width: 768px) {
+  .header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .nav-links {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .nav-link {
+    padding: 10px 0;
+    width: 100%;
+    text-align: left;
+  }
+}
+
+.website-icon {
+  width: 32px; /* Adjust as needed */
+  height: 32px; /* Adjust as needed */
+  margin-right: 10px; /* Space between icon and title */
+}

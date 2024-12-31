@@ -1,0 +1,46 @@
+.studio-container {
+    position: relative;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: linear-gradient(135deg, #1f1f2e, #2b2b40);
+    color: white;
+    text-align: center;
+    padding: 40px 20px;
+    max-width: 100%;
+    overflow-x: hidden; /* Prevent horizontal overflow */
+}
+
+.studio-features {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap; /* Wrap content on smaller screens */
+    margin-top: 50px;
+    gap: 20px; /* Avoid fixed margins */
+}
+
+.feature-box {
+    width: calc(100% - 40px); /* Adjust size for mobile */
+    max-width: 300px; /* Optional cap */
+}
+
+@media (max-width: 768px) {
+    .studio-container {
+        padding: 20px 10px; /* Reduce padding on smaller devices */
+    }
+
+    .studio-title {
+        font-size: 2rem; /* Adjust title size */
+    }
+
+    .studio-text {
+        font-size: 1rem;
+        line-height: 1.4;
+    }
+
+    .feature-box {
+        margin: 20px 0;
+        width: 100%; /* Full-width on smaller devices */
+    }
+}
