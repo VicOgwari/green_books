@@ -1,338 +1,249 @@
-/* General styles */
+/* General Styles */
 body {
-    margin: 0;
-    font-family: Arial, sans-serif;
-    background-color: #f8f9fa;
-    color: #333;
-  }
-  
-  .container {
-    max-width: 1200px;
-    margin: 0 auto;
-    padding: 20px;
-  }
-  
-  /* Hero section */
-  .hero {
-    background: linear-gradient(135deg, #f6d365 0%, #0b52a8 100%);
-    color: #fff;
-    text-align: center;
-    padding: 60px 20px;
-  }
-  
-  .hero h1 {
-    font-size: 2.5rem;
-    margin-bottom: 20px;
-  }
-  
-  .hero p {
-    font-size: 1.2rem;
-    margin-bottom: 40px;
-  }
-  
-  .hero button {
-    background-color: #fff;
-    color: #fda085;
-    border: none;
-    padding: 15px 30px;
-    font-size: 1rem;
-    cursor: pointer;
-    border-radius: 5px;
-    transition: background-color 0.3s ease;
-  }
-  
-  .hero button:hover {
-    background-color: #f8f9fa;
-  }
-  
-  /* About us section */
-  .about {
-    background-color: #eee;
-    padding: 50px 20px;
-    text-align: center;
-  }
-  
-  .about h2 {
-    font-size: 2rem;
-    margin-bottom: 20px;
-  }
-  
-  .about p {
-    font-size: 1.1rem;
-    max-width: 800px;
-    margin: 0 auto;
-  }
-  
-  /* Featured categories */
-  .categories {
-    background-color: #333;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 20px;
-    padding: 50px 20px;
-  }
-  
-  .category-card {
-    display: flex;
-    flex-direction: column;
-    background-color: #fff;
-    border: 1px solid #ddd;
-    border-radius: 10px;
-    padding: 20px;
-    text-align: center;
-    transition: box-shadow 0.3s ease;
-  }
-  
-  .category-card:hover {
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-  }
-  
-  .category-card img {
-    max-width: 100px;
-    margin-bottom: 20px;
-  }
-  
-  .category-card h3 {
-    font-size: 1.2rem;
-  }
-  
-  /* How it works */
-  .how-it-works {
-    background-color: #fff;
-    padding: 50px 20px;
-  }
-  
-  .how-it-works h2 {
-    text-align: center;
-    font-size: 2rem;
-    margin-bottom: 40px;
-  }
-  
-  .steps-container {
-    display: flex;
-    justify-content: space-between;
-    gap: 20px;
-    flex-wrap: wrap;
-  }
-  
-  .step {
-    z-index: 1;
-    flex: 1;
-    min-width: 200px;
-    background-color: #f6f6f6;
-    padding: 20px;
-    text-align: center;
-    justify-content: center;
-    border-radius: 10px;
-  }
-  
-  .step h4 {
-    font-size: 1.2rem;
-    margin-bottom: 10px;
-  }
-  
-  .step p {
-    font-size: 1rem;
-  }
-  
-  /* Testimonials */
-  .testimonials {
-    background: #77a2f3;
-    padding: 50px 20px;
-  }
-  
-  .testimonials h2 {
-    text-align: center;
-    font-size: 2rem;
-    margin-bottom: 40px;
-  }
-  
-  .testimonials-container {
-    display: flex;
-    justify-content: space-around;
-    gap: 20px;
-    flex-wrap: wrap;
-  }
-  
-  .testimonial-card {
-    flex: 1;
-    min-width: 200px;
-    background-color: #fff;
-    padding: 20px;
-    text-align: center;
-    border-radius: 10px;
-    border: 1px solid #ddd;
-  }
-  
-  .testimonial-card img {
-    width: 80px;
-    height: 80px;
-    border-radius: 50%;
-    margin-bottom: 20px;
-  }
-  
-  .testimonial-card p {
-    font-style: italic;
-    font-size: 1rem;
-  }
-  
-  .testimonial-card h4 {
-    font-size: 1.2rem;
-    margin-top: 10px;
-  }
-  
-  /* Impact statistics */
-  .stats {
-    background: #ddf066;
-    padding: 50px 20px;
-    text-align: center;
-  }
-  
-  .stats h2 {
-    font-size: 2rem;
-    margin-bottom: 40px;
-  }
-  
-  .stats-container {
-    display: flex;
-    justify-content: space-around;
-    flex-wrap: wrap;
-    gap: 20px;
-  }
-  
-  .stat {
-    flex: 1;
-    min-width: 150px;
-    background-color: #f6f6f6;
-    padding: 20px;
-    border-radius: 10px;
-  }
-  
-  .stat h3 {
-    font-size: 2rem;
-    margin-bottom: 10px;
-  }
-  
-  .stat p {
-    font-size: 1rem;
-  }
-  
-  .institutions-box {
-    margin-top: 20px;
-    padding: 20px;
-    background-color: #f6f6f6;
-    border-radius: 10px;
-    max-height: 210px; /* Limit height for scrollable effect */
-    overflow-y: auto; /* Enable scrolling for overflow */
-  }
-  
-  .institutions-box h3 {
-    font-size: 1.5rem;
-    margin-bottom: 10px;
-  }
-  
-  .institutions-box ul {
-    list-style-type: none;
-    padding: 0;
-    margin: 0;
-  }
-  
-  .institutions-box ul li {
-    font-size: 1rem;
-    padding: 5px 0;
-    border-bottom: 1px solid #ddd;
-  }
-  
-  .institutions-box ul li:last-child {
-    border-bottom: none; /* Remove border for the last item */
-  }
-  
-  /* Mobile responsiveness */
-  @media (max-width: 768px) {
-    .steps-container, .testimonials-container, .stats-container {
-      flex-direction: column;
-      align-items: center;
-    }
-  
-    .hero h1 {
-      font-size: 2rem;
-    }
-  }
-  
-  .blog-section {
-    padding: 20px;
-    background-color: #9cd8f1;
-    text-align: center;
-    justify-content: center;
-  }
-  
-  .blog-posts-container {
-    display: flex;
-    flex-wrap: wrap;
-    width: 100%;
-    margin-top: 20px;
-    justify-content: center;
-    gap: 1rem;
+  font-family: "Poppins", sans-serif;
+  background-color: #0d1b2a;
+  color: white;
+  margin: 0;
+  padding: 0;
 }
 
-.blog-post-card {
-    width: 100%;
-    max-width: 300px;
-    background-color: #f9f9f9;
-    border: 1px solid #ddd;
-    padding: 1rem;
-    cursor: pointer;
-    border-radius: 8px;
-    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-    transition: transform 0.3s;
+/* Hero Section */
+.hero {
+  background: linear-gradient(135deg, #65f668, #0b52a8);
+  text-align: center;
+  padding: 80px 20px;
+  border-bottom: 5px solid #2575fc;
 }
 
-.blog-post-card:hover {
-    transform: scale(1.02);
+.hero-content {
+  max-width: 600px;
+  margin: auto;
 }
 
-.blog-post-image {
-    width: 45%;
-    height: 50%;
-    height: auto;
-    margin-bottom: 0.5rem;
-    border-radius: 8px;
+.hero h1 {
+  font-size: 2.5rem;
+  margin-bottom: 15px;
 }
 
-.blog-post-details {
-    display: flex;
-    flex-direction: column;
-    margin-top: 0.5rem;
-    font-size: 0.9rem;
-    color: #555;
+.hero p {
+  font-size: 1.2rem;
+  margin-bottom: 30px;
 }
 
-.blog-post-stats span {
-    margin-right: 0.5rem;
+.hero-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 15px;
 }
 
-  
-.create-post-button {
-  background: linear-gradient(135deg, #6a11cb, #2575fc); /* Gradient background */
-  color: white; /* Text color */
-  font-size: 16px; /* Font size */
-  font-weight: bold; /* Make the text bold */
-  padding: 10px 20px; /* Padding for the button */
-  border: none; /* Remove borders */
-  border-radius: 25px; /* Rounded corners */
-  cursor: pointer; /* Pointer cursor on hover */
-  box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.1); /* Subtle shadow */
-  transition: all 0.3s ease; /* Smooth transition for hover effects */
+.hero-btn {
+  background: linear-gradient(135deg, #6a11cb, #2575fc);
+  color: white;
+  font-size: 16px;
+  font-weight: bold;
+  width: 300px;
+  padding: 12px 25px;
+  border: none;
+  border-radius: 25px;
+  cursor: pointer;
+  transition: all 0.3s ease-in-out;
 }
 
-.create-post-button:hover {
-  background: linear-gradient(135deg, #2575fc, #6a11cb); /* Reverse gradient on hover */
-  transform: scale(1.05); /* Slightly increase size */
-  box-shadow: 0px 6px 10px rgba(0, 0, 0, 0.2); /* More prominent shadow */
+.hero-btn:hover {
+  background: linear-gradient(135deg, #2575fc, #6a11cb);
+  transform: scale(1.05);
+  box-shadow: 0px 6px 10px rgba(0, 0, 0, 0.2);
+}
+
+/* Blog Sections */
+.trending-section, .blog-section {
+  text-align: center;
+  padding: 0px 0px;
+  margin-top: 40px;
+  margin-bottom: 40px;
+  padding: 20px;
+}
+
+.trending-section h2, .blog-section h2 {
+  font-size: 28px;
+  color: #64aaf0;
+  text-align: center;
+  font-weight: bold;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  margin-bottom: 20px;
+}
+
+.blog-container {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+.blog-card {
+  background: #1b263b;
+  padding: 20px;
+  border-radius: 10px;
+  text-align: center;
+  max-width: 300px;
+  cursor: pointer;
+  transition: transform 0.3s ease-in-out;
+}
+
+.blog-card:hover {
+  transform: scale(1.05);
+}
+
+.blog-card h4 {
+  color: #65f668;
+  font-size: 1.2rem;
+}
+
+.blog-image {
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
+  margin: 10px 0;
+}
+
+.blog-author {
+  font-size: 0.9rem;
+  color: #bbb;
+}
+
+/* Create Post Button */
+.create-post-btn {
+  background: linear-gradient(135deg, #6a11cb, #2575fc);
+  color: white;
+  font-size: 16px;
+  font-weight: bold;
+  padding: 12px 25px;
+  border: none;
+  border-radius: 25px;
+  cursor: pointer;
+  transition: all 0.3s ease-in-out;
+  margin-bottom: 20px;
+}
+
+.create-post-btn:hover {
+  background: linear-gradient(135deg, #2575fc, #6a11cb);
+  transform: scale(1.05);
+  box-shadow: 0px 6px 10px rgba(0, 0, 0, 0.2);
+}
+
+/* Blog Section */
+.blog-section {
+  padding: 0px 20px;
+  text-align: center;
+}
+
+/* Blog Grid */
+.blog-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 20px;
+  justify-content: center;
+}
+
+/* Blog Card */
+.blog-card {
+  background: #1b263b;
+  padding: 20px;
+  border-radius: 10px;
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.3s ease-in-out, box-shadow 0.3s;
+  position: relative;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.blog-card:hover {
+  transform: scale(1.03);
+  box-shadow: 0 5px 15px rgba(0, 255, 0, 0.3);
+}
+
+/* Trending Badge */
+.trending-badge {
+  position: absolute;
+  top: -10px;
+  left: 10px;
+  background: #ff4757;
+  color: white;
+  padding: 5px 10px;
+  font-size: 0.8rem;
+  border-radius: 15px;
+  font-weight: bold;
+}
+
+/* Blog Title */
+.blog-title {
+  font-size: 1.4rem;
+  color: white;
+  margin-bottom: 10px;
+}
+
+/* Blog Preview */
+.blog-preview {
+  color: #ddd;
+  font-size: 1rem;
+  line-height: 1.5;
+  margin-bottom: 15px;
+}
+
+/* Blog Image */
+.blog-image {
+  width: 100%;
+  height: 180px;
+  object-fit: cover;
+  margin: 10px, auto;
+  border-radius: 8px;
+  margin-bottom: 10px;
+}
+
+/* Blog Meta (Author & Stats) */
+.blog-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.9rem;
+  color: #bbb;
+}
+
+.blog-stats {
+  display: flex;
+  gap: 10px;
+}
+
+.blog-stats span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
 }
 
 
-.create-post-button:hover {
-  background-color: #0056b3;
+/* Blog Filters Styling */
+.blog-filters {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 30px; /* Adds space between filters & blog posts */
 }
-  
+
+/* Dropdown Styles */
+.blog-filters select {
+  padding: 10px 15px;
+  font-size: 16px;
+  border: 2px solid #3498db;
+  border-radius: 8px;
+  background: #ecf0f1;
+  color: #2c3e50;
+  cursor: pointer;
+  transition: 0.3s ease-in-out;
+}
+
+.blog-filters select:hover {
+  border-color: #8e44ad;
+  background: #dfe6e9;
+}

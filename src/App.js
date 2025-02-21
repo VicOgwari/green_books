@@ -1,36 +1,23 @@
 import Header from "./Header"
 import Footer from "./Footer"
-import Content from "./Content"
 import { useState, useEffect } from 'react'
-import DocumentItem from "./DocumentItem"
-import SelectableBox from "./SchoolItem"
-import NavBar from "./NavBar"
 import DepartmentShelf from "./DepartmentShelf"
-import DocumentUpload from "./DocumentUpload"
 import { Routes, Route } from "react-router-dom"
 import Studio from "./Pages/Studio"
 import BlogEditor from "./Pages/BlogEditor"
-import DocumentView from "./Pages/DocumentView"
-import SignIn from "./Pages/SignIn"
 import Home from "./Home"
 import DocumentViewer from "./Pages/DocumentViewer"
 import Library from "./Pages/Library"
 import ProfilePage from "./Pages/ProfilePage"
-import BlogCanvas from "./Pages/BlogCanvas"
-import LectureRecording from "./Pages/LectureRecording"
+import LectureRecorder from "./Pages/LectureRecorder"
+import LectureSharing from "./Pages/LectureSharing"
 import Publisher from "./Pages/Publisher"
-import TwitterLogin from "./Pages/TwitterLogin"
-import RetrieveDocuments from "./Pages/RetrieveDocuments"
-import SignUp from "./Auth/SignUp"
-import SignIn1 from "./Auth/SignIn"
-import DocSorting from "./Pages/DocSorting"
 import axios from "axios"
 import { jwtDecode } from "jwt-decode"
-import VideoUploadModal from "./VideoUploadModal"
 import EditProfilePage from "./Pages/EditProfilePage"
 import BlogPostView from "./Pages/BlogPostView"
-import useDynamicTitle from "./useDynamicTab";
-
+import Developer from "./Developer"
+import './App.css'
 // const jwt = require('jsonwebtoken');
 // require('dotenv').config()
 
@@ -41,7 +28,33 @@ function App() {
 
   let userId;
   const [currentUser, setCurrentUser] = useState();
+  const [installPrompt, setInstallPrompt] = useState(null);
+  const [isInstalled, setIsInstalled] = useState(false);
   const token = localStorage.getItem('token');
+  const TRIGGER = process.env.TRIGGER;
+
+
+  useEffect(() => {
+    window.addEventListener("beforeinstallprompt", (event) => {
+      event.preventDefault(); 
+      setInstallPrompt(event);
+    });
+
+    window.addEventListener("appinstalled", () => {
+      setIsInstalled(true);
+    });
+  }, []);
+
+  const handleInstall = () => {
+    if (installPrompt) {
+      installPrompt.prompt();
+      installPrompt.userChoice.then((choice) => {
+        if (choice.outcome === "accepted") {
+          console.log("User installed the app.");
+        }
+      });
+    }
+  };
    
   const fetchUserData = async (userId) => {
     try {
@@ -50,7 +63,7 @@ function App() {
         throw new Error('No token found');
       }
 
-      const currentUserResponse = await axios.get(`http://localhost:5000/api/users/${userId}`, {
+      const currentUserResponse = await axios.get(`${TRIGGER}/api/users/${userId}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       setCurrentUser(currentUserResponse.data);
@@ -169,18 +182,25 @@ function App() {
   return (
     <div className='App'>
       <Header/>
-      {/* <LectureRecording/> */}
+      {/* Install Button */}
+      {!isInstalled && installPrompt && (
+        <button className="install-btn" onClick={handleInstall}>
+          📲 Install App
+        </button>
+      )}
       <Routes>
           <Route exact path="/" element={<Home schools={schools}/>} />
           <Route path="/library" element={<Library schools={schools}/>} />
           <Route path="/studio" element={<Studio />} />
+          <Route path="/developer" element={<Developer />} />
           <Route path="/publisher" element={<Publisher/>} />
           <Route path="/blogEditor/:blogId?" element={<BlogEditor userId={userId} />} />
           <Route path="/blogPost/:blogId" element={<BlogPostView/>} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/editProfile" element={<EditProfilePage/>} />
           <Route path="/departmentShelf/:school" element={<DepartmentShelf />} />
-          <Route path="/lecture/:title" element = {<LectureRecording/>} />
+          <Route path="/lecture/:title" element = {<LectureRecorder/>} />
+          <Route path="/lecture-sharing/:title" element={<LectureSharing />} />
           <Route path="/document/:id" element = {<DocumentViewer currentUser={currentUser}/>} />
           <Route path="/profile/:userId" element={<ProfilePage/>} />
       </Routes>     

@@ -1,6 +1,6 @@
 // middleware/authenticateUser.js
 const jwt = require('jsonwebtoken');
-require('dotenv').config();
+// require('dotenv').config();
 
 
 

@@ -1,6 +1,7 @@
 require('dotenv').config();
-const multer = require('multer');
-const admin = require('firebase-admin');
+// const functions = require("firebase-functions");
+const admin = require("firebase-admin");
+// const multer = require('multer');
 const express = require('express');
 const mongoose = require('mongoose');
 const jwt = require('jsonwebtoken');
@@ -32,8 +33,8 @@ app.use(cors());
 admin.initializeApp({
   storageBucket: 'green-books-21d43.appspot.com' 
 });
-const bucket = admin.storage().bucket();
-const upload = multer({ storage: multer.memoryStorage() });
+// const bucket = admin.storage().bucket();
+// const upload = multer({ storage: multer.memoryStorage() });
 
 // Initialize Google OAuth2 Client
 const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
@@ -283,26 +284,27 @@ app.post('/auth/google', async (req, res) => {
 });
 
 // Route to handle Email/Password Sign-In
-app.post('/auth/login', async (req, res) => {
-    const { email, password } = req.body;
-    try {
-      const user = await User.findOne({ email });
-      if (!user || !user.passwordHash) {
-        return res.status(400).json({ message: 'User not found or incorrect login method' });
-      }
-  
-      const isPasswordCorrect = await bcrypt.compare(password, user.passwordHash);
-      if (!isPasswordCorrect) {
-        return res.status(400).json({ message: 'Invalid credentials' });
-      }
-  
-      // Create and return JWT or session
-      const token = jwt.sign({ userId: user._id }, JWT_SECRET);
-      res.json({ token });
-    } catch (error) {
-      res.status(500).json({ message: 'Error logging in', error });
+app.get('/api/users/:id', async (req, res) => {
+  const userId = req.params.id;
+
+  if (!mongoose.Types.ObjectId.isValid(userId)) {
+    console.error('Invalid ID:', userId);
+    return res.status(400).json({ message: 'Invalid user ID' });
+  }
+
+  try {
+    const user = await User.findById(userId).select('-password');
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
     }
+
+    res.json(user);
+  } catch (error) {
+    console.error('Error fetching user:', error);
+    res.status(500).json({ message: 'Server error' });
+  }
 });
+
 
 // Route to verify session
 app.get('/auth/verify', (req, res) => {
@@ -550,3 +552,5 @@ const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
 });
+
+// exports.api = functions.https.onRequest(app);

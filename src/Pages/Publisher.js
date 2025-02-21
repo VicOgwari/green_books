@@ -32,7 +32,19 @@ const Publisher = () => {
   const [previewImage, setPreviewImage] = useState(null);
   const [showVideoModal, setShowVideoModal] = useState(false);
   const [selectedVideoFile, setSelectedVideoFile] = useState(null);
+  const [selectedInstitution, setSelectedInstitution] = useState('');
+  const [customInstitution, setCustomInstitution] = useState('');
+
+  const universities = [
+    "Harvard University",
+    "Stanford University",
+    "MIT",
+    "None of the above"
+  ];
+  
+
   const navigate = useNavigate();
+  const TRIGGER = process.env.REACT_APP_TRIGGER;
   const topRef = useRef(null); 
   useEffect(() => {
     const token = localStorage.getItem('token');
@@ -103,6 +115,17 @@ const Publisher = () => {
   };
   
 
+  const handleCustomInstitutionChange = (e) => {
+    setCustomInstitution(e.target.value);
+  };
+
+  const handleInstitutionChange = (e) => {
+    setSelectedInstitution(e.target.value);
+    if (e.target.value !== "None of the above") {
+      setCustomInstitution(""); // Reset manual input when choosing a predefined university
+    }
+  };
+  
   const openModal = () => {
     setIsModalOpen(true);
   };
@@ -291,7 +314,7 @@ const Publisher = () => {
       const { fileHash } = fileDetails[index];
         // Function to check MongoDB for existing files with the same hash
       const checkDuplicate = async () => {
-        const response = await fetch(`http://localhost:3500/api/check-duplicate?fileHash=${fileHash}`);
+        const response = await fetch(`${TRIGGER}/api/check-duplicate?fileHash=${fileHash}`);
         if (!response.ok) {
           const errorText = await response.text(); // Get the response as text
           console.error('Error fetching duplicate check:', errorText);
@@ -414,7 +437,7 @@ const Publisher = () => {
     };
   
     try {
-      const response = await axios.post('http://localhost:3500/api/documents', metadata, {
+      const response = await axios.post(`${TRIGGER}/api/documents`, metadata, {
         headers: {
           'Content-Type': 'application/json',
         },
@@ -560,32 +583,56 @@ const Publisher = () => {
             <button className="close-button" onClick={handleCloseModal}>
               &times;
             </button>
-            
+
             <div ref={topRef}></div>
 
             <form onSubmit={handleUpload}>
-              <div style={{marginBottom: '25px', width: '100%', alignItems: 'center'}}>
-                <h3 style={{color: 'white', backgroundColor: 'black', padding: '10px'}}>{selectedFiles[currentIndex].name}</h3>
-                <p style={{color: 'aquamarine'}}>Note: All selected documents are published in one school at a time.</p>
+              <div style={{ marginBottom: '25px', width: '100%', alignItems: 'center' }}>
+                <h3 style={{ color: 'white', backgroundColor: 'black', padding: '10px' }}>
+                  {selectedFiles[currentIndex].name}
+                </h3>
+                <p style={{ color: 'aquamarine' }}>
+                  Note: All selected documents are published in one school at a time.
+                </p>
 
-              
+                {/* Institution Selection */}
+                <h2 style={{ color: 'white', marginTop: '20px' }}>Select Institution:</h2>
+                <select 
+                  value={selectedInstitution}
+                  onChange={handleInstitutionChange}
+                >
+                  <option value="">- Select Institution -</option>
+                  {universities.map((uni, index) => (
+                    <option key={index} value={uni}>{uni}</option>
+                  ))}
+                </select>
 
-                <h2 htmlFor="school-select" style={{color: 'white', marginTop: '20px'}}>Select School:</h2>
-                <div className='form-group'>
-                  <select 
-                    id="school-select"
-                    value={selectedSchool}
-                    onChange={handleSchoolChange}
-                  >
+                {/* Manual Institution Input */}
+                {selectedInstitution === "None of the above" && (
+                  <input
+                    type="text"
+                    value={customInstitution}
+                    onChange={handleCustomInstitutionChange}
+                    placeholder="Enter institution name"
+                  />
+                )}
+
+                {/* School Selection */}
+                <h2 style={{ color: 'white', marginTop: '20px' }}>Select School:</h2>
+                <div className="form-group">
+                  <select id="school-select" value={selectedSchool} onChange={handleSchoolChange}>
                     <option value="">-select a school-</option>
                     {Object.keys(schoolToIndexMap).map((school, index) => (
                       <option key={index} value={school}>{school}</option>
                     ))}
                   </select>
 
+                  {/* Department Selection */}
                   {selectedSchool && (
                     <div>
-                      <h3 htmlFor="department-select" style={{color: 'white', marginTop: '30px', marginBottom: '7px'}}>Select Department:</h3>
+                      <h3 style={{ color: 'white', marginTop: '30px', marginBottom: '7px' }}>
+                        Select Department:
+                      </h3>
                       <select 
                         id="department-select"
                         value={fileDetails[currentIndex].department}
@@ -610,14 +657,14 @@ const Publisher = () => {
                         alt="icon" 
                         className="document-icon"
                       />
-                      <h4 style={{color: 'aquamarine'}}> {`Describe this document: "${selectedFiles[currentIndex].name}"`} </h4>
-                      <div>
-                        <textarea
-                          placeholder="Enter document description"
-                          value={fileDetails[currentIndex]?.description || ''}
-                          onChange={handleDescriptionChange}
-                        />
-                      </div>
+                      <h4 style={{ color: 'aquamarine' }}>
+                        {`Describe this document: "${selectedFiles[currentIndex].name}"`}
+                      </h4>
+                      <textarea
+                        placeholder="Enter document description"
+                        value={fileDetails[currentIndex]?.description || ''}
+                        onChange={handleDescriptionChange}
+                      />
 
                       <div className="document-level-section">
                         <h4>Select Document Level</h4>
@@ -637,10 +684,12 @@ const Publisher = () => {
                         </div>
                       </div>
 
-                      <h4 style={{marginBottom: '5px', color: 'white', marginTop: '10px'}}>Document Type</h4>
+                      <h4 style={{ marginBottom: '5px', color: 'white', marginTop: '10px' }}>
+                        Document Type
+                      </h4>
                       <div className="document-type-section">
-                        <div style={{display: 'flex', flexDirection: 'row', width: '80%', marginLeft: '35px'}}>
-                          <div style={{flex: '1'}}>
+                        <div style={{ display: 'flex', flexDirection: 'row', width: '80%', marginLeft: '35px' }}>
+                          <div style={{ flex: '1' }}>
                             <input 
                               type="checkbox" 
                               id="test-paper" 
@@ -649,7 +698,7 @@ const Publisher = () => {
                             />
                             <label htmlFor="test-paper">Past Test Paper</label>
                           </div>
-                          <div style={{flex: '1'}}>
+                          <div style={{ flex: '1' }}>
                             <input 
                               type="checkbox" 
                               id="course-content" 
@@ -667,17 +716,17 @@ const Publisher = () => {
 
               {/* Document preview image selection */}
               <div>
-                
                 {fileDetails[currentIndex].coverArt && (
-                  <div className="">
+                  <div>
                     <img 
-                    src={URL.createObjectURL(fileDetails[currentIndex].coverArt)} 
-                    alt="Preview" style={{ width: '100px', height: '100px', marginTop: '10px' }} 
+                      src={URL.createObjectURL(fileDetails[currentIndex].coverArt)} 
+                      alt="Preview" 
+                      style={{ width: '100px', height: '100px', marginTop: '10px' }} 
                     />
                   </div>
                 )}
 
-              <h4>Cover art:</h4>
+                <h4>Cover art:</h4>
                 <input 
                   type="file" 
                   accept="image/*" 
@@ -685,23 +734,24 @@ const Publisher = () => {
                 />
               </div>
 
-               {/* Background color button */}
-               <button 
-                  type="button" 
-                  onClick={handleBackgroundColorChange} 
-                  style={{ 
-                    backgroundColor: fileDetails[currentIndex].backgroundColor,
-                     color: '#fff', padding: '10px', border: 'none', cursor: 'pointer' }}
-                >
-                  Change Background Color
-                </button>
+              {/* Background color button */}
+              <button 
+                type="button" 
+                onClick={handleBackgroundColorChange} 
+                style={{ 
+                  backgroundColor: fileDetails[currentIndex].backgroundColor,
+                  color: '#fff', padding: '10px', border: 'none', cursor: 'pointer' }}
+              >
+                Change Background Color
+              </button>
 
               <div className="modal-actions">
                 <button onClick={handleCloseModal}>Cancel</button>
+
                 {selectedFiles.length > 1 && (
                   <button 
                     type="button" 
-                    style={currentIndex === 0 ? {backgroundColor : '#eee'} : {backgroundColor : '#0e0e0e'}}
+                    style={currentIndex === 0 ? { backgroundColor : '#eee' } : { backgroundColor : '#0e0e0e' }}
                     onClick={handlePrev}
                     disabled={currentIndex === 0}
                   >
@@ -715,22 +765,21 @@ const Publisher = () => {
                   <button 
                     type="button" 
                     onClick={handleNext}
-                    style={currentIndex === selectedFiles.length - 1 ? {backgroundColor : '#eee'} : {backgroundColor : '#0e0e0e'}}
+                    style={currentIndex === selectedFiles.length - 1 ? { backgroundColor : '#eee' } : { backgroundColor : '#0e0e0e' }}
                     disabled={currentIndex === selectedFiles.length - 1}
                   >
                     Next
                   </button>
                 )}
+
                 <button type="submit">Upload</button>
               </div>
-
-               
             </form>
           </div>
         </div>
       )}
 
-    {showVideoModal && (
+      {showVideoModal && (
         <VideoUploadModal
           showModal={showVideoModal}
           handleCloseModal={closeVideoModal}

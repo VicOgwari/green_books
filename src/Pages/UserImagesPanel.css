@@ -1,32 +1,64 @@
+/* 🎨 UserImagesPanel Styles */
 .user-images-panel {
-    width: 200px;
-    padding: 10px;
-    background-color: #f4f4f9;
-    border-left: 1px solid #ddd;
-    overflow-y: auto;
-  }
-  
-  .user-images-panel h3 {
-    font-size: 1.2em;
-    margin-bottom: 8px;
+  background: #1b263b;
+  padding: 15px;
+  border-radius: 8px;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  max-width: 300px;
+  position: absolute;
+  right: 10px;
+  top: 60px;
+}
+
+.user-images-panel h3 {
+  color: #65f668;
+  text-align: center;
+  font-size: 1.2rem;
+}
+
+.images-container {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+  gap: 10px;
+}
+
+.user-image {
+  width: 100%;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+
+.user-image:hover {
+  transform: scale(1.1);
+}
+
+/* 🎨 Toggle Button */
+.toggle-btn {
+  background: linear-gradient(135deg, #6a11cb, #2575fc);
+  color: white;
+  font-weight: bold;
+  padding: 10px 20px;
+  border: none;
+  border-radius: 25px;
+  cursor: pointer;
+  transition: all 0.3s ease-in-out;
+}
+
+.toggle-btn:hover {
+  background: linear-gradient(135deg, #2575fc, #6a11cb);
+  transform: scale(1.05);
+}
+
+/* 🎯 Mobile-Responsive */
+@media (max-width: 768px) {
+  .user-images-panel {
+    position: relative;
+    max-width: 100%;
     text-align: center;
   }
-  
-  .images-container {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  
-  .user-image {
+
+  .toggle-btn {
     width: 100%;
-    height: auto;
-    border-radius: 4px;
-    cursor: pointer;
-    transition: transform 0.2s ease;
   }
-  
-  .user-image:hover {
-    transform: scale(1.05);
-  }
-  
+}

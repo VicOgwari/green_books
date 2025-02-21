@@ -6,7 +6,8 @@
   padding: 10px 20px;
   width: 100%;
   box-sizing: border-box;
-  background-color: #013503;
+  background: linear-gradient(135deg, #0b52a8, #0d1b2a);
+  /* background-color: #025b1d; */
   color: white; /* White text */
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1); /* Subtle shadow */
   /* position: sticky;  */
@@ -34,7 +35,6 @@
 
 .nav-links {
   list-style: none;
-  background-color: #040404;
   display: flex;
   gap: 15px;
 }
@@ -42,6 +42,8 @@
 .nav-item {
   position: relative;
   padding: 10px;
+  /* background-color: #013503; */
+  background-color: #011335;
   border-radius: 8px;
   transition: background-color 0.3s ease, box-shadow 0.3s ease;
 }
@@ -64,11 +66,11 @@
 }
 
 .nav-item a.active {
-  color: #d9c239;
+  color: #39d751;
 }
 
 .nav-item1 a.active {
-  color: #d92727;
+  color: #39d751;
 }
 
 .nav-item2 a.active {

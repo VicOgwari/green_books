@@ -12,6 +12,7 @@ const ContributorsSection = ({ docId, document, user, publisher }) => {
 
   // Check mutual follow status (publisher and current user)
   useEffect(() => {
+    console.log(document)
     const isFollowing =
       publisher.followers.includes(user._id) &&
       user.followers.includes(publisher._id);

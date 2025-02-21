@@ -1,13 +1,20 @@
-import React from 'react'
+import React from "react";
+import "./Footer.css";
 
 const Footer = () => {
-    const today = new Date()
-    
   return (
-    <footer>
-        <p> Copyright &copy; {today.getFullYear()} </p>
+    <footer className="footer">
+      <div className="footer-content">
+        <p>
+          Developed by{" "}
+          <a href="/developer" className="dev-link">
+            Midland Corp
+          </a>
+        </p>
+        <p>&copy; {new Date().getFullYear()} Green Books. All Rights Reserved.</p>
+      </div>
     </footer>
-  )
-}
+  );
+};
 
-export default Footer
+export default Footer;

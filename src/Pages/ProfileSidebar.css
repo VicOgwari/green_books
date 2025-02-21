@@ -1,82 +1,184 @@
-/* Container for the entire profile sidebar */
+/* Profile Sidebar */
 .profile-sidebar {
-    max-width: 300px;
-    background-color: #f9f9f9;
-    border-radius: 10px;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-    padding: 20px;
-    margin-top: 20px;
-    margin-left: 20px;
-    font-family: 'Arial', sans-serif;
+  width: 90%;
+  max-width: 300px;
+  background-color: #1b263b; /* Dark sleek background */
+  color: white;
+  border-radius: 15px; /* More rounded edges */
+  box-shadow: 2px 2px 10px rgba(0, 0, 0, 0.3);
+  padding: 20px;
+  font-family: 'Poppins', sans-serif;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: auto; /* Center horizontally */
+  overflow: hidden; /* Prevent scrollbars */
+}
+
+/* Profile Image */
+.profile-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.profile-image {
+  border-radius: 50%;
+  width: 120px;
+  height: 120px;
+  object-fit: cover;
+  margin-bottom: 10px;
+  border: 3px solid #65f668; /* Light green accent */
+}
+
+/* Profile Name */
+.profile-name {
+  font-size: 22px;
+  margin: 5px 0;
+  color: #ffffff;
+  font-weight: bold;
+}
+
+/* Title */
+.user-title {
+  font-size: 16px;
+  color: #a0c4ff;
+  margin-bottom: 10px;
+}
+
+/* Bio */
+.bio {
+  font-size: 14px;
+  color: #c7d0dd;
+  font-style: italic;
+  max-width: 250px;
+  word-wrap: break-word;
+}
+
+/* Follow Button */
+.follow-btn {
+  padding: 8px 16px;
+  font-size: 14px;
+  background: linear-gradient(135deg, #6a11cb, #2575fc);
+  color: white;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  margin-top: 10px;
+}
+
+.follow-btn.unfollow {
+  background: linear-gradient(135deg, #ff4d4d, #ff6b6b);
+}
+
+.follow-btn:hover {
+  transform: scale(1.05);
+}
+
+/* Profile Details */
+.profile-details {
+  width: 100%;
+  padding: 10px;
+  text-align: left;
+}
+
+.profile-details h3 {
+  font-size: 18px;
+  color: #f8f9fa;
+  border-bottom: 2px solid #65f668;
+  padding-bottom: 5px;
+  margin-bottom: 10px;
+}
+
+.profile-details p {
+  margin: 5px 0;
+  color: #ddd;
+  font-size: 14px;
+}
+
+/* Remove Scrollbar */
+.profile-sidebar::-webkit-scrollbar {
+  display: none;
+}
+
+.profile-sidebar {
+  -ms-overflow-style: none; /* Hide scrollbar on IE/Edge */
+  scrollbar-width: none; /* Hide scrollbar on Firefox */
+}
+
+/* Recent Activity */
+.recent-activity {
+  margin-top: 15px;
+}
+
+.activity-item {
+  cursor: pointer;
+  color: #65f668;
+  text-decoration: underline;
+  font-size: 14px;
+  margin: 5px 0;
+}
+
+.activity-item:hover {
+  color: #a0c4ff;
+}
+
+/* Buttons */
+.profile-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 15px;
+}
+
+.edit-profile-btn,
+.logout-btn {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 5px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.edit-profile-btn {
+  background: linear-gradient(135deg, #65f668, #42ba96);
+  color: white;
+}
+
+.edit-profile-btn:hover {
+  transform: scale(1.05);
+  box-shadow: 0px 4px 6px rgba(0, 255, 0, 0.2);
+}
+
+.logout-btn {
+  background: linear-gradient(135deg, #ff4d4d, #ff6b6b);
+  color: white;
+}
+
+.logout-btn:hover {
+  transform: scale(1.05);
+  box-shadow: 0px 4px 6px rgba(255, 0, 0, 0.2);
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .profile-sidebar {
+      max-width: 100%;
+      width: 90%;
+      padding: 15px;
   }
-  
-  /* Profile header with profile picture and name */
-  .profile-header {
-    display: flex;
-    margin-bottom: 20px;
+
+  .profile-image {
+      width: 100px;
+      height: 100px;
   }
-  
-  .profile-header img {
-    border-radius: 50%;
-    width: 100px;
-    height: 100px;
-    object-fit: cover;
-    margin-right: 15px;
+
+  .profile-buttons {
+      flex-direction: column;
+      align-items: center;
   }
-  
-  .profile-header h2 {
-    margin: 0;
-    font-size: 24px;
-    text-align: start;
-    margin-top: 10px;
-    color: #333;
-  }
-  
-  /* Bio section with italics */
-  .profile-header p {
-    font-style: italic;
-    color: #666;
-  }
-  
-  /* Follow button */
-  .profile-header button {
-    margin-top: 10px;
-    width: 140px;
-    padding: 8px 16px;
-    background-color: #007bff;
-    color: white;
-    border: none;
-    border-radius: 5px;
-    cursor: pointer;
-  }
-  
-  .profile-header button:hover {
-    background-color: #0056b3;
-  }
-  
-  /* Profile details section */
-  .profile-details h3 {
-    margin-top: 0;
-    font-size: 18px;
-    color: #333;
-  }
-  
-  .profile-details p {
-    margin: 5px 0;
-    color: #555;
-  }
-  
-  .profile-details strong {
-    color: #333;
-  }
-  
-  /* Recent Activity list */
-  .recent-activity {
-    margin-top: 15px;
-  }
-  
-  .recent-activity p {
-    color: #555;
-    font-size: 14px;
-  }
-  
+}

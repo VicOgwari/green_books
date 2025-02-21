@@ -1,8 +1,8 @@
-import React from 'react';
+import React, { useState, useRef } from 'react';
 import { useParams } from 'react-router-dom';
-import { useRef, useState } from 'react';
 import BlogCanvas from './BlogCanvas';
 import UserImagesPanel from './UserImagesPanel';
+import './BlogEditor.css';
 
 const BlogEditor = ({ userId }) => {
   const { id } = useParams();  
@@ -10,7 +10,6 @@ const BlogEditor = ({ userId }) => {
   const blogCanvasRef = useRef(null);
 
   const handleImageSelect = (imageUrl) => {
-    // Use insertAtCursor from BlogCanvas
     if (blogCanvasRef.current) {
       blogCanvasRef.current.insertAtCursor(`<img src="${imageUrl}" class="inserted-image" alt="user uploaded" />`);
     }
@@ -18,8 +17,12 @@ const BlogEditor = ({ userId }) => {
 
   return (
     <div className="blog-editor-container">
-      <BlogCanvas userId={userId} blogID={blogId} ref={blogCanvasRef} />
-      <UserImagesPanel userId={userId} onImageSelect={handleImageSelect} />
+    
+      {/* Blog Canvas & User Images Panel */}
+      <div className={`editor-wrapper with-panel`}>
+        <BlogCanvas userId={userId} blogID={blogId} ref={blogCanvasRef} />
+        <UserImagesPanel userId={userId} onImageSelect={handleImageSelect} />
+      </div>
     </div>
   );
 };

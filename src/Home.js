@@ -4,44 +4,54 @@ import './Home.css';
 import axios from 'axios';
 import { format } from 'date-fns';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faEye, faThumbsDown, faThumbsUp } from '@fortawesome/free-solid-svg-icons';
+import { faComment, faEye, faThumbsDown, faThumbsUp } from '@fortawesome/free-solid-svg-icons';
 import { jwtDecode } from "jwt-decode";
 import SignIn from './Auth/SignIn';
+import LoadingScreen from './Pages/LoadingScreen';
+
+
 
 const Home = ({schools}) => {
   const [blogPosts, setBlogPosts] = useState([]);
   const [institutions, setInstitutions] = useState([]);
   const [isSignedIn, setSignedIn] = useState(false)
+  const [selectedCategory, setSelectedCategory] = useState("");
+  const [selectedSubCategory, setSelectedSubCategory] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [userId, setUserId] = useState('');
   const bottomRef = useRef(null); 
-  const [selectedCategory, setSelectedCategory] = useState('All');
+  const TRIGGER = process.env.REACT_APP_TRIGGER;
+  const navigate = useNavigate();
 
-const filteredPosts = selectedCategory === 'All'
-    ? blogPosts
-    : blogPosts.filter((post) => post.category === selectedCategory);
+  const subCategories = {
+    News: ["Business", "Politics", "Sports", "Crime", "Tragedies", "War", "Education"],
+    Literature: ["Short Stories", "Drama", "Poetry", "Non-Fiction"],
+    "Arts & Culture": ["Music", "Visual Arts", "Theatre", "Film"],
+    Science: ["Biology", "Physics", "Technology", "Health"],
+    History: ["Ancient", "Modern", "Wars", "Explorations"]
+  };
 
 
-  useEffect(() => {
-    // Fetch blog posts from your backend
-    const fetchBlogPosts = async () => {
-      const token = localStorage.getItem('token');
-      
-      if (token) {
-        setSignedIn(true)
-        const decoded = jwtDecode(token);
-        setUserId(decoded.userId);
-      }
-
-      try {
-        const response = await axios.get('http://localhost:3500/api/blogs');
-        setBlogPosts(response.data);
-      } catch (error) {
-        console.error('Error fetching blog posts:', error);
-      }
-    };
-    fetchBlogPosts();
-  }, []);
+    useEffect(() => {
+      const fetchBlogPosts = async () => {
+        try {
+          const token = localStorage.getItem("token");
+          if (token) {
+            jwtDecode(token); // Decode token if needed
+          }
+          const response = await axios.get(`${TRIGGER}/api/blogs`);
+          setBlogPosts(response.data);
+        } catch (error) {
+          console.error("Error fetching blog posts:", error);
+        } finally {
+          setLoading(false);
+        }
+      };
+      fetchBlogPosts();
+    }, []);
+  
+    if (loading) return <LoadingScreen />;
 
   function stripTags(html) {
     const tempDiv = document.createElement('div');
@@ -69,229 +79,110 @@ const scrollToBottom = () => {
   bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
 };
 
-  return (
-    <div>
+const handleCategoryFilterChange = (e) => {
+  setSelectedCategory(e.target.value);
+  setSelectedSubCategory(""); // Reset subcategory when category changes
+};
 
-       {isModalOpen && (
+const handleSubCategoryFilterChange = (e) => {
+  setSelectedSubCategory(e.target.value);
+};
+
+const filteredPosts = blogPosts.filter((post) => 
+  (!selectedCategory || post.category === selectedCategory) &&
+  (!selectedSubCategory || post.subCategory === selectedSubCategory)
+);
+
+return (
+  <div className="home-container">
+
+    {isModalOpen && (
         <SignIn closeModal={closeModal}/>
-      )}
+    )}
 
-      {/* Hero section */}
-      <section className="hero">
-        <div className="container">
-          <h1>Welcome to the Online University Library</h1>
-          <p>Your gateway to open-source university-level knowledge and resources.</p>
-          <button   
-            style={{marginBottom: "5px", MozMarginStart: "10px"}}          
-            className="begin-button" 
-            onClick={() => {
-            localStorage.setItem('userName', "")
-            localStorage.setItem('token', "")
-
-          }}>Explore the Library</button>
-
-          <button
-            style={{MozMarginStart: '10px'}}
-            className="begin-button" 
-            onClick={scrollToBottom}>
-                    Continue without reading
-          </button>
+    {/* Hero Section */}
+    <section className="hero">
+      <div className="hero-content">
+        <h1>📚 Welcome to Green Books</h1>
+        <p>Access & contribute open-source university knowledge.</p>
+        
+        <div className="hero-buttons">
+          <button className="hero-btn" onClick={() => navigate("/library")}>📖 Explore Library</button>
+          <button className="hero-btn" onClick={() => navigate("/publisher")}>✍️ Become a Publisher</button>
+          <button className="hero-btn" onClick={isSignedIn ? createPost : openModal}>✨ Create a Post</button>
         </div>
-
-        <div className='categories'>
-        {
-        Object.keys(schools).map((school, index) => (
-          <div className="category-card" key={index}>
-            <h3>{school}</h3>
-            <div style={{display: 'flex', justifyContent: 'space-around', marginTop: 'auto'}}>
-      
-            </div>
-          </div>
-          ))
-      }
-
-    
-
-        </div>
-      </section>
-
-
-      <div className='categories'>
-
-      {/* Testimonials section */}
-      <section className="testimonials">
-        <h2>Partners</h2>
-        <div className="testimonials-container">
-          <div className="testimonial-card">
-            <img src="https://via.placeholder.com/80" alt="yns" />
-            <p>"It's quite simple. Let's make university curriculum education open source. We might unlock unexpected treasures inside the ranks of the people."</p>
-            <h4>- yNote Studios. </h4>
-          </div>
-          <div className="testimonial-card">
-            <img src="https://via.placeholder.com/80" alt="gb" />
-            <p>"Books are made of pages. Pages are made of trees. It's a long shot but to spare the trees we might have to digitize the books."</p>
-            <h4>- Green Books </h4>
-          </div>
-          {/* <div className="testimonial-card">
-            <img src="https://via.placeholder.com/80" alt="gpt" />
-            <p>"Your sentiments go here...."</p>
-            <h4>- Open A.I. </h4>
-          </div> */}
-        </div>
-      </section>
-
-      {/* How it works section */}
-      <section className="how-it-works">
-        <h2>What to expect</h2>
-        <div className="steps-container">
-          <div className="step">
-            <h4 style={{color: 'white'}}>Library</h4>
-            <p>You can get and publish university material inside the vast and conveniently sectioned library.</p>
-          </div>
-          <div className="step">
-            <h4 style={{color: 'white'}}>Studio</h4>
-            <p>Produce your very own high quality audio-visual lectures using the elaborate studio designed to provide a teaching environment. </p>
-          </div>
-          <div className="step">
-            <h4 style={{color: 'white'}}>Publisher</h4>
-            <p>The objective here is to de-centralize the classroom and digitize the university curriculum. You can publish university material (documents & lectures) for other researchers to find them. </p>
-          </div>
-         
-        </div>
-      </section>
-
-      {/* Impact statistics section */}
-      <section className="stats">
-        <h2>Our Impact</h2>
-        <div className="stats-container">
-          <div className="stat">
-            <h3>50k+</h3>
-            <p>Books Available</p>
-          </div>
-          <div className="stat">
-            <h3>20k+</h3>
-            <p>Students Served</p>
-          </div>
-          <div className="stat">
-            <h3>100+</h3>
-            <p>Institutions Reached</p>
-          </div>
-        </div>
-        <div className="institutions-box">
-          <h3>Institutions List</h3>
-          <ul>
-            <li>Harvard University</li>
-            <li>Stanford University</li>
-            <li>Massachusetts Institute of Technology</li>
-            <li>University of Oxford</li>
-            <li>California Institute of Technology</li>
-            <li>University of Cambridge</li>
-            <li>Princeton University</li>
-            <li>Yale University</li>
-            <li>University of Chicago</li>
-            <li>Imperial College London</li>
-          </ul>
-        </div>
-      </section>
-
       </div>
-      
-    
-      <div ref={bottomRef}></div>
+    </section>
 
-       {/* Blog section */}
-      <section className="blog-section">
+  
 
-      <button
-          className="create-post-button"
-          onClick={isSignedIn ? createPost : openModal}
-        >
-          Create a Post
-        </button>
-        <h2 style={{ color: 'white' }}>Popular Stories</h2>
+    {/* Blog Section */}
+    <section className="blog-section">
+      <h2>📝 Latest Blog Posts</h2>
 
-        {/* Category Filter */}
-        <div className="blog-filter">
-          <label htmlFor="categoryFilter" style={{ color: 'white', marginRight: '10px' }}>
-            Filter by category:
-          </label>
-          <select
-            id="categoryFilter"
-            value={selectedCategory}
-            onChange={(e) => setSelectedCategory(e.target.value)}
-            style={{ padding: '5px' }}
-          >
-            <option value="All">All</option>
-            <option value="News">News</option>
-            <option value="Literature">Literature</option>
-            <option value="Arts & Culture">Arts & Culture</option>
-            <option value="Science">Science</option>
-            <option value="History">History</option>
+      {/* Blog Filters */}
+      <div className="blog-filters">
+        <select value={selectedCategory} onChange={handleCategoryFilterChange}>
+          <option value="">All Categories</option>
+          <option value="News">News</option>
+          <option value="Literature">Literature</option>
+          <option value="Arts & Culture">Arts & Culture</option>
+          <option value="Science">Science</option>
+          <option value="History">History</option>
+        </select>
+
+        {selectedCategory && (
+          <select value={selectedSubCategory} onChange={handleSubCategoryFilterChange}>
+            <option value="">All</option>
+            {subCategories[selectedCategory].map((sub, index) => (
+              <option key={index} value={sub}>{sub}</option>
+            ))}
           </select>
-        </div>
+        )}
+      </div>
 
-        {/* Blog Posts */}
-        <div className="blog-posts-container">
-          {filteredPosts.length > 0 ? (
-            filteredPosts.map((post, index) => (
-              <div
-                key={index}
-                className="blog-post-card"
-                onClick={() => {
-                  openPost(post._id);
-                }}
-              >
-                {/* Post Title */}
-                <h4>{post.title}</h4>
+      {/* Blog Grid */}
+      <div className="blog-grid">
+        {filteredPosts.length > 0 ? (
+          filteredPosts.map((post, index) => {
+            const isTrending = post.viewCount > 100 || post.likeCount > 50; // Define trending criteria
 
-                {/* Display First Image if available */}
+            return (
+              <div key={index} className="blog-card" onClick={() => openPost(post._id)}>
+                {/* Trending Badge */}
+                {isTrending && <span className="trending-badge">🔥 Trending</span>}
+
+                {/* Blog Title */}
+                <h4 className="blog-title">{post.title}</h4>
+
+                {/* Image */}
                 {post.images && post.images.length > 0 && (
-                  <img
-                    src={post.images[0].url}
-                    alt="Blog Preview"
-                    className="blog-post-image"
-                  />
+                  <img src={post.images[0].url} alt="Blog Preview" className="blog-image" />
                 )}
 
-                {/* Post Preview Content */}
-                <p>{stripTags(post.content).substring(0, 170)}...</p>
+                {/* Preview Content */}
+                <p className="blog-preview">{stripTags(post.content).substring(0, 170)}...</p>
 
-                {/* Post Author and Stats */}
-                <div className="blog-post-details">
-                  <span style={{ marginBottom: '10px', color: "sienna" }}>By: {post.author}</span>
-                  <div className="blog-post-stats">
-                    <span>
-                      {' '}
-                      <FontAwesomeIcon icon={faEye} /> {post.viewCount || 0}
-                    </span>
-                    <span>
-                      {' '}
-                      <FontAwesomeIcon icon={faThumbsUp} /> {post.likeCount || 0}
-                    </span>
-                    <span>
-                      {' '}
-                      <FontAwesomeIcon icon={faThumbsDown} /> {post.dislikeCount || 0}
-                    </span>
-                    <span>
-                      {' '}
-                      Comments: {post.comments ? post.comments.length : 0}
-                    </span>
+                {/* Author & Stats */}
+                <div className="blog-meta">
+                  <span>✍️ {post.author}</span>
+                  <div className="blog-stats">
+                    <span><FontAwesomeIcon icon={faEye} /> {post.viewCount || 0}</span>
+                    <span><FontAwesomeIcon icon={faThumbsUp} /> {post.likeCount || 0}</span>
+                    <span><FontAwesomeIcon icon={faThumbsDown} /> {post.dislikeCount || 0}</span>
+                    <span><FontAwesomeIcon icon={faComment} /> {post.comments?.length || 0}</span>
                   </div>
-                  <p style={{ fontWeight: 'bold' }}>
-                    - {format(new Date(post.createdAt), 'PPPpp')} -
-                  </p>
                 </div>
               </div>
-            ))
-          ) : (
-            <p>No blog posts available yet. Be the first to create one!</p>
-          )}
-        </div>
-      </section>
+            );
+          })
+        ) : (
+          <p>No blogs found in this category.</p>
+        )}
+      </div>
 
-
-    </div>
-  );
+    </section>
+  </div>
+);
 }
-
 export default Home;

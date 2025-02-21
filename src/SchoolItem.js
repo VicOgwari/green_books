@@ -17,8 +17,8 @@ const SchoolItem = ({ label, imageSrc, bookCount, userCount }) => {
     borderRadius: "12px",
     position: "relative",
     overflow: "hidden",
-    background: "#fdf5e6", // Soft cream background
-    border: "1px solid #ddd", // Subtle border
+    background: "#fdf5e6", 
+    border: "1px solid #ddd",
     boxShadow: isHovered
       ? "0px 8px 12px rgba(0, 0, 0, 0.2)" // Elevated shadow on hover
       : "0px 4px 8px rgba(0, 0, 0, 0.1)", // Subtle shadow normally
@@ -68,7 +68,7 @@ const SchoolItem = ({ label, imageSrc, bookCount, userCount }) => {
     width: "100%",
     padding: "10px 0",
     borderTop: "1px solid #ddd",
-    backgroundColor: "#f7f7f7", // Light background for stats
+    backgroundColor: "#f7f7f7", 
     borderBottomLeftRadius: "12px",
     borderBottomRightRadius: "12px",
   };

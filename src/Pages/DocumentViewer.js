@@ -17,7 +17,7 @@ const DocumentViewer = () => {
   const [isSidePanelVisible, setIsSidePanelVisible] = useState(true);
   const [docResponse, setDocResponse] = useState(null);
   const [publisherResponse, setPublisherResponse] = useState(null);
-
+  const TRIGGER = process.env.REACT_APP_TRIGGER;
   // Fetch document data
   useEffect(() => {
     if (!id) {
@@ -31,12 +31,12 @@ const DocumentViewer = () => {
         const viewed = sessionStorage.getItem(`viewed-${id}`);
         if (!viewed) {
           // Increment views
-          await fetch(`http://localhost:3500/api/documents/${id}/view`, { method: 'PATCH' });
+          await fetch(`${TRIGGER}/api/documents/${id}/view`, { method: 'PATCH' });
           sessionStorage.setItem(`viewed-${id}`, "true"); // Mark as viewed
         }
   
         // Fetch document details
-        const response = await axios.get(`http://localhost:3500/api/documents/${id}`);
+        const response = await axios.get(`${TRIGGER}/api/documents/${id}`);
         const documentData = response.data;
         
         if (!documentData || !documentData.fileUrl) {
@@ -55,7 +55,7 @@ const DocumentViewer = () => {
   
         // Load the file as a blob
         const fileResponse = await fetch(
-          `http://localhost:3500/proxy?url=${encodeURIComponent(documentData.fileUrl)}`
+          `${TRIGGER}/proxy?url=${encodeURIComponent(documentData.fileUrl)}`
         );
         const blob = await fileResponse.blob();
         const objectUrl = URL.createObjectURL(blob);
@@ -73,7 +73,7 @@ const DocumentViewer = () => {
           throw new Error('No token found');
         }
   
-        const currentUserResponse = await axios.get(`http://localhost:5000/api/users/${userId}`, {
+        const currentUserResponse = await axios.get(`${TRIGGER}/api/users/${userId}`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         setCurrentUser(currentUserResponse.data);
@@ -86,10 +86,12 @@ const DocumentViewer = () => {
       } 
     };
   
-    const fetchPublisherData = async (publisherId) => {
+    const fetchPublisherData = async (id) => {
+      console.log("Publisher ID:", id);
       try {
-        const response = await axios.get(`http://localhost:5000/api/users/${publisherId}`);
+        const response = await axios.get(`${TRIGGER}/api/users/${id}`);
         setPublisherResponse(response.data);
+        console.log("Publisher Res:", publisherResponse);
       } catch (error) {
         console.error("Error fetching publisher data:", error);
       }
@@ -100,6 +102,7 @@ const DocumentViewer = () => {
     if (token) {
       const decoded = jwtDecode(token);
       fetchUserData(decoded.userId)
+      
     }
   
     fetchDocumentData();

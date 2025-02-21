@@ -16,10 +16,12 @@ const CommentsSection = ({ scrollToPage, documentId }) => {
 
 
   const MAX_VISIBLE_REPLIES = 2; // Limit of visible replies initially
+  const TRIGGER = process.env.REACT_APP_TRIGGER;
+
   useEffect(() => {
     const loadComments = async () => {
       try {
-        const response = await axios.get(`http://localhost:3500/api/documents/${documentId}/comments`);
+        const response = await axios.get(`${TRIGGER}/api/documents/${documentId}/comments`);
         // Reverse replies for each comment
         const reversedComments = response.data.map((comment) => ({
           ...comment,
@@ -59,7 +61,7 @@ const CommentsSection = ({ scrollToPage, documentId }) => {
 
       // Call the backend to save the comment
       await axios.post(
-        `http://localhost:3500/api/documents/${documentId}/comments`,
+        `${TRIGGER}/api/documents/${documentId}/comments`,
         { text: newComment, author: userName, authorId: userId },
         { headers: { 'Content-Type': 'application/json' } }
       );
@@ -100,7 +102,7 @@ const CommentsSection = ({ scrollToPage, documentId }) => {
 
       // Call the backend to save the reply
       await axios.post(
-        `http://localhost:3500/api/documents/${documentId}/comments/${commentId}/replies`,
+        `${TRIGGER}/api/documents/${documentId}/comments/${commentId}/replies`,
         { text: replyComment, author: userName, authorId: userId }
       );
 
@@ -135,9 +137,9 @@ const CommentsSection = ({ scrollToPage, documentId }) => {
       // Call the backend to save the reaction
       let url = '';
       if (replyId) {
-        url = `http://localhost:3500/api/documents/${documentId}/comments/${commentId}/${replyId}/reaction`;
+        url = `${TRIGGER}/api/documents/${documentId}/comments/${commentId}/${replyId}/reaction`;
       } else {
-        url = `http://localhost:3500/api/documents/${documentId}/comments/${commentId}/reaction`;
+        url = `${TRIGGER}/api/documents/${documentId}/comments/${commentId}/reaction`;
       }
       await axios.patch(url, { reactionType });
     } catch (error) {

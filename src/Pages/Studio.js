@@ -71,7 +71,9 @@ const Studio = () => {
             }));
       
             // Open the lecture studio in a new tab with the title
-            window.open(`/lecture/${title}`, '_blank');
+            // window.open(`/lecture/${title}`, '_blank');
+            window.open(`/lecture-sharing/${title}`, '_blank');
+
           };
       
           reader.readAsDataURL(file);  // Convert file to Base64
@@ -97,7 +99,7 @@ const Studio = () => {
             <div className="studio-overlay">
                 <h1 className="studio-title">Welcome to the Lecture Studio</h1>
                 <p className="studio-text">
-                    Create high-quality lectures with audio, video, and screen sharing. Start your recording journey now.
+                    Create high-quality audio-visula lectures with screen sharing. Begin your recording journey today.
                 </p>
                 <button
                 className="begin-button" 
@@ -122,12 +124,12 @@ const Studio = () => {
             </div>
 
             {/* Additional Content Sections */}
-            <div className="studio-description">
+            {/* <div className="studio-description">
                 <h2>Our Vision</h2>
                 <p>
                     The Lecture Studio is designed to empower educators and content creators to deliver comprehensive and accessible lectures. Whether you're teaching a full course or a single lecture, our tools help you break down complex documents into manageable segments, creating a seamless learning experience for your students.
                 </p>
-            </div>
+            </div> */}
 
             <div className="studio-how-it-works">
                 <h2>How It Works</h2>
@@ -163,7 +165,7 @@ const Studio = () => {
             <div className="studio-call-to-action">
                 <h2>Join the Future of Learning</h2>
                 <p>
-                    Transform your teaching experience and provide your students with flexible, high-quality educational resources. Start creating your lectures today and make learning accessible to everyone.
+                    Transform your teaching experience and provide your students with flexible, high-quality educational resources. Start creating your lectures today and make knowledge accessible to everyone that seeks it.
                 </p>
                 <button className="begin-button" onClick={() => document.getElementById('fileInput').click()}>Begin Here</button>
             </div>

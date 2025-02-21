@@ -1,217 +1,60 @@
-
-
-/* Blog post view layout */
-.blog-post-view {
-  display: flex;
-  height: 100vh;
-  overflow: hidden;
-  flex-direction: column;
-  gap: 20px;
+.blog-post-container {
+  max-width: 800px;
+  margin: auto;
+  padding: 40px;
+  background: #1b263b;
+  color: white;
+  border-radius: 10px;
+  box-shadow: 0 4px 10px rgba(0, 255, 0, 0.3);
 }
 
-/* Content section styling */
-.content-section {
-  display: flex;
-  justify-content: space-between;
-  gap: 20px;
-  padding: 20px;
+.blog-header h1 {
+  font-size: 2rem;
+  text-align: center;
+  color: #65f668;
 }
-
-.blog-content-section {
-  background-color: #f4f4f4;
-  padding: 20px;
-  border-radius: 8px;
-}
-
 
 .blog-content {
-  font-size: 1.2rem;
-  line-height: 1.6;
-}
-
-.interaction-panel {
+  font-size: 1.1rem;
+  line-height: 1.8;
   margin-top: 20px;
 }
 
-.reaction-buttons button {
-  margin-right: 10px;
-  padding: 10px 20px;
-  border-radius: 5px;
-  border: none;
-  cursor: pointer;
+.blog-content img {
+  max-width: 90%;  /* Ensures images don't overflow */
+  height: auto;     /* Maintain aspect ratio */
+  display: block;   /* Prevent inline display issues */
+  margin: 10px auto; /* Center the image */
+  border-radius: 8px; /* Optional: rounded corners */
 }
 
-.like-button.active {
-  background-color: #4caf50;
-}
-
-.dislike-button.active {
-  background-color: #f44336;
-}
-
-.share-button {
-  background-color: #ff9800;
-}
-
-
-
-.toolbar {
+.blog-toolbar {
   display: flex;
   justify-content: space-around;
-  width: 50vw;
-  margin: 0 auto;
-  border-radius: 0;
-  box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.1);
+  margin-top: 20px;
 }
 
-.action-btn {
-  flex: 1;
-  text-align: center;
-  padding: 12px;
-  font-size: 0.9rem;
-  border-radius: 0;
+.blog-toolbar button {
+  background: #2575fc;
+  color: white;
+  border: none;
+  padding: 10px 15px;
+  cursor: pointer;
+  border-radius: 5px;
+  transition: all 0.3s;
 }
 
-
-/* Blog container */
-.blog-post-view {
-  display: flex;
-  justify-content: space-between;
-  padding: 20px;
-  gap: 20px;
-}
-
-
-
-/* Blog canvas (content area) */
-.blog-canvas {
-  flex: 2;
-  height: 80%;
-  flex-direction: column;
-  align-items: center;
-  padding: 20px;
-  background-color: #f9f9f9;
-  border-radius: 8px;
-  box-shadow: 0px 4px 12px rgba(0, 0, 0, 0.1);
-}
-
-/* Blog title box */
-.blog-title-box {
-  background-color: #fff;
-  padding: 20px;
-  width: 90%;
-  margin-bottom: 20px;
-  box-shadow: 0px 4px 12px rgba(0, 0, 0, 0.1);
-  border-radius: 8px;
-}
-
-.blog-title {
-  font-size: 32px;
-  font-weight: bold;
-  margin: 0;
+.blog-toolbar button:hover {
+  background: #6a11cb;
 }
 
 .comments-section {
-  width: 50%;
-}
-
-.comments-list {
-  overflow-y: auto;
-  max-height: 200px;
-}
-
-
-/* Hidden state */
-.comments-section.hidden {
-  display: none;
-}
-
-/* Visible state */
-.comments-section.visible {
-  display: block;
-}
-
-
-/* Add comment textarea */
-.add-comment textarea {
-  width: 100%;
-  height: 100px;
-  padding: 10px;
-  border-radius: 8px;
-  border: 1px solid #ddd;
-  margin-bottom: 10px;
-}
-
-.add-comment button {
-  padding: 10px 20px;
-  background-color: #4caf50;
-  color: white;
-  border: none;
-  border-radius: 8px;
-  cursor: pointer;
-}
-
-/* Comment list styling */
-.-licommentsst {
   margin-top: 20px;
 }
 
-.comment {
+.comments-list .comment {
+  background: #243b55;
   padding: 10px;
-  background-color: #ffffff;
-  margin-bottom: 10px;
-  border-radius: 8px;
-  box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.05);
-}
-
-/* Mobile-first responsive styles */
-@media (max-width: 768px) {
-  .content-section {
-    flex-direction: column;
-    padding: 10px;
-  }
-
-  .toolbar {
-    position: fixed;
-    bottom: 0;
-    width: 70%;
-    height: 20px;
-    display: flexbox;
-    margin: 0 auto;
-    gap: 5px;
-    padding: 10px;
-    box-shadow: 0px -2px 10px rgba(0, 0, 0, 0.1);
-  }
-
-  .blog-canvas {
-    padding: 10px;
-    box-shadow: none;
-  }
-
-  .comments-section {
-    margin-top: 20px;
-    padding: 10px;
-  }
-
-  .blog-title {
-    font-size: 1.5rem;
-  }
-
-  .blog-content {
-    font-size: 1rem;
-    line-height: 1.5;
-    word-wrap: break-word;
-  }
-
-  .comments-section {
-    width: 90%;
-  }
-
-  .blog-post-view {
-    display: flex;
-    height: 100vh;
-    overflow: auto;
-    flex-direction: column;
-    gap: 20px;
-  }
+  border-radius: 5px;
+  margin-top: 10px;
 }

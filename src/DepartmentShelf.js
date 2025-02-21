@@ -72,6 +72,8 @@ const DepartmentShelf = () => {
     []
 ]);
 
+  const TRIGGER = process.env.REACT_APP_TRIGGER;
+
   useEffect(() => {
     const fetchData = async () => {
       setLoading(true);
@@ -91,7 +93,7 @@ const DepartmentShelf = () => {
   // API call to fetch books by school
   const fetchBooksBySchool = async (school) => {
     try {
-      const response = await fetch(`http://localhost:3500/api/documents?school=${school}`);
+      const response = await fetch(`${TRIGGER}/api/documents?school=${school}`);
       if (!response.ok) {
         throw new Error("Failed to fetch documents");
       }
@@ -253,8 +255,8 @@ const renderItems = (items) => {
           departmentList.map((departmentName, index) => (
             <div key={index} className="department-section">
               <h3>{departmentName}</h3>
-              <button onClick={isSignedIn ? () => {setIsModalOpen1(true)} : openModal}
-              >Add documents</button>
+              <Button onClick={isSignedIn ? () => {setIsModalOpen1(true)} : openModal}
+              >Add documents</Button>
               <div className="documents-container">
                 {documentsByDepartment[departmentName] && documentsByDepartment[departmentName].length > 0 ? (
                   renderItems(documentsByDepartment[departmentName])

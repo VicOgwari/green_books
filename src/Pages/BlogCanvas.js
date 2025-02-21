@@ -1,31 +1,53 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import ReactQuill from "react-quill";
+import "react-quill/dist/quill.snow.css";
+import "./BlogCanvas.css";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
-import { storage } from '../friebaseConfig';
-import './BlogCanvas.css';
-import { ToastContainer, toast } from 'react-toastify';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faImage, faLink, faPalette, faSave, faUpload } from '@fortawesome/free-solid-svg-icons';
+import { storage } from "../friebaseConfig";
+import { ToastContainer, toast } from "react-toastify";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faImage, faPalette, faSave, faExclamationTriangle } from "@fortawesome/free-solid-svg-icons";
+// import Quill from "quill";
+// import ImageResize from "quill-image-resize-module-react";
+
+// Quill.register("modules/imageResize", ImageResize);
 
 const BlogCanvas = ({ userId, blogID }) => {
-  const [blogId, setBlogId] = useState(blogID || '');
-  const [title, setTitle] = useState('');
-  const [category, setCategory] = useState('');
+  const [blogId, setBlogId] = useState(blogID || "");
+  const [title, setTitle] = useState("");
   const [author, setAuthor] = useState('');
-  const [images, setImages] = useState([]);
-  const [content, setContent] = useState('');
   const [fontSize, setFontSize] = useState(32);
-  const [backgroundColor, setBackgroundColor] = useState('#ffffff');
-  const [isUnsaved, setIsUnsaved] = useState(false);
+  const [category, setCategory] = useState("");
+  const [subCategory, setSubCategory] = useState("");
+  const [content, setContent] = useState("");
+  const [backgroundColor, setBackgroundColor] = useState("#1e1e1e");
   const [isFinalized, setIsFinalized] = useState(false);
-  const [isPublished, setIsPublished] = useState(false);
-  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const [adCount, setAdCount] = useState(0);
+  const [showFinalizeModal, setShowFinalizeModal] = useState(false);
+  const [colorIndex, setColorIndex] = useState(0);
+  const [images, setImages] = useState([]);
+  const [uploading, setUploading] = useState(false);
+  const MAX_ADS = 4;
+  const navigate = useNavigate();
+  const TRIGGER = process.env.REACT_APP_TRIGGER;
 
-  const editorRef = useRef(null);
-  const colorIndexRef = useRef(0); // Persistent color index
-  const fileInputRef = useRef(null); 
+  const categories = {
+    News: ["Business", "Politics", "Sports", "Crime", "Education", "Not applicable"],
+    Literature: ["Short Stories", "Drama", "Poetry", "Non-fiction", "Not applicable"],
+    Science: ["Physics", "Biology", "Chemistry", "Not applicable"],
+    "Arts & Culture": ["Music", "Painting", "Sculpture", "Not applicable"],
+    History: ["Ancient", "Modern", "Wars", "Not applicable"],
+  };
 
-  const colors = ['#f0f8ff', '#f5f5dc', '#ffe4e1', '#e6e6fa', '#f0fff0'];
-  let colorIndex = 0;
+  const colors = ["#1e1e1e", "#333333", "#ff5733", "#3498db", "#2ecc71", "#f1c40f", "#9b59b6", "#e74c3c", "#16a085", "#f39c12"];
+
+  useEffect(() => {
+    if (category) {
+      setSubCategory(""); // Default sub-category selection
+    }
+  }, [category]);
+
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -34,227 +56,258 @@ const BlogCanvas = ({ userId, blogID }) => {
     if (blogID) setBlogId(blogID);
   }, [blogID]);
 
-  useEffect(() => {
-    const fetchBlogPost = async () => {
-      try {
-        const response = await fetch(`http://localhost:3500/api/blogs/${blogId}`);
-        if (response.ok) {
-          const blogData = await response.json();
-          setTitle(blogData.title);
-          setContent(blogData.content);
-          setFontSize(blogData.fontSize || 32);
-          setBackgroundColor(blogData.backgroundColor || '#ffffff');
-          setImages(blogData.images || []);
-        }
-      } catch (error) {
-        console.error("Error fetching blog post:", error);
-      }
-    };
+  const handleTitleChange = (e) => setTitle(e.target.value);
+  const handleCategoryChange = (e) => setCategory(e.target.value);
+  const handleSubCategoryChange = (e) => setSubCategory(e.target.value);
 
-    if (blogId) fetchBlogPost();
-  }, [blogId]);
-
-  useEffect(() => {
-    if (editorRef.current) editorRef.current.innerHTML = content;
-  }, [content]);
-
-  const handleTitleChange = (e) => {
-    setTitle(e.target.value);
-    setHasUnsavedChanges(true);
-    setIsUnsaved(true);
-  };
-
-  const handleCategoryChange = (e) => {
-    setCategory(e.target.value);
-    setHasUnsavedChanges(true);
-    setIsUnsaved(true);
-  };
-
-  const handleKeyDown = (e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      document.execCommand('insertHTML', false, '<p><br/></p>');
-      setHasUnsavedChanges(true);
-      setIsUnsaved(true);
+  const insertAd = () => {
+    if (adCount >= MAX_ADS) {
+      toast.error("You can only insert up to 4 ads.");
+      return;
     }
+    const adHTML = `<div class="ad-container">
+      <p> Advertisement </p>
+      <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1383978019158618"
+     crossorigin="anonymous"></script>
+    </div>`;
+    setContent((prevContent) => prevContent + adHTML);
+    setAdCount((prevCount) => prevCount + 1);
   };
 
-  const insertAtCursor = (html) => {
-    if (editorRef.current) {
-      editorRef.current.focus();
-      document.execCommand('insertHTML', false, html);
-      setHasUnsavedChanges(true);
-      setIsUnsaved(true);
-    }
+  const cycleBackgroundColor = () => {
+    const nextIndex = (colorIndex + 1) % colors.length;
+    setColorIndex(nextIndex);
+    setBackgroundColor(colors[nextIndex]);
   };
 
-   const handleImageUpload = async (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      const placeholderId = `placeholder-${Date.now()}`;
-      insertAtCursor(`<img id="${placeholderId}" src="path/to/spinner.gif" class="inserted-image" alt="Uploading image..."/>`);
-
+  const imageHandler = async () => {
+    const input = document.createElement("input");
+    input.setAttribute("type", "file");
+    input.setAttribute("accept", "image/*");
+    input.click();
+  
+    input.onchange = async () => {
+      const file = input.files[0];
+      if (!file) return;
+  
+      setUploading(true); // Show loading indicator
+  
       const storageRef = ref(storage, `blog_images/${file.name}_${Date.now()}`);
       try {
         await uploadBytes(storageRef, file);
         const imageUrl = await getDownloadURL(storageRef);
-
-        setImages((prevImages) => [
-          ...prevImages,
-          { url: imageUrl, altText: file.name },
-        ]);
-
-        const placeholderImage = document.getElementById(placeholderId);
-        if (placeholderImage) {
-          placeholderImage.src = imageUrl;
-          placeholderImage.alt = "Blog image";
+        setImages((prevImages) => [...prevImages, { url: imageUrl, altText: file.name }]);
+  
+        // ✅ Ensure `setContent` is defined before updating
+        if (typeof setContent === "function") {
+          setContent(
+            (prevContent) =>
+              prevContent +
+              `<img src="${imageUrl}" style="width: 500px; max-width: 90%; height: auto; display: block; margin: 10px auto; border-radius: 8px;" />`
+          );
+          toast.success("Image uploaded successfully!");
+        } else {
+          console.error("setContent is undefined. Cannot update content.");
         }
       } catch (error) {
         console.error("Error uploading image:", error);
+        toast.error("Image upload failed.");
+      } finally {
+        setUploading(false); // Hide loading indicator
       }
-    }
+    };
   };
+  
 
-  const cycleBackgroundColor = () => {
-    colorIndexRef.current = (colorIndexRef.current + 1) % colors.length;
-    setBackgroundColor(colors[colorIndexRef.current]);
-    setHasUnsavedChanges(true);
-  };
-
+  
   const handleSave = async (isFinalizing = false) => {
-    if (!category || !title || !editorRef.current.innerHTML) {
-      toast.error("Your post is missing important details.");
-      return;
+    if (!category || !subCategory || !title || !content) {
+        toast.error("Your post is missing important details.");
+        return;
     }
+
+    let modifiedContent = content;
+
+    // ✅ Only insert ads when finalizing (not on every save)
+    if (isFinalizing) {
+        modifiedContent = insertAdsIntoContent(content, 4); // Insert 4 ads dynamically
+    }
+
     try {
-      const blogData = {
-        author,
-        authorId: userId,
-        title,
-        content: editorRef.current.innerHTML,
-        fontSize,
-        backgroundColor,
-        images,
-        finalized: isFinalizing,
-        category: category,
-      };
+        const blogData = {
+            author,
+            authorId: userId,
+            title,
+            content: modifiedContent, // ✅ Use modified content when finalizing
+            backgroundColor,
+            category,
+            subCategory,
+            fontSize,
+            finalized: isFinalizing,
+            images,
+        };
 
-      const payloadSize = new Blob([JSON.stringify(blogData)]).size; // Size in bytes
+        const url = blogId ? `${TRIGGER}/api/blogs/${blogId}` : `${TRIGGER}/api/blogs`;
+        const method = blogId ? "PATCH" : "POST";
 
-      console.log(`Payload size: ${payloadSize} bytes`);
+        const response = await fetch(url, {
+            method,
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(blogData),
+        });
 
-      const url = blogId
-        ? `http://localhost:3500/api/blogs/${blogId}`
-        : 'http://localhost:3500/api/blogs';
+        if (!response.ok) {
+            throw new Error(`Failed to save. Status: ${response.status}`);
+        }
 
-      const finalUrl = isFinalizing ? `${url}/finalize` : url;
-      const method = blogId ? 'PATCH' : 'POST';
+        const data = await response.json();
+        console.log("Blog post saved:", data);
 
-      const response = await fetch(finalUrl, {
-        method,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(blogData),
-      });
+        const blogPost = data.blog || data; 
 
-      const data = await response.json();
-      if (!blogId && data.blog._id) setBlogId(data.blog._id);
+        if (!blogPost || !blogPost._id) {
+            console.error("Invalid response from API:", data);
+            toast.error("Error: Blog ID is missing. Please try again.");
+            return;
+        }
 
-      setHasUnsavedChanges(false);
-      setIsUnsaved(false);
-      if (isFinalizing) {
-        setIsFinalized(true);
-        toast.success("Post finalized but not published!");
-      } else {
-        toast.success("Post saved but not finalized!");
-      }
+        if (!blogId) {
+            setBlogId(blogPost._id);
+        }
+
+        if (isFinalizing) {
+            const finalizeResponse = await fetch(`${TRIGGER}/api/blogs/${blogPost._id}/finalize`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+            });
+
+            if (!finalizeResponse.ok) {
+                throw new Error("Finalization failed.");
+            }
+
+            setIsFinalized(true);
+            toast.success("Post finalized successfully!");
+            setTimeout(() => navigate("/"), 2000);
+        } else {
+            toast.success("Post saved but not finalized!");
+        }
     } catch (error) {
-      console.error("Error saving blog post:", error);
+        console.error("Error saving blog post:", error);
+        toast.error("Failed to save blog post.");
     }
   };
 
-  const handlePublish = async () => {
-    if (!isFinalized) {
-      toast.error("Please finalize the blog before publishing.");
-      return;
-    }
-    if (!category) {
-      toast.error("Select a category for your post.");
-      return;
-    }
-    try {
-      const response = await fetch(`http://localhost:3500/api/blogs/${blogId}/publish`, {
-        method: 'PATCH',
-      });
 
-      if (response.ok) {
-        setIsPublished(true);
-        toast.success("Blog has been published.");
-      } else {
-        throw new Error('Failed to publish blog.');
-      }
-    } catch (error) {
-      console.error(error);
+  const insertAdsIntoContent = (content, maxAds = 4) => {
+    if (content.includes("adsbygoogle.js")) return content; // ✅ Prevent duplicate ads
+
+    let paragraphs = content.split("</p>");
+    const adHTML = `
+        <div class="ad-container">
+            <p>**Advertisement**</p>
+            <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1383978019158618"
+            crossorigin="anonymous"></script>
+        </div>
+    `;
+
+    let adInserted = 0;
+    let step = Math.floor(paragraphs.length / (maxAds + 1));
+
+    for (let i = step; i < paragraphs.length && adInserted < maxAds; i += step) {
+        paragraphs.splice(i, 0, adHTML);
+        adInserted++;
     }
+
+    return paragraphs.join("</p>");
   };
 
-  const isSaveDisabled = !hasUnsavedChanges;
-  const isFinalizeDisabled = isSaveDisabled || isFinalized;
-  const isPublishDisabled = !isFinalized || isPublished;
-
+  
+  
+  
   return (
-    <div className="blog-canvas" onKeyDown={handleKeyDown}>
+    <div className="blog-canvas">
+      {showFinalizeModal && (
+        <div className="finalize-modal">
+          <div className="finalize-modal-content">
+            <FontAwesomeIcon icon={faExclamationTriangle} className="warning-icon" />
+            <p>Finalizing means your post goes live. Continue?</p>
+            <button className="cancel-btn" onClick={() => setShowFinalizeModal(false)}>Cancel</button>
+            <button className="finalize-btn" onClick={() => { handleSave(true); setShowFinalizeModal(false); }}>
+              Finalize
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="toolbar">
+        <select name="category" value={category} onChange={handleCategoryChange}>
+          <option value="">- Select Category -</option>
+          {Object.keys(categories).map((cat, index) => (
+            <option key={index} value={cat}>{cat}</option>
+          ))}
+        </select>
 
-      <select name="category" value={category} onChange={handleCategoryChange}>
-        <option value="">-select category-</option>
-        <option value="News">News</option>
-        <option value="Literature">Literature</option>
-        <option value="Arts & Culture">Arts & Culture</option>
-        <option value="Science">Science</option>
-        <option value="History">History</option>
-      </select>
+        {category && (
+          <select name="subCategory" value={subCategory} onChange={handleSubCategoryChange}>
+            <option value="">- Select Sub-category -</option>
+            {categories[category].map((subCat, index) => (
+              <option key={index} value={subCat}>{subCat}</option>
+            ))}
+          </select>
+        )}
 
-        <button className="action-btn" onClick={() => fileInputRef.current.click()}>
+        <button className="action-btn" onClick={imageHandler}>
           <FontAwesomeIcon icon={faImage} /> Add Image
         </button>
-        <input
-          type="file"
-          ref={fileInputRef}
-          style={{ display: 'none' }}
-          onChange={handleImageUpload}
-        />
-        <button className="action-btn" onClick={cycleBackgroundColor}>
-          <FontAwesomeIcon icon={faPalette} /> Cycle Background
+
+        {uploading && <p className="uploading-text">Uploading image...</p>}
+
+        <button className="action-btn" onClick={insertAd} disabled={adCount >= MAX_ADS}>
+          Insert Ad ({adCount}/{MAX_ADS})
         </button>
-        <button className={isSaveDisabled ? 'disabled-btn' : 'action-btn'} onClick={() => handleSave()} disabled={isSaveDisabled}>
+
+        <button className="action-btn" onClick={cycleBackgroundColor}>
+          <FontAwesomeIcon icon={faPalette} /> Change Background
+        </button>
+
+        <button className="action-btn" onClick={() => handleSave()}>
           <FontAwesomeIcon icon={faSave} /> Save
         </button>
-        <button className={isFinalizeDisabled ? 'disabled-btn' : 'action-btn'} onClick={() => handleSave(true)} disabled={isFinalizeDisabled}>
+
+        <button
+          className="finalize-btn"
+          onClick={() => setShowFinalizeModal(true)}
+          disabled={isFinalized}
+        >
           Finalize
         </button>
-        <button className={isPublishDisabled ? 'disabled-btn' : 'action-btn'} onClick={handlePublish} disabled={isPublishDisabled}>
-          Publish
-        </button>
       </div>
+
       <div className="editor-container" style={{ backgroundColor }}>
         <input
           type="text"
           className="blog-title"
-          style={{ fontSize: `${fontSize}px` }}
-          placeholder="Enter blog title"
+          placeholder="Enter blog title..."
           value={title}
           onChange={handleTitleChange}
         />
-        <div
-          ref={editorRef}
-          className="blog-content"
-          contentEditable
-          placeholder="Start writing your blog..."
-          onInput={() => setHasUnsavedChanges(true)}
-          suppressContentEditableWarning
-        ></div>
+        <ReactQuill
+          value={content}
+          onChange={setContent}
+          placeholder="Once upon a time..."
+          modules={{
+            toolbar: [
+              [{ header: [1, 2, 3, false] }],
+              ["bold", "italic", "underline", "strike"],
+              ["blockquote", "code-block"],
+              [{ list: "ordered" }, { list: "bullet" }],
+              ["link", "image"],
+              ["clean"],
+            ],
+          }}
+        />
       </div>
-      <ToastContainer/>
+      <ToastContainer />
     </div>
   );
 };

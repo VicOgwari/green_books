@@ -1,24 +1,19 @@
 import React from 'react';
 import { googleLogout } from '@react-oauth/google';
-import { useNavigate } from 'react-router-dom'; // or `useNavigate` if using React Router v6
+import { useNavigate } from 'react-router-dom';
 import './ProfileSidebar.css';
 
 const ProfileSidebar = ({ 
   profileImage, name, bio, documentsContributed, badges, 
   email, title, recentActivity, location, isFollowing, handleFollow, hideFollowButton 
 }) => {
-  const navigate = useNavigate(); // or `useNavigate` for React Router v6
+  const navigate = useNavigate();
 
-  // Handle the click event to route to the document
-  const handleActivityClick = (documentId) => {
-    navigate(`/documents/${documentId}`);
-  };
-
+  // Handle logout
   const handleLogout = () => {
     googleLogout();
     localStorage.removeItem('token');
     localStorage.removeItem('userName');
-    // navigate('/');
     window.location.reload();
   };
 
@@ -28,14 +23,17 @@ const ProfileSidebar = ({
         <img
           src={profileImage || "https://via.placeholder.com/150"}
           alt="Profile"
+          className="profile-image"
         />
-        <div>
-          <h2>{name}</h2>
-          <p>Bio: {bio || 'No bio available'}</p>
-          <button onClick={handleFollow}>
-              {isFollowing ? 'Unfollow' : 'Follow'}
+        <h2 className="profile-name">{name}</h2>
+        <p className="user-title">{title || 'Member'}</p>
+        <p className="bio">{bio || 'No bio available'}</p>
+
+        {!hideFollowButton && (
+          <button className={`follow-btn ${isFollowing ? 'unfollow' : ''}`} onClick={handleFollow}>
+            {isFollowing ? 'Unfollow' : 'Follow'}
           </button>
-        </div>
+        )}
       </div>
 
       <div className="profile-details">
@@ -44,8 +42,8 @@ const ProfileSidebar = ({
         <p><strong>Location:</strong> {location || 'Not available'}</p>
 
         <h3>Achievements</h3>
-        <p>Contributed <strong>{documentsContributed}</strong> documents</p>
-        <p>Earned <strong>{badges}</strong> badges</p>
+        <p><strong>{documentsContributed}</strong> Documents Published</p>
+        <p><strong>{badges}</strong> Badges Earned</p>
 
         <h3>Recent Activity</h3>
         <div className="recent-activity">
@@ -53,21 +51,21 @@ const ProfileSidebar = ({
             recentActivity.map((activity, index) => (
               <p 
                 key={index} 
-                onClick={() => handleActivityClick(activity.documentId)} // Route on click
-                style={{ cursor: 'pointer', color: '#007bff', textDecoration: 'underline' }}
+                className="activity-item"
+                onClick={() => navigate(`/documents/${activity.documentId}`)}
               >
-                <strong>Last uploaded:</strong> {activity.title}
+                📄 {activity.title}
               </p>
             ))
           ) : (
             <p>No recent activity available.</p>
           )}
-          <div>
-            <button onClick={() => {navigate('/editProfile')}} style={{marginRight: '15px'}}>Edit Profile</button>
-            <button onClick={handleLogout}>Log Out</button>
-          </div>
-
         </div>
+      </div>
+
+      <div className="profile-buttons">
+        <button className="edit-profile-btn" onClick={() => navigate('/editProfile')}>Edit Profile</button>
+        <button className="logout-btn" onClick={handleLogout}>Log Out</button>
       </div>
     </div>
   );

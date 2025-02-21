@@ -1,6 +1,7 @@
 {
-  "short_name": "React App",
-  "name": "Create React App Sample",
+  "short_name": "Green Books",
+  "name": "Green Books",
+  "description": "Open-source university library",
   "icons": [
     {
       "src": "favicon.ico",

@@ -1,5 +1,5 @@
 import React, { useRef } from 'react'
-import SelectableBox from '../SchoolItem';
+import SchoolItem from '../SchoolItem';
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 
@@ -7,11 +7,11 @@ const Library = ({schools}) => {
 
     const [updatedSchools, setUpdatedSchools] = useState(schools); // Local state for dynamic updates
     const schoolContainerRef = useRef(null); // Using useRef to reference the school container
-
+    const TRIGGER = process.env.REACT_APP_TRIGGER;
     useEffect(() => {
       const updateCounts = async () => {
         try {
-          const { data } = await axios.get('http://localhost:3500/api/fetch-general');
+          const { data } = await axios.get(`${TRIGGER}/api/fetch-general`);
           const updatedData = { ...schools };
           const { booksBySchool, usersBySchool } = data;
           Object.keys(updatedData).forEach((schoolName) => {
@@ -138,15 +138,15 @@ const Library = ({schools}) => {
       
       
   return (
-    <div style={{ textAlign: 'center', backgroundColor: '#e0f7fa', padding: '20px'}}>
-      <h1 style={{fontSize: '3rem'}}> University Library </h1>   
+    <div style={{ textAlign: 'center',   background: 'linear-gradient(135deg, #65f668 0%, #0b52a8 100%)', padding: '20px'}}>
+      <h1 style={{fontSize: '3rem', color: 'white'}}> University Library </h1>   
       <p style={{fontSize: '1.2rem', maxWidth: '800px', margin: '0 auto 30px',
-         lineHeight: '1.5', color: '#000'}}> 
-         Explore various fields of education. This is an initaitive to make university-level education open source. 
-         Take full advantage of this library by publishing and acquiring research papers and curriculum content.  </p>
+         lineHeight: '1.5', color: '#ffff'}}> 
+         Explore various fields of tertiary education. This is an initaitive to make university-level education open source. 
+         Join the course and begin publishing and acquiring research papers and curriculum modules from this university library today.  </p>
       <div style={containerStyle} ref = {schoolContainerRef}>
       {Object.keys(updatedSchools).map((school, index) => ( 
-        <SelectableBox
+        <SchoolItem
           key={index}
           label={school}
           imageSrc={updatedSchools[school].imageSrc} // Use updatedSchools instead of schools

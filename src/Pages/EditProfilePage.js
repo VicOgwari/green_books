@@ -22,6 +22,7 @@ const EditProfilePage = () => {
   const [uploadProgress, setUploadProgress] = useState([]);
   const [errors, setErrors] = useState({});
   const navigate = useNavigate();
+  const TRIGGER = process.env.REACT_APP_TRIGGER;
 
   const handleInputChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -87,7 +88,7 @@ const EditProfilePage = () => {
             const token = localStorage.getItem('token');
             if (!token) throw new Error('No token found');
   
-            const response = await fetch('http://localhost:5000/api/edit-profile', {
+            const response = await fetch(`${TRIGGER}/api/edit-profile`, {
               method: 'POST',
               headers: {
                 'Authorization': `Bearer ${token}`,

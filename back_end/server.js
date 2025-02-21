@@ -1,10 +1,12 @@
-  require('dotenv').config();
+  // require('dotenv').config();
+  // const functions = require("firebase-functions");
+  const admin = require("firebase-admin");
   const express = require('express');
   const mongoose = require('mongoose');
   const CloudConvert = require('cloudconvert');
   const fs = require('fs');
   const path = require('path');
-  const multer = require('multer')
+  // const multer = require('multer')
   const cors = require('cors')
   const { Readable } = require('stream');
   const authenticateUser = require('../src/Middleware/authenticateUser')
@@ -12,7 +14,6 @@
   const { User, Document, BlogPost, GeneralData } = require('../src/Schema/DocumentSchema'); 
 
   initializeApp({
-    credential: applicationDefault(), // Or use service account key
     storageBucket: 'green-books-21d43.appspot.com' 
   });
 
@@ -21,7 +22,7 @@
   const app = express();
   app.use(express.json());
   app.use(cors({ origin: 'http://localhost:3000' })); // or '*' to allow all origins
-  app.use(express.json({ limit: "10mb" })); // Increase limit for JSON payloads
+  app.use(express.json({ limit: "10mb" })); // Increase limit for JSON payloads 
   app.use(express.urlencoded({ limit: "10mb", extended: true })); // Increase limit for URL-encoded data
 
   // MongoDB connection
@@ -323,20 +324,20 @@ app.get('/proxy', async (req, res) => {
 });
 
 
-  const upload1 = multer({dest: "uploads/"})
-  const download1 = multer({dest: "converted.pdf/"})
-app.post('/api/convert-to-pdf', upload1.single('file'), async (req, res) => {
-   try {
-     const inputFilePath = req.file.path;
-     await convertToPDF(inputFilePath);
+//   const upload1 = multer({dest: "uploads/"})
+//   const download1 = multer({dest: "converted.pdf/"})
+// app.post('/api/convert-to-pdf', upload1.single('file'), async (req, res) => {
+//    try {
+//      const inputFilePath = req.file.path;
+//      await convertToPDF(inputFilePath);
  
-     // Respond with the PDF file or a link to download
-     res.download('converted.pdf');
-   } catch (error) {
-     res.status(500).send('Error converting file');
-     console.log(`Error: ${error.message}`)
-   }
- });
+//      // Respond with the PDF file or a link to download
+//      res.download('converted.pdf');
+//    } catch (error) {
+//      res.status(500).send('Error converting file');
+//      console.log(`Error: ${error.message}`)
+//    }
+//  });
  
  const key = 'eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJhdWQiOiIxIiwianRpIjoiNjBhMWU1OTQ2MGEzMTIwYTYwNDY1N2E1MjBlYTk1OTMzM2M5MWY5N2JmOTYyZWNhNDI2NmMyOThmNmZlNzQ2NzJkZTJiOWEyNGE4MjIxNWQiLCJpYXQiOjE3MjYxNDI0NzUuNzU3MTc5LCJuYmYiOjE3MjYxNDI0NzUuNzU3MTgsImV4cCI6NDg4MTgxNjA3NS43NTM0MTYsInN1YiI6IjY5NTY2MDExIiwic2NvcGVzIjpbInRhc2sud3JpdGUiLCJ0YXNrLnJlYWQiLCJ3ZWJob29rLndyaXRlIiwid2ViaG9vay5yZWFkIiwicHJlc2V0LndyaXRlIiwicHJlc2V0LnJlYWQiXX0.VQD4wTinK8p47OZJB0uUvUjVVZvhPGDzxh30NpdYoYIM4FOQXs_vKcU56i3m_PNRDhbtw3o3rmE0M7f6AtmZepB94UomK_l6eKRcSf1jsOIsiXZjtGv3pf2Xs81GGzwkOrhyxCvmDHD5RKKGZvUkmELQqVbNtgjqd0W5PVoPhIdEwWdbRRmN_60n8CVr50KMsHSTlmd7V8c5sILcmDuaaQb31rqOxHO7DGMXKvGpqaTnfWE16dBlMYKFQTEuxNSN1aL9XtQRDVJOM-4l-Eckt8x50xHFDyif3YlL7puONefuBUCxB7a1tFilZ_1lPG7SoJdtz69L0QfOJAa-BVTBtok4dEyZIUbEaUkyKQWd60QuOad6UXliCDi8ecmK4MSeB1YPKbAhorC0fwZuzAntPy4peRu8WcgvVS4zt7qmv-gU0UzQFQWtEVYe7VuGHFYl8kqoVogQhKMiNnpS38RqdoRChBOb5OhnV00uRw6zffRd34a6OKLFlnqvbUpcQjYieJGzVTPLx55qRuSyqtvElwyHym6svl_J-KRryfA_cPJXl-eNxvHUBdEfiUbKpyrhCvb4FKDjJg4-5jAuYK5W-2OEyKxzs3AhyNEYTBHVPRQ3F_ppNEuXMYucNiZxwt71g8UN3gWdy80HS6rD1zicYUoIxetDovCKMQzvtFy_b6g'
  const cloudconvert = new CloudConvert(key);
@@ -646,3 +647,5 @@ app.get('/api/user/:userId/content', async (req, res) => {
 app.listen(3500, () => {
   console.log('Server is running on port 3500');
 });
+
+// exports.api = functions.https.onRequest(app);

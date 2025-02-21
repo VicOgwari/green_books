@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import './Header.css';
 import { NavLink } from 'react-router-dom';
+import logo from "./Assets/logo512.png"; 
+
 
 const Header = () => {
   const [userName, setUserName] = useState(null);
@@ -19,14 +21,14 @@ const Header = () => {
   return (
     <header className="header">
       <div className="title">
-      {/* <img
-          src="" // Replace with the actual path to your icon
+      <img
+          src={logo} // Replace with the actual path to your icon
           alt="Web Icon"
           className="website-icon"
-        /> */}
+        />
         Green Books
       </div>
-      <nav className="navbar">
+      <nav>
         <ul className="nav-links">
           <li className="nav-item">
             <NavLink to="/" className={({ isActive }) => isActive ? "active" : ""} end>

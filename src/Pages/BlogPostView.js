@@ -16,6 +16,7 @@ const BlogPostView = () => {
   const [viewer, setViewer] = useState(null);
   const [userId, setUserId] = useState(null);
   const { blogId } = useParams();
+  const TRIGGER = process.env.REACT_APP_TRIGGER;
 
   useEffect(() => {
     const token = localStorage.getItem('token');
@@ -43,7 +44,7 @@ const BlogPostView = () => {
 
     const fetchBlogPost = async () => {
       try {
-        const response = await fetch(`http://localhost:3500/api/blogs/${blogId}`);
+        const response = await fetch(`${TRIGGER}/api/blogs/${blogId}`);
         if (response.ok) {
           const data = await response.json();
           setBlogData(data);
@@ -63,7 +64,7 @@ const BlogPostView = () => {
 
     const incrementViewCount = async () => {
       try {
-        await fetch(`http://localhost:3500/api/blogs/${blogId}/view`, { method: 'PATCH' });
+        await fetch(`${TRIGGER}/api/blogs/${blogId}/view`, { method: 'PATCH' });
       } catch (error) {
         console.error("Error updating view count:", error);
       }
@@ -79,7 +80,7 @@ const BlogPostView = () => {
 
     const fetchComments = async () => {
       try {
-        const response = await fetch(`http://localhost:3500/api/blogs/${blogId}/comments`);
+        const response = await fetch(`${TRIGGER}/api/blogs/${blogId}/comments`);
         if (response.ok) {
           const data = await response.json();
           setComments(data.reverse());
@@ -101,7 +102,7 @@ const BlogPostView = () => {
 
     try {
       const endpoint = reaction === 'like' ? `${blogId}/like` : `${blogId}/dislike`;
-      const response = await fetch(`http://localhost:3500/api/blogs/${endpoint}`, { 
+      const response = await fetch(`${TRIGGER}/api/blogs/${endpoint}`, { 
         method: 'PATCH',
         headers: {
           'Authorization': `Bearer ${localStorage.getItem('token')}`, 
@@ -123,7 +124,7 @@ const BlogPostView = () => {
     if (newComment.trim() === '') return;
 
     try {
-      const response = await fetch(`http://localhost:3500/api/blogs/${blogId}/comment`, {
+      const response = await fetch(`${TRIGGER}/api/blogs/${blogId}/comment`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text: newComment, author: viewer ? viewer : 'Anonymous', authorId : userId }),
@@ -180,70 +181,42 @@ const BlogPostView = () => {
   };
 
   return (
-    <div className="blog-post-view" style={{ backgroundColor: blogData?.backgroundColor || '#ffffff' }}>
-     
-      <div className="toolbar">
-          <button className="action-btn" onClick={toggleCommentsVisibility}>
-            <FontAwesomeIcon icon={faComment} /> {showComments ? 'Hide Comments' : 'Show Comments'}
-          </button>
-          <button 
-            className={`like-button ${userReaction === 'like' ? 'active' : ''}`}
-            onClick={() => handleReaction('like')}
-          >
-            <FontAwesomeIcon icon={faThumbsUp} /> {likes}
-          </button>
-          <button 
-            className={`dislike-button ${userReaction === 'dislike' ? 'active' : ''}`}
-            onClick={() => handleReaction('dislike')}
-          >
-            <FontAwesomeIcon icon={faThumbsDown} /> {dislikes}
-          </button>
-          <button 
-            className="share-button"
-            onClick={handleShare}
-          >
-            <FontAwesomeIcon icon={faShare} /> Share
-          </button>
+    <div className="blog-post-container">
+      {/* Header */}
+      <div className="blog-header">
+        <h1>{blogData?.title}</h1>
+        <p>✍️ By {blogData?.author}</p>
       </div>
-      <div className="content-section">
-        <div className="blog-canvas">
-          {blogData ? (
-            <>
-              <div className="blog-title-box">
-                <h1 className="blog-title">{blogData.title}</h1>
+
+      {/* Content */}
+      <div className="blog-content" dangerouslySetInnerHTML={{ __html: blogData?.content }} />
+
+      {/* Interaction Bar */}
+      <div className="blog-toolbar">
+        <button onClick={() => handleReaction("like")}><FontAwesomeIcon icon={faThumbsUp} /> {likes} Likes</button>
+        <button onClick={() => handleReaction("dislike")}><FontAwesomeIcon icon={faThumbsDown} /> {dislikes} Dislikes</button>
+        <button onClick={handleShare}><FontAwesomeIcon icon={faShare} /> Share</button>
+        <button onClick={() => setShowComments(!showComments)}><FontAwesomeIcon icon={faComment} /> {showComments ? "Hide" : "Show"} Comments</button>
+      </div>
+
+      {/* Comments Section */}
+      {showComments && (
+        <div className="comments-section">
+          <h2>Comments</h2>
+          <textarea value={newComment} onChange={(e) => setNewComment(e.target.value)} placeholder="Write a comment..."></textarea>
+          <button onClick={handleAddComment}>Add Comment</button>
+
+          <div className="comments-list">
+            {blogData?.comments?.map((comment, index) => (
+              <div key={index} className="comment">
+                <p>{comment.text}</p>
               </div>
-              <div className="blog-content" dangerouslySetInnerHTML={{ __html: blogData.content }} />
-            </>
-          ) : (
-            <p>Loading blog post...</p>
-          )}
-        </div>
-  
-        {showComments && (
-          <div className="comments-section">
-            <h2>Comments</h2>
-            <div className="add-comment">
-              <textarea
-                value={newComment}
-                onChange={(e) => setNewComment(e.target.value)}
-                placeholder="Write a comment..."
-              />
-              <button onClick={handleAddComment}>Add Comment</button>
-            </div>
-            <div className="comments-list">
-              {comments.map((comment, index) => (
-                <div key={index} className="comment">
-                  <p>{comment.text}</p>
-                </div>
-              ))}
-            </div>
+            ))}
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
-  
-  
 };
 
 export default BlogPostView;
