@@ -204,7 +204,6 @@ const BlogCanvas = ({ userId, blogID }) => {
     let paragraphs = content.split("</p>");
     const adHTML = `
         <div class="ad-container">
-            <p>**Advertisement**</p>
             <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1383978019158618"
             crossorigin="anonymous"></script>
         </div>
@@ -262,9 +261,9 @@ const BlogCanvas = ({ userId, blogID }) => {
 
         {uploading && <p className="uploading-text">Uploading image...</p>}
 
-        <button className="action-btn" onClick={insertAd} disabled={adCount >= MAX_ADS}>
+        {/* <button className="action-btn" onClick={insertAd} disabled={adCount >= MAX_ADS}>
           Insert Ad ({adCount}/{MAX_ADS})
-        </button>
+        </button> */}
 
         <button className="action-btn" onClick={cycleBackgroundColor}>
           <FontAwesomeIcon icon={faPalette} /> Change Background

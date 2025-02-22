@@ -9,8 +9,6 @@
 require('dotenv').config();
 const {onRequest} = require("firebase-functions/v2/https");
 const admin = require("firebase-admin");
-const functions = require("firebase-functions");
-const logger = require("firebase-functions/logger");
 const express = require("express");
 const mongoose = require("mongoose");
 const cors = require("cors");
