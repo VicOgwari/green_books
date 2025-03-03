@@ -39,6 +39,7 @@ const Home = ({schools}) => {
           const token = localStorage.getItem("token");
           if (token) {
             jwtDecode(token); // Decode token if needed
+            setSignedIn(true);
           }
           const response = await axios.get(`${TRIGGER}/api/blogs`);
           setBlogPosts(response.data);
@@ -146,6 +147,7 @@ return (
         {filteredPosts.length > 0 ? (
           filteredPosts.map((post, index) => {
             const isTrending = post.viewCount > 100 || post.likeCount > 50; // Define trending criteria
+            const postDate = new Date(post.createdAt).toLocaleDateString(); // ✅ Format the date
 
             return (
               <div key={index} className="blog-card" onClick={() => openPost(post._id)}>
@@ -154,6 +156,9 @@ return (
 
                 {/* Blog Title */}
                 <h4 className="blog-title">{post.title}</h4>
+
+                {/* ✅ Published Date */}
+                <p className="blog-date">📅 {postDate}</p>
 
                 {/* Image */}
                 {post.images && post.images.length > 0 && (

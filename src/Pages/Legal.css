@@ -1,0 +1,71 @@
+.legal-container {
+    background-color: #0d1b2a;
+    color: #ffffff;
+    padding: 40px;
+    max-width: 800px;
+    margin: 40px auto;
+    border-radius: 10px;
+    box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.5);
+  }
+  
+  .legal-title {
+    color: #65f668;
+    text-align: center;
+    font-size: 28px;
+  }
+  
+  .legal-text {
+    text-align: center;
+    font-size: 14px;
+    color: #bbb;
+  }
+  
+  .legal-toc {
+    background: #1b263b;
+    padding: 15px;
+    border-radius: 5px;
+    margin-bottom: 20px;
+  }
+  
+  .legal-toc p {
+    font-weight: bold;
+    color: #fca311;
+  }
+  
+  .legal-toc ul {
+    list-style: none;
+    padding: 0;
+  }
+  
+  .legal-toc li {
+    padding: 5px 0;
+  }
+  
+  .legal-toc a {
+    color: #65f668;
+    text-decoration: none;
+  }
+  
+  .legal-toc a:hover {
+    text-decoration: underline;
+  }
+  
+  details {
+    background: #1b263b;
+    padding: 15px;
+    border-radius: 5px;
+    margin: 10px 0;
+    cursor: pointer;
+  }
+  
+  details summary {
+    font-weight: bold;
+    color: #fca311;
+    cursor: pointer;
+  }
+  
+  details p {
+    margin-top: 10px;
+    font-size: 16px;
+  }
+  

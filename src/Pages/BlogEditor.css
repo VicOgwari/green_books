@@ -48,7 +48,7 @@
   box-shadow: -2px 0px 10px rgba(0, 0, 0, 0.2);
   position: relative;
   right: 0;
-  height: 500px; /* Fixed height */
+  height: 400px; /* Fixed height */
   overflow-y: auto; /* Make it scrollable */
   transition: all 0.3s ease-in-out;
 }

@@ -1,124 +1,80 @@
 .department-shelf {
-    margin: 20px 0;
-  }
-  
-  .documents-container {
-    display:flex;
-    flex-direction: column;
-    flex-wrap: nowrap; /* Prevent items from wrapping to the next line */
-    overflow-x: scroll; /* Enable horizontal scrolling */
-    padding: 10px;
-    background-color: #eefced;
-    border-radius: 10px;
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-    gap: 15px;
-    height: 210px;
-
-    /* Optional: Hide horizontal scrollbar but keep functionality */
-    scrollbar-width: thin; /* For Firefox */
-    scrollbar-color: #ccc transparent; /* For Firefox */
+  background-color: #121212;
+  color: #e0e0e0;
+  padding: 20px;
+  min-height: 100vh;
 }
 
+.department-section {
+  background: #1e1e1e;
+  border-radius: 10px;
+  padding: 15px;
+  margin-bottom: 20px;
+  box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.2);
+}
+
+.department-section h3 {
+  font-size: 1.4rem;
+  color: #ffffff;
+}
+
+.documents-container {
+  display: flex;
+  flex-wrap: nowrap; /* Prevent wrapping */
+  overflow-x: auto; /* Enable horizontal scrolling */
+  gap: 10px;
+  padding: 10px;
+  border-top: 1px solid #444;
+  scrollbar-width: thin; /* For Firefox */
+  scrollbar-color: #888 #222; /* Scrollbar styling for Firefox */
+}
+
+/* ✅ Optional: Custom Scrollbar Styling for Chrome */
 .documents-container::-webkit-scrollbar {
-    height: 6px; /* Horizontal scrollbar height */
+  height: 8px;
 }
 
 .documents-container::-webkit-scrollbar-thumb {
-    background-color: #ccc; /* Scrollbar color */
-    border-radius: 3px;
+  background: #888;
+  border-radius: 4px;
 }
 
 .documents-container::-webkit-scrollbar-track {
-    background-color: transparent;
-}
-
-.documents-container > * {
-  flex: 0 0 auto; /* Prevent children from shrinking or growing */
-  max-width: 100%; /* Ensure child elements don't exceed their own width */
+  background: #222;
 }
 
 
-  /* DepartmentShelf.css */
-
-
-.department-section button {
-  background: linear-gradient(135deg, #6a11cb, #2575fc); /* Gradient background */
-  color: white; /* Text color */
-  font-size: 16px; /* Font size */
-  font-weight: bold; /* Make the text bold */
-  padding: 10px 20px; /* Padding for the button */
-  border: none; /* Remove borders */
-  border-radius: 25px; /* Rounded corners */
-  cursor: pointer; /* Pointer cursor on hover */
-  box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.1); /* Subtle shadow */
-  transition: all 0.3s ease; /* Smooth transition for hover effects */
+.add-document-btn {
+  background: linear-gradient(135deg, #bb86fc, #6200ea);
+  color: white;
+  padding: 8px 14px;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.3s ease;
 }
 
-.department-section button:hover {
-  background: linear-gradient(135deg, #2575fc, #6a11cb); /* Reverse gradient on hover */
-  transform: scale(1.05); /* Slightly increase size */
-  box-shadow: 0px 6px 10px rgba(0, 0, 0, 0.2); /* More prominent shadow */
+.add-document-btn:hover {
+  background: linear-gradient(135deg, #6200ea, #3700b3);
 }
 
-.department-section button:active {
-  transform: scale(0.95); /* Slightly shrink on click */
-  box-shadow: 0px 3px 6px rgba(0, 0, 0, 0.15); /* Reduce shadow */
+.modal-box {
+  background: #2a2a2a;
+  color: white;
+  padding: 20px;
+  border-radius: 8px;
+  width: 300px;
 }
 
-  
-  
-  .document {
-    flex: 0 0 auto;
-    width: 150px;
-    height: 200px;
-    margin-right: 15px;
-    marker-start: 15px;
-    text-align: center;
-    background-color: rgb(225, 235, 247); /* Card background */
-    border-radius: 10px; /* Rounded corners */
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2); /* Floating effect */
-    padding: 10px; /* Space inside the card */
-    transition: transform 0.3s ease, box-shadow 0.3s ease; /* Smooth hover effect */
-  }
-  
-  .document:hover {
-    transform: translateY(-5px); /* Slight lift on hover */
-    box-shadow: 0 8
-  }
-  
-  .document img {
-    width: 100%;
-    height: 100px;
-    object-fit: cover;
-    border-radius: 5px;
-  }
-  
-  .document p {
-    margin-top: 8px;
-    font-size: 14px;
-  }
-  
-  .department-shelf {
-    margin: 0px 0;
-    background-color: #95f867; 
-    border-radius: 10px;
-    padding: 15px; 
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2); 
-  }
-  
-  .department-shelf h2 {
-    color: #0a0a0a; 
-    font-size: 26px; 
-    margin-bottom: 10px; 
-  }
+.modal-title {
+  font-size: 1.2rem;
+  margin-bottom: 15px;
+  color: #ffffff;
+}
 
-  .department-shelf button {
-    top: 20px;
-    right: 20px;
-    background-color: #6200ea;
-    color: white;
-    border: none;
-    border-radius: 5px;
-    padding: 10px, 20px;
-    cursor: pointer;
-  }
+.modal-overlay {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}

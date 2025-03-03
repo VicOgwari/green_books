@@ -9,6 +9,8 @@ const ContributorsSection = ({ docId, document, user, publisher }) => {
   const [newContribution, setNewContribution] = useState('');
   const [newDocument, setNewDocument] = useState(null); // For document uploads
   const [isMutualFollow, setIsMutualFollow] = useState(false);
+  const TRIGGER = process.env.REACT_APP_TRIGGER;
+
 
   // Check mutual follow status (publisher and current user)
   useEffect(() => {
@@ -66,7 +68,7 @@ const ContributorsSection = ({ docId, document, user, publisher }) => {
       const currentUserId = decoded.userId;
 
       try {
-        await fetch(`http://localhost:5000/api/users/${currentUserId}/follow/${document.publisherId}`, {
+        await fetch(`${TRIGGER}/api/users/${currentUserId}/follow/${document.publisherId}`, {
           method: 'POST',
           headers: {
             'Authorization': `Bearer ${user.token}`

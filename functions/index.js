@@ -16,12 +16,19 @@ const jwt = require('jsonwebtoken');
 const bcrypt = require('bcrypt');
 const nodemailer = require('nodemailer');
 const axios = require("axios");
+const { Readable } = require('stream');
 const session = require("express-session");
 const crypto = require("crypto");
 const { OAuth2Client } = require('google-auth-library');
 const cookieParser = require('cookie-parser');
 const authenticateUser = require('./authenticateUser');
 const { User, Document, BlogPost, GeneralData, Lecture, Message } = require("./DocumentSchema");
+const { exec } = require("child_process"); // For running shell commands
+const fs = require("fs");
+const path = require("path");
+const multer = require("multer"); // For file uploads
+
+
 
 // Initialize Firebase Admin
 const serviceAccount = require("./green-books-21d43-firebase-adminsdk-g2t3p-2d9f4836a8.json");
@@ -39,8 +46,7 @@ admin.initializeApp({
   // Example secret for JWT
   const EMAIL_VERIFICATION_SECRET = process.env.EMAIL_VERIFICATION_SECRET;
   const JWT_SECRET = process.env.JWT_SECRET;
-  const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
-  const client = new OAuth2Client(GOOGLE_CLIENT_ID);
+ 
 
 
   const TWITTER_AUTH_URL = "https://twitter.com/i/oauth2/authorize";
@@ -56,17 +62,58 @@ admin.initializeApp({
         pass: process.env.EMAIL_PASS,
     },
   });
+
+  // 🔹 Function to upload files to Firebase Storage
+  const storage = admin.storage().bucket();
+
+  const uploadToFirebase = async (filePath) => {
+    try {
+      const fileName = `documents/${Date.now()}_${filePath.split("/").pop()}`;
+      await storage.upload(filePath, {
+        destination: fileName,
+        metadata: { contentType: "application/pdf" },
+      });
+
+      const file = storage.file(fileName);
+      const [url] = await file.getSignedUrl({ action: "read", expires: "01-01-2030" });
+
+      console.log(`✅ File uploaded to Firebase: ${url}`);
+      return url;
+    } catch (error) {
+      console.error("❌ Firebase upload error:", error);
+      throw error;
+    }
+  };
+
+ 
   app.use(express.json());
   app.use(cookieParser());
-  app.use(cors({ origin: "http://localhost:3000" })); // Allow frontend access
+  const allowedOrigins = [
+    "http://localhost:3000",  // Local development
+    "https://green-books-21d43.web.app",  // Firebase hosting URL
+    "https://www.greenbooks.co.ke",  // Custom domain (if configured)
+    "https://greenbooks.co.ke"  // Without 'www' (optional)
+  ];
+  
+  app.use(cors({
+    origin: function (origin, callback) {
+      if (!origin || allowedOrigins.includes(origin)) {
+        callback(null, true);
+      } else {
+        callback(new Error("Not allowed by CORS"));
+      }
+    },
+    methods: ["GET", "POST", "PATCH", "DELETE"],
+    credentials: true,
+  }));
   app.use(express.json({ limit: "10mb" }));
   app.use(express.urlencoded({ limit: "10mb", extended: true }));
-  app.use(cors({ origin: process.env.FRONTEND_URL, credentials: true }));
   app.use(
     session({
       secret: process.env.SESSION_SECRET,
       resave: false,
       saveUninitialized: true,
+      cookie: { secure: true }, // Set to `true` if using HTTPS
     })
   );
   
@@ -75,8 +122,133 @@ admin.initializeApp({
     .catch((err) => console.error(err));
   
 
-// POST route for uploading documents
-  // Backend route (e.g., in Express.js)
+  // Convert Office document to PDF
+  const convertToPDF = (filePath) => {
+    return new Promise((resolve, reject) => {
+        const outputFilePath = filePath.replace(/\.[^.]+$/, ".pdf"); // Change extension to .pdf
+        const command = `libreoffice --headless --convert-to pdf --outdir "${path.dirname(filePath)}" "${filePath}"`;
+
+        exec(command, (error, stdout, stderr) => {
+            if (error) {
+                console.error(`❌ Conversion Error: ${error.message}`);
+                return reject(error);
+            }
+            if (stderr) console.warn(`⚠️ LibreOffice Warning: ${stderr}`);
+
+            console.log(`✅ Converted to PDF: ${outputFilePath}`);
+            resolve(outputFilePath);
+        });
+    });
+};
+
+  
+
+const upload = multer({
+  dest: "uploads/",  // ✅ Store files temporarily
+  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB limit
+});
+
+
+  // app.post("/api/documents", upload.single("file"), async (req, res) => {
+  //   console.log("✅ Request received");
+  //   console.log("Headers:", req.headers);
+  //   console.log("Body:", req.body);
+  //   console.log("Files:", req.file);
+
+  //   if (!req.file) {
+  //     console.error("❌ No file uploaded");
+  //     return res.status(400).json({ message: "No file uploaded" });
+  //   }
+
+  //   try {
+  //       if (!req.file) {
+  //           console.error("❌ No file uploaded");
+  //           return res.status(400).json({ message: "No file uploaded" });
+  //       }
+
+  //       const file = req.file;
+  //       console.log("📌 Uploaded File:", file.originalname, file.mimetype);
+
+  //       const {
+  //           title, description, publisherId, publisher, school, department,
+  //           levels, isTestPaper, isCourseContent, backgroundColor, coverArt, type
+  //       } = req.body;
+
+  //       let finalFilePath = file.path;
+  //       let finalFileType = file.mimetype;
+  //       let converted = false;
+
+  //       // 🔄 **Convert Office files (Word, Excel, PowerPoint) to PDF**
+  //       if (file.mimetype.includes("officedocument")) {
+  //           console.log(`🔄 Converting ${file.originalname} to PDF...`);
+  //           finalFilePath = await convertToPDF(file.path);
+  //           finalFileType = "application/pdf"; // Update file type
+  //           converted = true;
+  //       }
+
+  //       // ✅ **Upload converted file (or original if not converted) to Firebase**
+  //       const fileUrl = await uploadToFirebase(finalFilePath);
+
+  //       // 🗑️ **Delete temporary files**
+  //       fs.unlinkSync(file.path);
+  //       if (converted) fs.unlinkSync(finalFilePath); // Remove converted PDF if applicable
+
+  //       // ✅ **Save document to MongoDB**
+  //       const newDocument = new Document({
+  //           title,
+  //           description,
+  //           publisherId,
+  //           publisher,
+  //           fileUrl,
+  //           school,
+  //           department,
+  //           levels,
+  //           backgroundColor,
+  //           coverArt,
+  //           isTestPaper: isTestPaper === "true",
+  //           isCourseContent: isCourseContent === "true",
+  //           type: "book", // Always saving as PDF now
+  //       });
+
+  //       await newDocument.save();
+
+  //       // ✅ **Update general data**
+  //       let generalData = await GeneralData.findOne({});
+  //       if (!generalData) {
+  //           console.log("Initializing GeneralData...");
+  //           generalData = new GeneralData();
+  //           await generalData.save();
+  //       }
+  //       await generalData.incrementBookCount();
+  //       await generalData.incrementBooksBySchool(school);
+
+  //       // ✅ **Update user activity**
+  //       const user = await User.findById(publisherId);
+  //       if (user) {
+  //           user.recentActivity.push({
+  //               title: newDocument.title,
+  //               fileUrl: newDocument.fileUrl,
+  //               documentId: newDocument._id,
+  //               date: new Date(),
+  //           });
+
+  //           user.documentsContributed = (user.documentsContributed || 0) + 1;
+  //           await user.save();
+  //           console.log("✅ User updated successfully:", user);
+  //       } else {
+  //           console.error("❌ User not found for ID:", publisherId);
+  //           return res.status(404).json({ message: "User not found" });
+  //       }
+
+  //       console.log(`✅ Document saved: ${title}`);
+  //       res.status(201).json({ message: "Document uploaded successfully", fileUrl });
+
+  //   } catch (error) {
+  //       console.error("❌ Error processing document:", error);
+  //       res.status(500).json({ message: "Failed to upload document" });
+  //   }
+  // });
+
   app.post('/api/documents', async (req, res) => {
     const {
       title, description, publisherId, publisher, fileHash, fileUrl,
@@ -84,6 +256,10 @@ admin.initializeApp({
       backgroundColor, coverArt, type,
     } = req.body;
 
+  //   if (!fileUrl.toLowerCase().endsWith('.pdf')) {
+  //     return res.status(400).json({ message: "❌ Only PDF files are allowed. Please convert your file to PDF before uploading." });
+  // }
+  
     try {    
       // Save new document
       const newDocument = new Document({
@@ -102,6 +278,7 @@ admin.initializeApp({
         isCourseContent,
         type,
       });
+      
 
       await newDocument.save();
       // Update general data
@@ -117,15 +294,23 @@ admin.initializeApp({
       const user = await User.findById(publisherId);
 
       if (user) {
-        // Update user's document contribution
+        // Ensure `fileUrl` and `documentId` are defined before pushing to `recentActivity`
+        const activityEntry = {
+            title: newDocument.title,
+            fileUrl: newDocument.fileUrl || "MISSING_FILE_URL", // Debugging fallback
+            documentId: newDocument._id || "MISSING_DOCUMENT_ID", // Debugging fallback
+            date: new Date(),
+        };
+    
+        if (!activityEntry.fileUrl || !activityEntry.documentId) {
+            console.error("❌ Missing required fields in recentActivity:", activityEntry);
+            return res.status(400).json({ message: "Invalid recent activity data" });
+        }
+    
+        user.recentActivity.push(activityEntry);
         user.documentsContributed = (user.documentsContributed || 0) + 1;
-        user.recentActivity = user.recentActivity || [];
-        user.recentActivity.push({
-          title: newDocument.title,
-          date: new Date(),
-        });
         await user.save();
-        console.log("User updated successfully:", user);
+        console.log("✅ User updated successfully:", user);
       }else{
         console.error("User not found for ID:", publisherId);
         return res.status(404).json({ message: 'User not found' });
@@ -141,6 +326,7 @@ admin.initializeApp({
       res.status(500).json({ message: 'Error saving document metadata' });
     }
   });
+    
   // Endpoint to check for duplicate files by hash
   app.get('/api/check-duplicate', async (req, res) => {
     const { fileHash } = req.query;
@@ -175,19 +361,25 @@ admin.initializeApp({
   })
   // GET endpoint to retrieve documents by school
   app.get('/api/documents', async (req, res) => {
-    const { school } = req.query; // Extract the school query parameter
+    const { school } = req.query; 
   
-  try {
-    // Fetch documents matching the school, or all documents if no school is specified
-    const query = school ? { school } : {}; // Filters documents by school if provided
-    const documents = await Document.find(query);
-    
-    res.status(200).json(documents); // Send the found documents as a response
-  } catch (error) {
-    console.error("Error fetching documents:", error);
-    res.status(500).json({ message: "Server error fetching documents" });
-  }
+    try {
+      const cleanSchool = school.trim(); // Remove extra spaces
+      const query = cleanSchool ? { school: { $regex: new RegExp(`^${cleanSchool}$`, "i") } } : {};
+ 
+      // console.log("📌 Filtering by school:", query);
+  
+      const documents = await Document.find(query);
+  
+      // console.log("📌 Found documents:", documents);
+  
+      res.status(200).json(documents); 
+    } catch (error) {
+      // console.error("❌ Error fetching documents:", error);
+      res.status(500).json({ message: "Server error fetching documents" });
+    }
   });
+  
   app.get('/api/documents/:id', async (req, res) => {
     try {
       const document = await Document.findById(req.params.id);
@@ -333,6 +525,7 @@ admin.initializeApp({
   app.get('/proxy', async (req, res) => {
     try {
       const url = req.query.url;
+      console.log("Proxying URL:", url);
 
       const response = await fetch(url);
       if (!response.ok) {
@@ -351,17 +544,17 @@ admin.initializeApp({
   });
   app.post('/api/blogs', async (req, res) => {
     try {
-      const { id, author, authorId, title, content, fontSize, backgroundColor, images, category } = req.body;
+      const { id, author, authorId, title, content, fontSize, backgroundColor, images, category, subCategory } = req.body;
       // Check if it's an update or a new post
       let blog;
       if (id) {
         blog = await BlogPost.findByIdAndUpdate(
           id,
-          { author, authorId, title, content, fontSize, backgroundColor, images, category },
+          { author, authorId, title, content, fontSize, backgroundColor, images, category, subCategory },
           { new: true }
         );
       } else {
-        blog = new BlogPost({ author, authorId, title, content, fontSize, backgroundColor, images, category });
+        blog = new BlogPost({ author, authorId, title, content, fontSize, backgroundColor, images, category, subCategory });
         await blog.save();
       }
   
@@ -384,25 +577,36 @@ admin.initializeApp({
       res.status(500).json({ error: 'Failed to retrieve blog posts' });
     }
   });
-  app.get('/users/:userId/images', async (req, res) => {
+  app.get('/api/users/:userId/images', async (req, res) => {
     try {
-      const userId = req.params.userId;
+        const userId = req.params.userId;
+        console.log(`Fetching images for userId: ${userId}`);
 
-      // Find all blog posts by the user
-      const blogs = await BlogPost.find({ userId });
-      
-      // Extract all unique image URLs from the user's blogs
-      const imageUrls = new Set();
-      blogs.forEach(blog => {
-        blog.images.forEach(url => imageUrls.add(url));
-      });
+        // ✅ Fetch user's blogs
+        const blogs = await BlogPost.find({ userId });
 
-      res.status(200).json({ images: Array.from(imageUrls) });
+        if (!blogs.length) {
+            console.log("No blogs found for this user.");
+            return res.status(404).json({ images: [] });
+        }
+
+        // ✅ Extract unique image URLs
+        const imageUrls = new Set();
+        blogs.forEach(blog => {
+            if (Array.isArray(blog.images)) {
+                blog.images.forEach(url => imageUrls.add(url));
+            }
+        });
+
+        console.log("Extracted images:", Array.from(imageUrls));
+        res.status(200).json({ images: Array.from(imageUrls) });
+
     } catch (error) {
-      console.error('Error retrieving images:', error);
-      res.status(500).json({ error: 'Failed to retrieve images' });
+        console.error('Error retrieving images:', error);
+        res.status(500).json({ error: 'Failed to retrieve images' });
     }
   });
+
   app.patch('/api/blogs/:id', async (req, res) => {
     try {
       const updates = req.body;
@@ -615,7 +819,8 @@ app.get("/auth/twitter", (req, res) => {
   const codeVerifier = generateCodeVerifier();
   const codeChallenge = generateCodeChallenge(codeVerifier);
 
-  userSessions[req.sessionID] = { codeVerifier };
+  req.session.codeVerifier = codeVerifier;
+  req.session.state = req.sessionID;
 
   const params = new URLSearchParams({
     response_type: "code",
@@ -630,73 +835,57 @@ app.get("/auth/twitter", (req, res) => {
   res.redirect(`${TWITTER_AUTH_URL}?${params.toString()}`);
 });
 
-// Step 2: Handle Twitter Callback
-app.get("/auth/twitter/callback", async (req, res) => {
-  const { code, state } = req.query;
-  const session = userSessions[state];
 
-  if (!session) {
-    return res.status(400).send("Invalid session.");
-  }
+// Step 2:Accept Firebase credential from frontend
+app.get("/auth/twitter/callback", async (req, res) => {
+  const { credential } = req.query; // Firebase token
 
   try {
-    // Exchange code for access token
-    const tokenResponse = await axios.post(
-      TOKEN_URL,
-      new URLSearchParams({
-        client_id: process.env.TWITTER_CLIENT_ID,
-        grant_type: "authorization_code",
-        code,
-        redirect_uri: process.env.REDIRECT_URI,
-        code_verifier: session.codeVerifier,
-      }),
-      { headers: { "Content-Type": "application/x-www-form-urlencoded" } }
-    );
+    // Verify Firebase Token
+    const decodedToken = await admin.auth().verifyIdToken(credential);
+    const { uid: twitterId, name, picture } = decodedToken;
+    const userRecord = await admin.auth().getUser(twitterId);
+    let email = userRecord.email || null;
+    if (!email) {
+      const providerEmail = userRecord.providerData.find(
+        (provider) => provider.email
+      );
+      email = providerEmail ? providerEmail.email : null;
+    }
 
-    const { access_token } = tokenResponse.data;
+    const userEmail = email || "No email provided yet.";
 
-    // Fetch user info from Twitter API
-    const userInfoResponse = await axios.get(USER_INFO_URL, {
-      headers: { Authorization: `Bearer ${access_token}` },
-    });
-
-    const userData = userInfoResponse.data.data;
-    const { id: twitterId, name, username } = userData;
-    const profileImage = userData.profile_image_url || "https://via.placeholder.com/150"; // Use placeholder if no image
-
-    // Check if the user already exists
     let user = await User.findOne({ twitterId });
 
     if (!user) {
       user = new User({
         name,
-        username,
-        twitterId, // Store Twitter ID
-        isVerified: true, // Twitter users are usually verified via Twitter
-        picture: profileImage, // Store profile image
+        email: userEmail,
+        username: decodedToken.firebase.sign_in_provider === "twitter.com" ? decodedToken.screen_name : "",
+        twitterId,
+        isVerified: true,
+        picture: picture || "https://via.placeholder.com/150",
       });
 
       await user.save();
-
-      // Increment user count in GeneralData model
       const generalData = await GeneralData.findOne({}) || new GeneralData();
       await generalData.incrementUserCount();
     }
 
-    // Generate JWT token
     const token = jwt.sign(
       { userId: user._id, username: user.username },
       process.env.JWT_SECRET,
       { expiresIn: "1h" }
     );
 
-    // Redirect user to frontend with token
-    res.redirect(`${process.env.FRONTEND_URL}/?token=${token}`);
+    res.status(200).json({ token });
   } catch (error) {
-    console.error("Twitter OAuth Error:", error.response?.data || error.message);
+    console.error("Twitter Firebase Auth Error:", error);
     res.status(500).send("Authentication failed.");
   }
 });
+
+
 
 
 // Step 3: Logout
@@ -762,10 +951,12 @@ app.post('/auth/signup', async (req, res) => {
 
 app.post('/auth/google', async (req, res) => {
     const { credential } = req.body;
-  
+    if (!credential) {
+      return res.status(400).json({ message: "ID Token is required" });
+    }
     try {
-      // Verify the Google token
-      const decodedToken = jwt.decode(credential);
+      // Verify the Google token   
+      const decodedToken = await admin.auth().verifyIdToken(credential);
       const { email, name, email_verified, sub: googleId, picture } = decodedToken;
   
       // Check if email is verified by Google
@@ -887,40 +1078,40 @@ app.get('/verify-email/:token', async (req, res) => {
   });
 
   // Route to handle Google Sign-In
-  app.post('/auth/google', async (req, res) => {
-    const { credential } = req.body;
+  // app.post('/auth/google', async (req, res) => {
+  //   const { credential } = req.body;
   
-    try {
-      // Verify the token using the Google OAuth2 client
-      const ticket = await client.verifyIdToken({
-        idToken: credential,
-        audience: GOOGLE_CLIENT_ID, 
-      });
-      const payload = ticket.getPayload();
+  //   try {
+  //     // Verify the token using the Google OAuth2 client
+  //     const ticket = await client.verifyIdToken({
+  //       idToken: credential,
+  //       audience: GOOGLE_CLIENT_ID, 
+  //     });
+  //     const payload = ticket.getPayload();
   
-      // Find or create a user in MongoDB
-      let user = await User.findOne({ googleId: payload.sub });
-      if (!user) {
-        user = await User.create({
-          googleId: payload.sub,
-          name: payload.name,
-          email: payload.email,
-          picture: payload.picture,
-        });
-      }
+  //     // Find or create a user in MongoDB
+  //     let user = await User.findOne({ googleId: payload.sub });
+  //     if (!user) {
+  //       user = await User.create({
+  //         googleId: payload.sub,
+  //         name: payload.name,
+  //         email: payload.email,
+  //         picture: payload.picture,
+  //       });
+  //     }
   
-      // Generate JWT token for the user
-      const token = jwt.sign({ userId: user._id }, JWT_SECRET, { expiresIn: '1h' });
+  //     // Generate JWT token for the user
+  //     const token = jwt.sign({ userId: user._id }, JWT_SECRET, { expiresIn: '1h' });
   
-      // Set JWT token in a cookie (or use localStorage on the client-side)
-      res.cookie('token', token, { httpOnly: true, secure: process.env.NODE_ENV === 'production' });
+  //     // Set JWT token in a cookie (or use localStorage on the client-side)
+  //     res.cookie('token', token, { httpOnly: true, secure: process.env.NODE_ENV === 'production' });
   
-      res.json({ success: true, message: 'User signed in', token });
-    } catch (error) {
-      console.error(error);
-      res.status(500).json({ success: false, message: 'Authentication failed' });
-    }
-  });
+  //     res.json({ success: true, message: 'User signed in', token });
+  //   } catch (error) {
+  //     console.error(error);
+  //     res.status(500).json({ success: false, message: 'Authentication failed' });
+  //   }
+  // });
   
   // Route to handle Email/Password Sign-In
   app.get('/api/users/:id', async (req, res) => {
@@ -1254,6 +1445,185 @@ app.get("/api/lectures/:lectureId/messages", async (req, res) => {
     res.status(500).json({ success: false, error: error.message });
   }
 });
+
+// ✅ API to Raise or Lower Hand
+app.post("/api/lectures/:lectureId/raise-hand", async (req, res) => {
+  const { lectureId } = req.params;
+  const { userId, raiseHand } = req.body; // Expecting userId and raiseHand status (true/false)
+
+  try {
+      const lecture = await Lecture.findOne({ lectureId });
+
+      if (!lecture) {
+          return res.status(404).json({ message: "Lecture not found" });
+      }
+
+      // ✅ Update only the user's "handRaised" field
+      const updatedParticipants = lecture.participants.map((participant) =>
+          participant.userId === userId
+              ? { ...participant, handRaised: raiseHand }
+              : participant
+      );
+
+      lecture.participants = updatedParticipants;
+      await lecture.save();
+
+      res.status(200).json({ message: "Hand raise updated", participants: updatedParticipants });
+  } catch (error) {
+      console.error("Error updating hand raise:", error);
+      res.status(500).json({ message: "Server error" });
+  }
+});
+
+let activePresenters = {};
+let lecturerId = null; // Track who started the lecture
+let presenterRequests = []; // Store pending requests
+
+
+// ✅ Request to Present
+app.post("/api/lectures/:lectureId/request-present", (req, res) => {
+  const { userId, userName } = req.body;
+
+  // Check if user already requested
+  if (presenterRequests.some(req => req.userId === userId)) {
+      return res.status(400).json({ message: "You've already requested to present." });
+  }
+
+  presenterRequests.push({ userId, userName });
+  res.status(200).json({ message: "Presentation request sent." });
+});
+
+// ✅ Get Pending Requests (For Lecturer)
+app.get("/api/lectures/:lectureId/presenter-requests", (req, res) => {
+  res.status(200).json({ requests: presenterRequests });
+});
+
+// ✅ Approve Presenter (Only Lecturer)
+app.post("/api/lectures/:lectureId/approve-present", (req, res) => {
+  const { userId } = req.body;
+
+  if (!lecturerId || req.body.lecturerId !== lecturerId) {
+      return res.status(403).json({ message: "Only the lecturer can approve presenters." });
+  }
+
+  const approvedRequest = presenterRequests.find(req => req.userId === userId);
+  if (!approvedRequest) {
+      return res.status(404).json({ message: "Request not found." });
+  }
+
+  presenterRequests = presenterRequests.filter(req => req.userId !== userId);
+  activePresenter = approvedRequest;
+  res.status(200).json({ message: `${approvedRequest.userName} is now presenting.` });
+});
+
+// ✅ Reject Presenter Request
+app.post("/api/lectures/:lectureId/reject-present", (req, res) => {
+  const { userId } = req.body;
+
+  if (!lecturerId || req.body.lecturerId !== lecturerId) {
+      return res.status(403).json({ message: "Only the lecturer can reject requests." });
+  }
+
+  presenterRequests = presenterRequests.filter(req => req.userId !== userId);
+  res.status(200).json({ message: "Request denied." });
+});
+
+// ✅ Start Presenting
+let presenterTimeouts = {}; //Store timeouts per lecture
+
+app.post("/api/lectures/:lectureId/start-presenting", async (req, res) => {
+    const { userId, userName, isLecturer } = req.body;
+    const { lectureId } = req.params;
+
+    try {
+        if (activePresenters[lectureId]) {
+            return res.status(400).json({ message: "Someone is already presenting." });
+        }
+
+        activePresenters[lectureId] = { userId, userName };
+
+        await Lecture.findOneAndUpdate(
+            { _id: lectureId },
+            { activePresenter: { userId, userName } },
+            { upsert: true, new: true }
+        );
+
+        // ✅ Set auto-stop timer
+        if (presenterTimeouts[lectureId]) clearTimeout(presenterTimeouts[lectureId]);
+
+        presenterTimeouts[lectureId] = setTimeout(() => {
+            console.log(`${userName} reached the 3-minute limit.`);
+            delete activePresenters[lectureId]; // ✅ Remove from cache
+        }, 10 * 60 * 1000); // 10 minutes
+
+        res.status(200).json({ message: `${userName} is now presenting.` });
+    } catch (error) {
+        console.error("Error starting presentation:", error);
+        res.status(500).json({ message: "Server error." });
+    }
+});
+
+
+
+// ✅ Stop Presenting (Only the Presenter or Lecturer)
+app.post("/api/lectures/:lectureId/stop-presenting", async (req, res) => {
+  const { userId } = req.body;
+  const { lectureId } = req.params;
+
+  if (!activePresenters[lectureId]) {
+      return res.status(400).json({ message: "No one is presenting." });
+  }
+
+  if (activePresenters[lectureId].userId !== userId && userId !== lecturerId) {
+      return res.status(403).json({ message: "Only the presenter or lecturer can stop the presentation." });
+  }
+
+  // ✅ Remove from cache
+  delete activePresenters[lectureId];
+
+  // ✅ Remove from MongoDB in the background
+  Lecture.findOneAndUpdate(
+      { _id: lectureId },
+      { $unset: { activePresenter: 1 } } // ✅ Removes field
+  ).catch(err => console.error("Error removing presenter:", err));
+
+  res.status(200).json({ message: "Presentation stopped." });
+});
+
+
+app.get("/api/lectures/:lectureId/current-presenter", async (req, res) => {
+  const { lectureId } = req.params;
+
+  // ✅ Use cache first
+  if (activePresenters[lectureId]) {
+      return res.status(200).json({ presenter: activePresenters[lectureId] });
+  }
+
+  try {
+      // ✅ If not in cache, fetch from MongoDB
+      const lecture = await Lecture.findOne({ _id: lectureId }, "activePresenter");
+      if (lecture && lecture.activePresenter) {
+          activePresenters[lectureId] = lecture.activePresenter; // ✅ Cache it
+          return res.status(200).json({ presenter: lecture.activePresenter });
+      } else {
+          return res.status(200).json({ presenter: null });
+      }
+  } catch (error) {
+      console.error("Error fetching presenter:", error);
+      res.status(500).json({ message: "Server error." });
+  }
+});
+
+
+setInterval(async () => {
+  Object.keys(activePresenters).forEach(async (lectureId) => {
+      const lecture = await Lecture.findOne({ _id: lectureId });
+      if (!lecture) {
+          console.log(`Cleaning up inactive lecture: ${lectureId}`);
+          delete activePresenters[lectureId]; // ✅ Remove from cache
+      }
+  });
+}, 60000); // ✅ Every minute
 
 
 // ✅ Expose Express API for HTTP requests

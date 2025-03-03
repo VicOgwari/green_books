@@ -4,9 +4,12 @@ import { faThumbsUp, faThumbsDown, faShare, faImage, faComment } from '@fortawes
 import { useParams } from 'react-router-dom';
 import './BlogPostView.css';
 import { jwtDecode } from 'jwt-decode';
+import SignIn from '../Auth/SignIn';
 
 const BlogPostView = () => {
   const [blogData, setBlogData] = useState(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isSignedIn, setSignedIn] = useState(false)
   const [likes, setLikes] = useState(0);
   const [dislikes, setDislikes] = useState(0);
   const [comments, setComments] = useState([]);
@@ -26,6 +29,7 @@ const BlogPostView = () => {
     if (token) {
       const decoded = jwtDecode(token);
       setUserId(decoded.userId);
+      setSignedIn(true);
     }
 
     // let lastScroll = 0;
@@ -174,6 +178,13 @@ const BlogPostView = () => {
     }
   };
   
+  const openModal = () => {
+    setIsModalOpen(true);
+  };
+  
+  const closeModal = () => {
+    setIsModalOpen(false);
+  };
 
 
   const toggleCommentsVisibility = () => {
@@ -188,13 +199,17 @@ const BlogPostView = () => {
         <p>✍️ By {blogData?.author}</p>
       </div>
 
+      {isModalOpen && (
+        <SignIn closeModal={closeModal}/>
+    )}
+
       {/* Content */}
       <div className="blog-content" dangerouslySetInnerHTML={{ __html: blogData?.content }} />
 
       {/* Interaction Bar */}
       <div className="blog-toolbar">
-        <button onClick={() => handleReaction("like")}><FontAwesomeIcon icon={faThumbsUp} /> {likes} Likes</button>
-        <button onClick={() => handleReaction("dislike")}><FontAwesomeIcon icon={faThumbsDown} /> {dislikes} Dislikes</button>
+        <button onClick={isSignedIn ? () => handleReaction("like") : openModal}><FontAwesomeIcon icon={faThumbsUp} /> {likes} Likes</button>
+        <button onClick={isSignedIn ? () => handleReaction("dislike") : openModal}><FontAwesomeIcon icon={faThumbsDown} /> {dislikes} Dislikes</button>
         <button onClick={handleShare}><FontAwesomeIcon icon={faShare} /> Share</button>
         <button onClick={() => setShowComments(!showComments)}><FontAwesomeIcon icon={faComment} /> {showComments ? "Hide" : "Show"} Comments</button>
       </div>
@@ -204,10 +219,10 @@ const BlogPostView = () => {
         <div className="comments-section">
           <h2>Comments</h2>
           <textarea value={newComment} onChange={(e) => setNewComment(e.target.value)} placeholder="Write a comment..."></textarea>
-          <button onClick={handleAddComment}>Add Comment</button>
+          <button onClick={isSignedIn ? handleAddComment : openModal}>Add Comment</button>
 
           <div className="comments-list">
-            {blogData?.comments?.map((comment, index) => (
+            {comments?.reverse().map((comment, index) => (
               <div key={index} className="comment">
                 <p>{comment.text}</p>
               </div>

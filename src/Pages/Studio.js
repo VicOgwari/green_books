@@ -2,10 +2,13 @@ import React, { useState, useRef } from 'react';
 import { Modal, Box, TextField, Button } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faFileAlt, faVideo, faMicrophoneAlt } from '@fortawesome/free-solid-svg-icons';
+import { faFileAlt, faVideo, faMicrophoneAlt, faChalkboardTeacher, faRecordVinyl } from '@fortawesome/free-solid-svg-icons';
 import './Studio.css'
 
 const Studio = () => {
+    const [studioSelectionOpen, setStudioSelectionOpen] = useState(false);
+    const [lectureType, setLectureType] = useState(null);
+
     const [modalIsOpen, setModalIsOpen] = useState(false);
     const [selectedFile, setSelectedFile] = useState(null);
     const [convertedFile, setConvertedFile] = useState(null);
@@ -15,6 +18,18 @@ const Studio = () => {
     const bottomRef = useRef(null); 
     const navigate = useNavigate();
   
+
+
+    const openStudioSelection = () => {
+        setStudioSelectionOpen(true);
+    };
+
+    const selectLectureType = (type) => {
+        setLectureType(type);
+        setStudioSelectionOpen(false);
+        document.getElementById('fileInput').click(); // Prompt for file selection
+    };
+
     const handleFileChange = async (event) => {
       const file = event.target.files[0];
       setSelectedFile(file);
@@ -28,6 +43,34 @@ const Studio = () => {
         setModalIsOpen(true);
       }
     };
+
+    const handleSubmitTitle = () => {
+        setModalIsOpen(false);
+
+        if (selectedFile) {
+            const reader = new FileReader();
+            reader.onloadend = () => {
+                const base64Data = reader.result;
+
+                sessionStorage.setItem('lectureData', JSON.stringify({
+                    fileData: base64Data,
+                    fileType: selectedFile.type,
+                    fileName: selectedFile.name,
+                    title,
+                    creatorName
+                }));
+
+                // Route based on selected studio type
+                if (lectureType === 'lecture-sharing') {
+                    window.open(`/lecture-sharing/${title}`, '_blank');
+                } else {
+                    window.open(`/lecture/${title}`, '_blank');
+                }
+            };
+            reader.readAsDataURL(selectedFile);
+        }
+    };
+
   
     const convertToPDF = async (file) => {
       const formData = new FormData();
@@ -51,38 +94,38 @@ const Studio = () => {
       }
     };
   
-    const handleSubmitTitle = () => {
-        setModalIsOpen(false);
+    // const handleSubmitTitle = () => {
+    //     setModalIsOpen(false);
       
-        // Check if a file is selected and convert it to Base64
-        if (convertedFile || selectedFile) {
-          const file = convertedFile || selectedFile;
-          const reader = new FileReader();
-          reader.onloadend = () => {
-            const base64Data = reader.result;
+    //     // Check if a file is selected and convert it to Base64
+    //     if (convertedFile || selectedFile) {
+    //       const file = convertedFile || selectedFile;
+    //       const reader = new FileReader();
+    //       reader.onloadend = () => {
+    //         const base64Data = reader.result;
             
-            // Store lecture data with Base64 file content in sessionStorage
-            sessionStorage.setItem('lectureData', JSON.stringify({
-              fileData: base64Data,
-              fileType: file.type,  // Store file type for reconstructing Blob later
-              fileName: file.name,  // Store the original file name
-              title,
-              creatorName
-            }));
+    //         // Store lecture data with Base64 file content in sessionStorage
+    //         sessionStorage.setItem('lectureData', JSON.stringify({
+    //           fileData: base64Data,
+    //           fileType: file.type,  // Store file type for reconstructing Blob later
+    //           fileName: file.name,  // Store the original file name
+    //           title,
+    //           creatorName
+    //         }));
       
-            // Open the lecture studio in a new tab with the title
-            // window.open(`/lecture/${title}`, '_blank');
-            window.open(`/lecture-sharing/${title}`, '_blank');
+    //         // Open the lecture studio in a new tab with the title
+    //         // window.open(`/lecture/${title}`, '_blank');
+    //         window.open(`/lecture-sharing/${title}`, '_blank');
 
-          };
+    //       };
       
-          reader.readAsDataURL(file);  // Convert file to Base64
-        } else {
-          // If there's no file, simply store the title
-          sessionStorage.setItem('lectureData', JSON.stringify({ title }));
-          window.open(`/lecture/${title}`, '_blank');
-        }
-      };
+    //       reader.readAsDataURL(file);  // Convert file to Base64
+    //     } else {
+    //       // If there's no file, simply store the title
+    //       sessionStorage.setItem('lectureData', JSON.stringify({ title }));
+    //       window.open(`/lecture/${title}`, '_blank');
+    //     }
+    //   };
       
     const scrollToBottom = () => {
         bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -99,7 +142,7 @@ const Studio = () => {
             <div className="studio-overlay">
                 <h1 className="studio-title">Welcome to the Lecture Studio</h1>
                 <p className="studio-text">
-                    Create high-quality audio-visula lectures with screen sharing. Begin your recording journey today.
+                    Create high-quality audio-visual lectures with screen sharing. Begin your recording journey today.
                 </p>
                 <button
                 className="begin-button" 
@@ -158,17 +201,13 @@ const Studio = () => {
             <div className="studio-accessibility">
                 <h2>Accessible Anytime, Anywhere</h2>
                 <p>
-                    Traditional classrooms require both the lecturer and students to be present simultaneously. Our Lecture Studio removes these barriers by allowing lectures to be accessed on-demand. Whether you're in a different time zone or balancing a busy schedule, your students can learn at their own pace without being tied to specific class times.
+                    Transform your teaching experience and provide your students with flexible, high-quality educational resources. Start creating your lectures today and make knowledge accessible to anyone who seeks it.
                 </p>
+                <button className="begin-button" onClick={openStudioSelection}>Begin Here</button>
+            
             </div>
 
-            <div className="studio-call-to-action">
-                <h2>Join the Future of Learning</h2>
-                <p>
-                    Transform your teaching experience and provide your students with flexible, high-quality educational resources. Start creating your lectures today and make knowledge accessible to everyone that seeks it.
-                </p>
-                <button className="begin-button" onClick={() => document.getElementById('fileInput').click()}>Begin Here</button>
-            </div>
+           
 
             <div ref={bottomRef}></div>
 
@@ -180,7 +219,23 @@ const Studio = () => {
             onChange={handleFileChange}
         />
         {isLoading && <p>Converting document, please wait...</p>}
-       
+        {/* Studio Selection Modal */}
+        <Modal className="modal-overlay" open={studioSelectionOpen} onClose={() => setStudioSelectionOpen(false)}>
+                <Box className="modal-box">
+                    <h2 className="modal-title">Select Your Studio</h2>
+                    <div className="studio-options">
+                        <div className="studio-option" onClick={() => selectLectureType('lecture-sharing')}>
+                            <FontAwesomeIcon icon={faChalkboardTeacher} className="studio-icon" />
+                            <p>Lecture Sharing</p>
+                        </div>
+                        <div className="studio-option" onClick={() => selectLectureType('lecture-recording')}>
+                            <FontAwesomeIcon icon={faRecordVinyl} className="studio-icon" />
+                            <p>Lecture Recording</p>
+                        </div>
+                    </div>
+                </Box>
+            </Modal>
+
         {/* Title Modal */}
         <Modal className='modal-overlay' open={modalIsOpen} onClose={() => setModalIsOpen(false)}>
                 <Box className="modal-box">

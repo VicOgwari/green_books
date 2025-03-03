@@ -11,7 +11,7 @@ const Footer = () => {
             Midland Corp
           </a>
         </p>
-        <p>&copy; {new Date().getFullYear()} Green Books. All Rights Reserved.</p>
+        <p>&copy; {new Date().getFullYear()} Green Books.</p>
       </div>
     </footer>
   );

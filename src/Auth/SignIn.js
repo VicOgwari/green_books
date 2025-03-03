@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
-import { GoogleLogin } from "@react-oauth/google";
-import { jwtDecode } from "jwt-decode";
+import { getAuth, signInWithPopup, GoogleAuthProvider, TwitterAuthProvider } from "firebase/auth";
 import { useNavigate } from "react-router-dom";
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
@@ -26,18 +25,25 @@ const SignIn = ({ closeModal }) => {
     }
   }, [navigate]);
 
-  const handleGoogleLogin = async (credentialResponse) => {
-    const decoded = jwtDecode(credentialResponse.credential);
+  const handleGoogleLogin = async () => {
+    const auth = getAuth();
+    const provider = new GoogleAuthProvider();
     try {
+      const result = await signInWithPopup(auth, provider);
+      const user = result.user;
+      const idToken = await user.getIdToken();
+      
       const response = await axios.post(`${TRIGGER}/auth/google`, {
-        credential: credentialResponse.credential,
+        credential: idToken,
       });
 
       if (response.data.token) {
         localStorage.setItem("token", response.data.token);
-        localStorage.setItem("userName", decoded.name);
+        localStorage.setItem("userName", user.displayName);
         toast.success("Google login successful!");
-        window.location.reload();
+        setTimeout(() => {
+          window.location.reload();
+        }, 3000);
       } else {
         toast.error("Google sign-in failed.");
       }
@@ -47,9 +53,42 @@ const SignIn = ({ closeModal }) => {
     }
   };
 
-  const handleTwitterLogin = () => {
-    window.location.href = `${TRIGGER}/auth/twitter`;
+  const handleTwitterLogin = async () => {
+    const auth = getAuth();
+    const provider = new TwitterAuthProvider();
+    provider.addScope("email");
+    
+    try {
+      // Sign in with Twitter via Firebase
+      const result = await signInWithPopup(auth, provider);
+      const user = result.user;
+  
+      console.log("Twitter User:", user);
+  
+      // Get Firebase ID token
+      const idToken = await user.getIdToken();
+  
+      // Send to backend for verification & user creation
+      const response = await axios.get(`${TRIGGER}/auth/twitter/callback`, {
+        params: { credential: idToken },
+      });
+  
+      if (response.data.token) {
+        localStorage.setItem("token", response.data.token);
+        localStorage.setItem("userName", user.displayName);
+        toast.success("Twitter login successful!");
+        setTimeout(() => {
+          window.location.reload();
+        }, 3000);
+      } else {
+        toast.error("Twitter sign-in failed.");
+      }
+    } catch (error) {
+      console.error("Twitter Auth Error:", error);
+      toast.error("Something went wrong during Twitter sign-in.");
+    }
   };
+  
 
   return (
     <div style={styles.modal}>
@@ -61,10 +100,9 @@ const SignIn = ({ closeModal }) => {
 
         {/* Sign-in with Google & Twitter (X) */}
         <div style={styles.authButtons}>
-          <GoogleLogin
-            onSuccess={handleGoogleLogin}
-            onError={() => toast.error("Google sign-in failed.")}
-          />
+          <button onClick={handleGoogleLogin} style={styles.googleButton}>
+            Sign in with Google
+          </button>
           <button onClick={handleTwitterLogin} style={styles.twitterButton}>
             Sign in with X (Twitter)
           </button>
@@ -160,7 +198,17 @@ const styles = {
   authButtons: {
     display: "flex",
     flexDirection: "column",
+    width: "100%",
     gap: "15px",
+  },
+  googleButton: {
+    backgroundColor: "#4285F4",
+    color: "white",
+    padding: "10px",
+    borderRadius: "4px",
+    border: "none",
+    cursor: "pointer",
+    fontSize: "16px",
   },
   twitterButton: {
     backgroundColor: "#1DA1F2",

@@ -1,75 +1,68 @@
-/* Studio Container */
-.studio-container {
-    display: flex;
-    flex-direction: row;
+.lecture-recorder-container {
+    position: relative;
     width: 100%;
     height: 100vh;
-    background: #0d1b2a;
-    color: white;
-}
-
-/* Left Panel (Controls) - 25% */
-.left-panel {
-    flex: 1;
-    min-width: 300px;
-    padding: 20px;
-    background: #1b263b;
+    background-color: #1e1e2f;
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: space-between;
-}
-
-/* Right Panel (PDF Viewer) - 75% */
-.right-panel {
-    flex: 3;
-    display: flex;
     justify-content: center;
+  }
+  
+  /* PDF Viewer (Full-screen Background) */
+  .pdf-viewer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    border: none;
+  }
+  
+  /* Camera Preview (Floating Top-Right) */
+  .camera-preview {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 120px;
+    height: 90px;
+    border-radius: 8px;
+    overflow: hidden;
+    background: black;
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+  }
+  
+  .camera-video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  
+  /* Control Panel (Bottom-Centered) */
+  .control-panel {
+    position: absolute;
+    bottom: 20px;
+    display: flex;
+    flex-direction: column;
     align-items: center;
-    background: #0d1b2a;
-}
-
-/* PDF Viewer */
-.pdf-viewer {
-    width: 90%;
-    height: 95%;
-    border: none;
-}
-
-/* Buttons */
-.studio-buttons button,
-.upload-btn,
-.download-btn {
-    margin-top: 10px;
+    gap: 10px;
+  }
+  
+  .record-button, .stop-button, .download-button, .upload-button {
     padding: 10px 20px;
-    font-size: 16px;
     border: none;
+    font-size: 16px;
     cursor: pointer;
     border-radius: 5px;
-}
-
-.start-btn {
-    background: #42ba96;
-}
-
-.stop-btn {
-    background: #ff4d4d;
-}
-
-.download-btn {
-    background: #2575fc;
-}
-
-.upload-btn {
-    background: #ff9800;
-}
-
-/* Responsive */
-@media (max-width: 768px) {
-    .studio-container {
-        flex-direction: column;
-    }
-    .right-panel {
-        height: 60vh;
-    }
-}
+  }
+  
+  .record-button { background-color: #42ba96; color: white; }
+  .stop-button { background-color: #ff4d4d; color: white; }
+  .download-button { background-color: #2575fc; color: white; }
+  .upload-button { background-color: #ff9800; color: white; }
+  
+  .recording-cue {
+    color: #ff5757;
+    font-weight: bold;
+  }
+  

@@ -2,7 +2,7 @@ import Header from "./Header"
 import Footer from "./Footer"
 import { useState, useEffect } from 'react'
 import DepartmentShelf from "./DepartmentShelf"
-import { Routes, Route } from "react-router-dom"
+import { Routes, Route, useParams, useLocation } from "react-router-dom"
 import Studio from "./Pages/Studio"
 import BlogEditor from "./Pages/BlogEditor"
 import Home from "./Home"
@@ -18,6 +18,8 @@ import EditProfilePage from "./Pages/EditProfilePage"
 import BlogPostView from "./Pages/BlogPostView"
 import Developer from "./Developer"
 import './App.css'
+import PrivacyPolicy from "./Pages/PrivacyPolicy"
+import TermsOfService from "./Pages/TermsOfService"
 // const jwt = require('jsonwebtoken');
 // require('dotenv').config()
 
@@ -30,8 +32,14 @@ function App() {
   const [currentUser, setCurrentUser] = useState();
   const [installPrompt, setInstallPrompt] = useState(null);
   const [isInstalled, setIsInstalled] = useState(false);
+  const [participants, setParticipants] = useState([]);
+  const [inviteLink, setInviteLink] = useState("");
   const token = localStorage.getItem('token');
-  const TRIGGER = process.env.TRIGGER;
+  const TRIGGER = process.env.REACT_APP_TRIGGER;
+  const { title } = useParams(); 
+  const location = useLocation();
+  const studioId = location.pathname.includes("/lecture-sharing/") ? `lecture-${title}` : null;
+
 
 
   useEffect(() => {
@@ -56,29 +64,30 @@ function App() {
     }
   };
    
-  const fetchUserData = async (userId) => {
-    try {
-      const token = localStorage.getItem('token');
-      if (!token) {
-        throw new Error('No token found');
-      }
+  // const fetchUserData = async (userId) => {
+  //   try {
+  //     const token = localStorage.getItem('token');
+  //     if (!token) {
+  //       throw new Error('No token found');
+  //     }
 
-      const currentUserResponse = await axios.get(`${TRIGGER}/api/users/${userId}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      setCurrentUser(currentUserResponse.data);
+  //     const currentUserResponse = await axios.get(`${TRIGGER}/api/users/${userId}`, {
+  //       headers: { Authorization: `Bearer ${token}` },
+  //     });
+  //     setCurrentUser(currentUserResponse.data);
             
    
-    } catch (error) {
-      console.error('Error fetching user data:', error);
-      if (error.message === 'No token found') {
-      }
-    } 
-  };
+  //   } catch (error) {
+  //     console.error('Error fetching user data:', error);
+  //     if (error.message === 'No token found') {
+  //     }
+  //   } 
+  // };
+
   if (token) {
     const decoded = jwtDecode(token);
     userId = decoded.userId;
-    fetchUserData(userId);
+    // fetchUserData(userId);
   }
  
 
@@ -177,15 +186,44 @@ function App() {
       userCount: 0,
     },
   };
+
+  const generateInviteLink = () => {
+    const baseUrl = window.location.origin;
+    const link = `${baseUrl}/join-lecture/${studioId}`;
+    setInviteLink(link);
+  };
+
+  const copyToClipboard = () => {
+    navigator.clipboard.writeText(inviteLink).then(() => {
+        alert("Invite link copied to clipboard!");
+    }).catch(err => console.error("Failed to copy:", err));
+  };
   
 
   return (
     <div className='App'>
-      <Header/>
+      <Header participants={participants}
+        inviteSection={(
+          <div className="invite-container">
+              <h3>📢 Invite Participants</h3>
+              {!inviteLink ? (
+                  <button onClick={generateInviteLink} className="smallButton">
+                      Generate Link
+                  </button>
+              ) : (
+                  <div className="linkContainer">
+                      <input type="text" value={inviteLink} readOnly className="smallInput" />
+                      <button onClick={copyToClipboard} className="smallButton">📋</button>
+                  </div>
+              )}
+          </div>
+        )}
+      />
+
       {/* Install Button */}
       {!isInstalled && installPrompt && (
         <button className="install-btn" onClick={handleInstall}>
-          📲 Install App
+          📲 Install WebApp
         </button>
       )}
       <Routes>
@@ -197,11 +235,13 @@ function App() {
           <Route path="/blogEditor/:blogId?" element={<BlogEditor userId={userId} />} />
           <Route path="/blogPost/:blogId" element={<BlogPostView/>} />
           <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+          <Route path="/terms-of-service" element={<TermsOfService />} />
           <Route path="/editProfile" element={<EditProfilePage/>} />
           <Route path="/departmentShelf/:school" element={<DepartmentShelf />} />
           <Route path="/lecture/:title" element = {<LectureRecorder/>} />
-          <Route path="/lecture-sharing/:title" element={<LectureSharing />} />
-          <Route path="/document/:id" element = {<DocumentViewer currentUser={currentUser}/>} />
+          <Route path="/lecture-sharing/:title" element={<LectureSharing setParticipants={setParticipants} />} />
+          <Route path="/document/:id" element = {<DocumentViewer/>} />
           <Route path="/profile/:userId" element={<ProfilePage/>} />
       </Routes>     
 

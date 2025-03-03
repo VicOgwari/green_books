@@ -220,3 +220,66 @@
     from { opacity: 0; transform: scale(0.9); }
     to { opacity: 1; transform: scale(1); }
 }
+/* Dark Background for the Modal */
+.modal-overlay {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.7); /* Dark transparent background */
+}
+
+/* Modal Box Styling */
+.modal-box {
+    background: #1e1e2f; /* Dark theme */
+    color: white; /* White text for contrast */
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+    text-align: center;
+    width: 400px;
+}
+
+/* Modal Title */
+.modal-title {
+    font-size: 1.5em;
+    margin-bottom: 20px;
+    color: #f8f8f8;
+}
+
+/* Studio Options Container */
+.studio-options {
+    display: flex;
+    justify-content: space-around;
+    gap: 15px;
+    margin-top: 10px;
+}
+
+/* Individual Studio Option */
+.studio-option {
+    background: #29293d; /* Dark gray card */
+    padding: 15px;
+    border-radius: 8px;
+    text-align: center;
+    cursor: pointer;
+    transition: background 0.3s, transform 0.2s;
+    flex: 1;
+}
+
+/* Hover Effect for Studio Option */
+.studio-option:hover {
+    background: #3a3a5c; /* Lighter gray for hover */
+    transform: scale(1.05);
+}
+
+/* Icon inside Studio Option */
+.studio-icon {
+    font-size: 2em;
+    color: #42ba96; /* Green for visibility */
+    margin-bottom: 10px;
+}
+
+/* Text inside Studio Option */
+.studio-option p {
+    font-size: 1.1em;
+    color: #e0e0ff; /* Light purple for contrast */
+}

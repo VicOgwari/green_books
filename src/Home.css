@@ -102,10 +102,12 @@ body {
 
 .blog-image {
   width: 100%;
-  height: auto;
+  height: 200px; /* Set a fixed height */
+  object-fit: cover; /* Ensures cropping but maintains aspect ratio */
   border-radius: 10px;
   margin: 10px 0;
 }
+
 
 .blog-author {
   font-size: 0.9rem;
@@ -246,4 +248,12 @@ body {
 .blog-filters select:hover {
   border-color: #8e44ad;
   background: #dfe6e9;
+}
+
+.blog-date {
+  font-size: 14px;
+  color: #aaa;
+  margin-top: -5px;
+  margin-bottom: 5px;
+  text-align: center;
 }

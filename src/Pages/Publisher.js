@@ -384,6 +384,7 @@ const Publisher = () => {
             
           );
         } else {
+          alert(`Duplicate file detected for ${file.name}, skipping upload.`);
           console.log(`Duplicate file detected for ${file.name}, skipping upload.`);
         }
       });
@@ -400,7 +401,7 @@ const Publisher = () => {
     // Optionally, check if there are any more progress bars left
     if (uploadProgress.filter(({ fileName }) => !completedFiles.includes(fileName)).length === 0) {
       // Logic to hide the modal (if you're using state to control visibility)
-      setShowModal(false); // Adjust according to your state management
+      setShowModal(false); 
     }
   };
   
@@ -596,7 +597,7 @@ const Publisher = () => {
                 </p>
 
                 {/* Institution Selection */}
-                <h2 style={{ color: 'white', marginTop: '20px' }}>Select Institution:</h2>
+                {/* <h2 style={{ color: 'white', marginTop: '20px' }}>Select Institution:</h2>
                 <select 
                   value={selectedInstitution}
                   onChange={handleInstitutionChange}
@@ -605,17 +606,17 @@ const Publisher = () => {
                   {universities.map((uni, index) => (
                     <option key={index} value={uni}>{uni}</option>
                   ))}
-                </select>
+                </select> */}
 
                 {/* Manual Institution Input */}
-                {selectedInstitution === "None of the above" && (
+                {/* {selectedInstitution === "None of the above" && (
                   <input
                     type="text"
                     value={customInstitution}
                     onChange={handleCustomInstitutionChange}
                     placeholder="Enter institution name"
                   />
-                )}
+                )} */}
 
                 {/* School Selection */}
                 <h2 style={{ color: 'white', marginTop: '20px' }}>Select School:</h2>
@@ -751,7 +752,7 @@ const Publisher = () => {
                 {selectedFiles.length > 1 && (
                   <button 
                     type="button" 
-                    style={currentIndex === 0 ? { backgroundColor : '#eee' } : { backgroundColor : '#0e0e0e' }}
+                    style={currentIndex === 0 ? { backgroundColor : '#eee', color: 'green' } : { backgroundColor : '#0e0e0e', color: 'green' }}
                     onClick={handlePrev}
                     disabled={currentIndex === 0}
                   >
@@ -765,7 +766,7 @@ const Publisher = () => {
                   <button 
                     type="button" 
                     onClick={handleNext}
-                    style={currentIndex === selectedFiles.length - 1 ? { backgroundColor : '#eee' } : { backgroundColor : '#0e0e0e' }}
+                    style={currentIndex === selectedFiles.length - 1 ? { backgroundColor : '#eee', color: 'green' } : { backgroundColor : '#0e0e0e', color: 'green' }}
                     disabled={currentIndex === selectedFiles.length - 1}
                   >
                     Next

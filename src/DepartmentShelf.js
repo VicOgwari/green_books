@@ -93,12 +93,12 @@ const DepartmentShelf = () => {
   // API call to fetch books by school
   const fetchBooksBySchool = async (school) => {
     try {
-      const response = await fetch(`${TRIGGER}/api/documents?school=${school}`);
+      const response = await fetch(`${TRIGGER}/api/documents?school=${encodeURIComponent(school)}`);
       if (!response.ok) {
         throw new Error("Failed to fetch documents");
       }
       const documents = await response.json();
-      
+        
       // Group documents by department
       const documentsByDepartment = documents.reduce((acc, doc) => {
         const department = doc.department || "Others";
@@ -108,13 +108,14 @@ const DepartmentShelf = () => {
         acc[department].push(doc);
         return acc;
       }, {});
-  
+    
       return documentsByDepartment;
     } catch (error) {
-      console.error("Error fetching documents:", error);
+      console.error("❌ Error fetching documents:", error);
       return {};
     }
   };
+  
     
 
   const books = [
@@ -247,68 +248,68 @@ const renderItems = (items) => {
   return (
     <div className="department-shelf">
       <h2>{school} Departments</h2>
-
+  
       {loading ? (
         <p>Loading departments...</p>
-      ) : (
-        departmentList.length > 0 ? (
-          departmentList.map((departmentName, index) => (
-            <div key={index} className="department-section">
+      ) : departmentList.length > 0 ? (
+        departmentList.map((departmentName, index) => (
+          <div key={index} className="department-section">
+            <div className="section-header">
               <h3>{departmentName}</h3>
-              <Button onClick={isSignedIn ? () => {setIsModalOpen1(true)} : openModal}
-              >Add documents</Button>
-              <div className="documents-container">
-                {documentsByDepartment[departmentName] && documentsByDepartment[departmentName].length > 0 ? (
-                  renderItems(documentsByDepartment[departmentName])
-                ) : (
-                  <p>No documents available</p>
-                )}
-              </div>
+              <button 
+                className="add-document-btn" 
+                onClick={isSignedIn ? () => setIsModalOpen1(true) : openModal}
+              >
+                + Add Document
+              </button>
             </div>
-          ))
-        ) : (<p>No departments available for {school}.</p>)     
-      )
-      }
-
-      {isModalOpen && (
-        <SignIn closeModal={closeModal}/>
+            <div className="documents-container">
+              {documentsByDepartment[departmentName] && documentsByDepartment[departmentName].length > 0 ? (
+                renderItems(documentsByDepartment[departmentName])
+              ) : (
+                <p>No documents available</p>
+              )}
+            </div>
+          </div>
+        ))
+      ) : (
+        <p>No departments available for {school}.</p>
       )}
-
-      {
-        files && <DocumentUploadModal
-        selectedFiles={files}
-        school={school}
-        departments={departments}
-        schoolToIndexMap={schoolToIndexMap}
-        modalShow={showModal}
-        details={fileDetails}
-      />
+  
+      {isModalOpen && <SignIn closeModal={closeModal} />}
       
-      }
-
-{
-            fileType === 'video' ? (
-              <input
-           id="file-input"
-           type="file"
-           ref={fileInputRef}
-           style={{ display: 'none' }}
-           accept={'video/*'}
-           onChange={handleVideoChange}
-         />
-            ) : (
-              <input
-              id="file-input"
-              type="file"
-              multiple
-              ref={fileInputRef}
-              style={{ display: 'none' }}
-              accept={'.pdf,.doc,.docx,.ppt,.pptx'}
-              onChange={handleFileChange}
-            />
-            )
-          }
-
+      {files && (
+        <DocumentUploadModal
+          selectedFiles={files}
+          school={school}
+          departments={departments}
+          schoolToIndexMap={schoolToIndexMap}
+          modalShow={showModal}
+          details={fileDetails}
+        />
+      )}
+  
+      {fileType === "video" ? (
+        <input
+          id="file-input"
+          type="file"
+          ref={fileInputRef}
+          style={{ display: "none" }}
+          accept={"video/*"}
+          onChange={handleVideoChange}
+        />
+      ) : (
+        <input
+          id="file-input"
+          type="file"
+          multiple
+          ref={fileInputRef}
+          style={{ display: "none" }}
+          accept={".pdf,.doc,.docx,.ppt,.pptx"}
+          onChange={handleFileChange}
+        />
+      )}
+  
       {showVideoModal && (
         <VideoUploadModal
           showModal={showVideoModal}
@@ -317,30 +318,26 @@ const renderItems = (items) => {
           setUploadProgress={setUploadProgress}
         />
       )}
-
-      <Modal className='modal-overlay' open={isModalOpen1} onClose={() => setIsModalOpen1(false)}>
-          <Box className="modal-box">
-              <h2 className="modal-title">Select upload type</h2>
-              
-              <Button 
-                  variant="contained" 
-                  color="primary" 
-                  style={{marginRight: '20px'}}
-                  onClick={() => handleFileInputClick('document')} 
-              >
-                  Documents
-              </Button>
-              <Button 
-                  variant="contained" 
-                  color="primary" 
-                  onClick={() => handleFileInputClick('video')} 
-              >
-                  Audio-visuals
-              </Button>
-          </Box>
+  
+      <Modal className="modal-overlay" open={isModalOpen1} onClose={() => setIsModalOpen1(false)}>
+        <Box className="modal-box">
+          <h2 className="modal-title">Select upload type</h2>
+          <Button
+            variant="contained"
+            color="primary"
+            style={{ marginRight: "20px" }}
+            onClick={() => handleFileInputClick("document")}
+          >
+            Documents
+          </Button>
+          <Button variant="contained" color="primary" onClick={() => handleFileInputClick("video")}>
+            Audio-visuals
+          </Button>
+        </Box>
       </Modal>
     </div>
   );
+  
 };
 
 

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useParams } from "react-router-dom";
 
-const LectureSharing = () => {
+const LectureSharing = ({ setParticipants }) => {
     const { title } = useParams(); // Get lecture title from URL
     const [docTitle, setDocTitle] = useState("Loading...");
     const [creatorName, setCreatorName] = useState("");
@@ -11,9 +11,13 @@ const LectureSharing = () => {
     const [includeCamera, setIncludeCamera] = useState(true);
     const [cameraStream, setCameraStream] = useState(null);
     const [videoReady, setVideoReady] = useState(false);
-    const [participants, setParticipants] = useState([]);
+    const [showNotebook, setShowNotebook] = useState(false);
     const [messages, setMessages] = useState([]);
-    const [inviteLink, setInviteLink] = useState("");
+    const [isPresenting, setIsPresenting] = useState(false);
+    const [currentPresenter, setCurrentPresenter] = useState(null);
+    const [isLecturer, setIsLecturer] = useState(false);
+    const [presenterRequests, setPresenterRequests] = useState([]);
+    const [isRequestPending, setIsRequestPending] = useState(false);
     const [newMessage, setNewMessage] = useState("");
     const mediaRecorderRef = useRef(null);
     const videoRef = useRef(null);
@@ -22,28 +26,31 @@ const LectureSharing = () => {
     const userName = "Guest"; // Can later allow user to input their name
     const TRIGGER = process.env.REACT_APP_TRIGGER;
 
-    // ✅ Fetch lecture data from sessionStorage
     useEffect(() => {
-        const lectureData = JSON.parse(sessionStorage.getItem("lectureData"));
-        if (lectureData) {
-            setDocTitle(lectureData.fileName);
-            setCreatorName(lectureData.creatorName);
-
-            // Convert Base64 to Blob
-            if (lectureData.fileData) {
-                const byteString = atob(lectureData.fileData.split(",")[1]);
-                const mimeString = lectureData.fileType;
-                const arrayBuffer = new Uint8Array(byteString.length);
-                for (let i = 0; i < byteString.length; i++) {
-                    arrayBuffer[i] = byteString.charCodeAt(i);
+        const fetchLectureData = () => {
+            const lectureData = JSON.parse(sessionStorage.getItem("lectureData"));
+            if (lectureData) {
+                setDocTitle(lectureData.fileName);
+                setCreatorName(lectureData.creatorName);
+    
+                // Convert Base64 to Blob
+                if (lectureData.fileData) {
+                    const byteString = atob(lectureData.fileData.split(",")[1]);
+                    const mimeString = lectureData.fileType;
+                    const arrayBuffer = new Uint8Array(byteString.length);
+                    for (let i = 0; i < byteString.length; i++) {
+                        arrayBuffer[i] = byteString.charCodeAt(i);
+                    }
+                    const file = new Blob([arrayBuffer], { type: mimeString });
+                    setPdfUrl(URL.createObjectURL(file));
                 }
-                const file = new Blob([arrayBuffer], { type: mimeString });
-                setPdfUrl(URL.createObjectURL(file));
             }
-        }
-    }, []);
-
-    // ✅ Join and leave lecture
+        };
+    
+        fetchLectureData();
+    }, []); // ✅ Runs once on component mount
+    
+    // ✅ Handle Joining & Leaving the Lecture
     useEffect(() => {
         const joinLecture = async () => {
             try {
@@ -56,7 +63,7 @@ const LectureSharing = () => {
                 console.error("Error joining lecture:", error);
             }
         };
-
+    
         const leaveLecture = async () => {
             try {
                 await fetch(`${TRIGGER}/api/lectures/leave`, {
@@ -68,30 +75,27 @@ const LectureSharing = () => {
                 console.error("Error leaving lecture:", error);
             }
         };
-
+    
         joinLecture();
         return leaveLecture;
-    }, [studioId, userId]);
-
-
+    }, [studioId, userId]); // ✅ Runs when `studioId` or `userId` changes
+    
+    // ✅ Fetch Participants, Messages, and Presenter Updates at Intervals
     useEffect(() => {
         const fetchParticipants = async () => {
             try {
                 const response = await fetch(`${TRIGGER}/api/lectures/${studioId}/participants`);
                 const data = await response.json();
-                setParticipants(data.participants || []);
+                const uniqueParticipants = data.participants.filter(
+                    (user, index, self) => index === self.findIndex((u) => u.userId === user.userId)
+                );
+    
+                setParticipants(uniqueParticipants);
             } catch (error) {
                 console.error("Error fetching participants:", error);
             }
         };
     
-        fetchParticipants();
-        const interval = setInterval(fetchParticipants, 60000); // Fetch every minute
-    
-        return () => clearInterval(interval);
-    }, [studioId]);
-    
-    useEffect(() => {
         const fetchMessages = async () => {
             try {
                 const response = await fetch(`${TRIGGER}/api/lectures/${studioId}/messages`);
@@ -102,26 +106,79 @@ const LectureSharing = () => {
             }
         };
     
+        const fetchCurrentPresenter = async () => {
+            try {
+                const response = await fetch(`${TRIGGER}/api/lectures/${studioId}/current-presenter`);
+                const data = await response.json();
+                setCurrentPresenter(data.presenter || null);
+            } catch (error) {
+                console.error("Error fetching presenter:", error);
+            }
+        };
+    
+        fetchParticipants();
         fetchMessages();
-        const interval = setInterval(fetchMessages, 60000); 
+        fetchCurrentPresenter();
+    
+        const interval = setInterval(() => {
+            fetchParticipants();
+            fetchMessages();
+            fetchCurrentPresenter();
+        }, 15000); // ✅ Update every 5 sec
     
         return () => clearInterval(interval);
-    }, [studioId]);
+    }, [studioId]); // ✅ Runs when `studioId` changes
     
-
+    // ✅ Fetch Presenter Requests (Only for Lecturer)
+    useEffect(() => {
+        if (isLecturer) {
+            const fetchRequests = async () => {
+                try {
+                    const response = await fetch(`${TRIGGER}/api/lectures/${studioId}/presenter-requests`);
+                    const data = await response.json();
+                    setPresenterRequests(data.requests || []);
+                } catch (error) {
+                    console.error("Error fetching presenter requests:", error);
+                }
+            };
     
-    const generateInviteLink = () => {
-    const baseUrl = window.location.origin;
-    const link = `${baseUrl}/join-lecture/${studioId}`;
-    setInviteLink(link);
-    };
+            fetchRequests();
+            const interval = setInterval(fetchRequests, 5000); // ✅ Update every 5 sec
+            return () => clearInterval(interval);
+        }
+    }, [studioId, isLecturer]); // ✅ Runs only if `isLecturer` is true
+        
 
-    const copyToClipboard = () => {
-    navigator.clipboard.writeText(inviteLink).then(() => {
-        alert("Invite link copied to clipboard!");
-    }).catch(err => console.error("Failed to copy:", err));
-    };
+    const handleDownloadVideo = () => {
+        if (recordedChunks.length > 0) {
+          const blob = new Blob(recordedChunks, { type: "video/webm" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = "lecture-recording.webm";
+      
+          // Simulate click and ensure cleanup
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+      
+          setTimeout(() => {
+            setRecordedChunks([]);
+            setVideoReady(false); // Ensure button disappears only after download is successful
+          }, 2000);
+        } else {
+          alert("No recorded video found. Please try recording again.");
+        }
+      };
+      
+      const handleUploadLecture = () => {
+        alert("Lecture upload feature coming soon!");
+      };
 
+      const toggleNotebook = () => setShowNotebook((prev) => !prev);
+
+      
     // ✅ Start screen + audio recording
     const handleStartRecording = async () => {
         try {
@@ -187,95 +244,244 @@ const LectureSharing = () => {
         }
     };
 
+    const handleStartPresenting = async (presenterId, presenterName, isLecturer) => {
+        try {
+            const response = await fetch(`${TRIGGER}/api/lectures/${studioId}/start-presenting`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ userId: presenterId, userName: presenterName, isLecturer }),
+            });
+    
+            if (response.ok) {
+                setIsPresenting(true);
+                setCurrentPresenter(presenterName);
+    
+                // ✅ Auto-stop only guest presenters after 3 minutes
+                if (!isLecturer) {
+                    setTimeout(() => {
+                        if (presenterId === currentPresenter) { // Ensure it's still the same presenter
+                            handleStopPresenting();
+                        }
+                    }, 3 * 60 * 1000); // 3 minutes
+                }
+            } else {
+                const data = await response.json();
+                alert(data.message);
+            }
+        } catch (error) {
+            console.error("Error starting presentation:", error);
+        }
+    };
+    
+    const handleStopPresenting = async () => {
+        if (userId !== currentPresenter && !isLecturer) {
+            alert("Only the presenter or lecturer can stop this presentation.");
+            return;
+        }
+    
+        try {
+            const response = await fetch(`${TRIGGER}/api/lectures/${studioId}/stop-presenting`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ userId }),
+            });
+    
+            if (response.ok) {
+                setIsPresenting(false);
+                setCurrentPresenter(null);
+            } else {
+                const data = await response.json();
+                alert(data.message);
+            }
+        } catch (error) {
+            console.error("Error stopping presentation:", error);
+        }
+    };
+     
+
+    // ✅ Request to Present
+    const requestPresentation = async () => {
+        try {
+            const response = await fetch(`${TRIGGER}/api/lectures/${studioId}/request-present`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ userId, userName }),
+            });
+    
+            if (response.ok) {
+                setIsRequestPending(true);
+                alert("Request sent to lecturer.");
+            } else {
+                const data = await response.json();
+                alert(data.message);
+            }
+        } catch (error) {
+            console.error("Error requesting presentation:", error);
+        }
+    };
+    
+    // ✅ Approve Presenter (Lecturer Only)
+    const approvePresenter = async (requestUserId, requestUserName) => {
+        try {
+            const response = await fetch(`${TRIGGER}/api/lectures/${studioId}/approve-present`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ lecturerId: userId, userId: requestUserId }),
+            });
+    
+            if (response.ok) {
+                setPresenterRequests(prev => prev.filter(req => req.userId !== requestUserId));
+                handleStartPresenting(requestUserId, requestUserName); // ✅ Start presentation after approval
+            } else {
+                const data = await response.json();
+                alert(data.message);
+            }
+        } catch (error) {
+            console.error("Error approving presenter:", error);
+        }
+    };
+    
+    
+    
+    // ✅ Reject Presenter
+    const rejectPresenter = async (requestUserId) => {
+        try {
+            await fetch(`${TRIGGER}/api/lectures/${studioId}/reject-present`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ lecturerId: userId, userId: requestUserId }),
+            });
+    
+            setPresenterRequests(prev => prev.filter(req => req.userId !== requestUserId));
+        } catch (error) {
+            console.error("Error rejecting presenter:", error);
+        }
+    };
+    
+
+
     return (
-        <div style={styles.container}>
+        <div>
+            <div style={styles.container}>
 
-            {/* Right: PDF Viewer */}
-            
-            <div style={styles.rightSection}>
-                {pdfUrl && <iframe src={pdfUrl} style={styles.pdfViewer} title="Document Viewer" />}
-            </div>
-
-            {/* Left: Participants, Camera, Chat, Controls */}
-            <div style={styles.leftSection}>
-                <div style={styles.controlPanel}>
-                    {/* Camera Preview with Toggle */}
-                    {includeCamera && (
-                        <div style={styles.cameraPreview}>
-                            <h3 style={styles.creatorHeader}>
-                                {creatorName || "Camera Preview"}
-                            </h3>
-                            <video ref={videoRef} autoPlay style={styles.cameraVideo}></video>
-                            
+                {showNotebook && (
+                    <div className="notebook-modal">
+                        <div className="notebook-content">
+                            <h3>📝 Notebook</h3>
+                            <textarea placeholder="Take notes here..." className="notebook-textarea"></textarea>
+                            <button onClick={toggleNotebook} className="notebook-close">Close</button>
                         </div>
-                        
+                    </div>
+                )}
+
+                {/* Right: PDF Viewer */}
+                
+                <div style={styles.rightSection}>
+                    {pdfUrl && <iframe src={pdfUrl} style={styles.pdfViewer} title="Document Viewer" />}
+                </div>
+
+                {/* Left: Participants, Camera, Chat, Controls */}
+                <div style={styles.leftSection}>
+                    <div style={styles.presenterInfo}>
+                        {currentPresenter ? (
+                            <p>🎤 Now Presenting: {currentPresenter}</p>
+                        ) : isRequestPending ? (
+                            <p>⌛ Request Sent...</p>
+                        ) : (
+                            <button onClick={requestPresentation} disabled={isPresenting}>
+                                📺 Request to Present
+                            </button>
+                        )}
+                        {isPresenting && <button onClick={handleStopPresenting}>⏹ Stop</button>}
+                    </div>
+
+                    {isLecturer && presenterRequests.length > 0 && (
+                        <div>
+                            <h4>Pending Requests:</h4>
+                            <ul>
+                                {presenterRequests.map(req => (
+                                    <li key={req.userId}>
+                                        {req.userName}
+                                        <button onClick={() => approvePresenter(req.userId)}>✔ Approve</button>
+                                        <button onClick={() => rejectPresenter(req.userId)}>❌ Reject</button>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
                     )}
 
-                    {/* Start/Stop Recording */}
-                    <div style={styles.buttons}>
-                        {!isRecording ? (
-                            <button onClick={handleStartRecording} style={buttonStyles.primary}>
-                                🎬 Start Recording
-                            </button>
-                        ) : (
-                            <button onClick={handleStopRecording} style={buttonStyles.secondary}>
-                                ⏹ Stop Recording
-                            </button>
+                    <div style={styles.controlPanel}>
+                        {/* Camera Preview with Toggle */}
+                        {includeCamera && (
+                            <div style={styles.cameraPreview}>
+                                <h3 style={styles.creatorHeader}>
+                                    {creatorName || "Camera Preview"}
+                                </h3>
+                                <video ref={videoRef} autoPlay style={styles.cameraVideo}></video>
+                                
+                            </div>
+                            
                         )}
-                    </div>
 
-                    {isRecording && <p style={styles.recordingCue}>🔴 Recording in Progress...</p>}
+                        {/* Start/Stop Recording */}
+                        <div style={styles.buttons}>
+                            {!isRecording ? (
+                                <button onClick={handleStartRecording} style={buttonStyles.primary}>
+                                    🎬 Start Recording
+                                </button>
+                            ) : (
+                                <button onClick={handleStopRecording} style={buttonStyles.secondary}>
+                                    ⏹ Stop Recording
+                                </button>
+                            )}
+                            {
 
-                    <div>
-                    <label style={styles.cameraToggle}>
-                        <input 
-                            type="checkbox" 
-                            checked={includeCamera} 
-                            onChange={() => setIncludeCamera(prev => !prev)} 
-                        /> Include camera
-                    </label>
-                    </div>
-                    {/* Invite Participants (Smaller Input) */}
-                    <div style={styles.inviteContainer}>
-                        <h3>📢 Invite participants</h3>
-                        {!inviteLink ? (
-                            <button onClick={generateInviteLink} style={styles.smallButton}>
-                                Generate Link
-                            </button>
-                        ) : (
-                            <div style={styles.linkContainer}>
-                                <input type="text" value={inviteLink} readOnly style={styles.smallInput} />
-                                <button onClick={copyToClipboard} style={styles.smallButton}>📋</button>
+                            }
+                            <button onClick={toggleNotebook} style={buttonStyles.primary}>📖 Notebook</button>
+                        </div>
+
+                        {isRecording && <p style={styles.recordingCue}>🔴 Recording in Progress...</p>}
+
+                        <div>
+
+                        <label style={styles.cameraToggle}>
+                            <input 
+                                type="checkbox" 
+                                checked={includeCamera} 
+                                onChange={() => setIncludeCamera(prev => !prev)} 
+                            /> Include camera
+                        </label>
+                        </div>
+                        {videoReady && (
+                            <div className="recording-controls">
+                                <h3>🎬 Recording Controls</h3>
+                                <button onClick={handleDownloadVideo} className="smallButton">📥 Download Video</button>
+                                <button onClick={handleUploadLecture} className="smallButton">📢 Post Video</button>
                             </div>
                         )}
-                    </div>
 
-                    {/* Participants */}
-                    <h3>👥 Participants</h3>
-                    <ul style={styles.participantList}>
-                        {participants.map((user, index) => <li key={index}>{user}</li>)}
-                    </ul>
 
-                    {/* Chat Section */}
-                    <h3>💬 Chat</h3>
-                    <div style={styles.chatBox}>
-                        {messages.map((msg, index) => (
-                            <p key={index}><strong>{msg.userName}:</strong> {msg.message}</p>
-                        ))}
-                    </div>
-                    <div style={styles.chatInputContainer}>
-                        <input 
-                            type="text" 
-                            value={newMessage} 
-                            onChange={(e) => setNewMessage(e.target.value)} 
-                            placeholder="Type a message..." 
-                            style={styles.chatInput} 
-                        />
-                        <button onClick={handleSendMessage} style={styles.chatButton}>Send</button>
+                        {/* Chat Section */}
+                        <h3>💬 Chat</h3>
+                        <div style={styles.chatBox}>
+                            {messages.map((msg, index) => (
+                                <p key={index}><strong>{msg.userName}:</strong> {msg.message}</p>
+                            ))}
+                        </div>
+                        <div style={styles.chatInputContainer}>
+                            <input 
+                                type="text" 
+                                value={newMessage} 
+                                onChange={(e) => setNewMessage(e.target.value)} 
+                                placeholder="Type a message..." 
+                                style={styles.chatInput} 
+                            />
+                            <button onClick={handleSendMessage} style={styles.chatButton}>Send</button>
+                        </div>
                     </div>
                 </div>
-            </div>
 
+            </div>
         </div>
     );
 };
@@ -285,8 +491,23 @@ export default LectureSharing;
 
 const styles = {
     container: { display: "flex", height: "100vh", backgroundColor: "#1e1e2f" },
-    leftSection: { flex: "0 0 300px", padding: "20px", borderRight: "2px solid #3a3a5c", overflowY: "auto" },
-    controlPanel: { marginBottom: "20px", fontSize: "1.1em" },
+    leftSection: {
+        flex: "0 0 280px", 
+        padding: "15px",
+        backgroundColor: "#28283a",
+        borderRight: "2px solid #3a3a5c",
+        overflowY: "hidden",
+        display: "flex",
+        flexDirection: "column",
+        gap: "10px",
+        margin: "15px",
+        border: 'none',
+        borderRadius: '8px', // Rounded corners
+        boxShadow: '0 2px 10px rgba(0, 0, 0, 0.3)', // Shadow for depth
+    },
+    controlPanel: { marginBottom: "20px", 
+        fontSize: "1.1em", 
+         display: "flex", flexDirection: "column", gap: "10px", },
     chatContainer: { backgroundColor: "#2a2a40", padding: "10px", borderRadius: "5px", width: "100%", maxWidth: "400px" },
     chatInput: { width: "80%", padding: "5px", marginRight: "5px" },
     chatButton: { backgroundColor: "#42ba96", color: "#fff", padding: "5px 10px", borderRadius: "5px" },
@@ -335,21 +556,6 @@ const styles = {
         border: "1px solid #ddd",
         fontSize: "14px",
       },
-      leftSection: {
-        flex: "0 0 280px", 
-        padding: "15px",
-        backgroundColor: "#28283a",
-        borderRight: "2px solid #3a3a5c",
-        overflowY: "auto",
-        display: "flex",
-        flexDirection: "column",
-        gap: "10px",
-    },
-    controlPanel: {
-        display: "flex",
-        flexDirection: "column",
-        gap: "10px",
-    },
     creatorHeader: {
         display: "flex",
         justifyContent: "space-between",
@@ -441,22 +647,33 @@ const buttonStyles = {
     primary: {
       backgroundColor: "#42ba96",
       color: "#fff",
+      cursor: "pointer",
     },
     secondary: {
       backgroundColor: "#ff4d4d",
       color: "#fff",
+      cursor: "pointer",
     },
     download: {
       backgroundColor: "#2575fc",
       color: "#fff",
+      cursor: "pointer",
     },
     upload: {
       backgroundColor: "#ff9800",
       color: "#fff",
+      cursor: "pointer",
     },
     hover: {
       backgroundColor: "#6a6a99",
       transform: "scale(1.05)",
+    },
+    presenterInfo: {
+        fontWeight: "bold",
+        color: "#42ba96",
+        background: "rgba(66, 186, 150, 0.2)",
+        padding: "5px 10px",
+        borderRadius: "5px",
     },
   };
   

@@ -122,3 +122,98 @@
   height: 32px; /* Adjust as needed */
   margin-right: 10px; /* Space between icon and title */
 }
+
+.participant-item {
+  background-color: #1e1e2f;
+  padding: 8px 12px;
+  border-radius: 5px;
+  font-size: 14px;
+  color: #65f668;
+  font-weight: bold;
+}
+
+.more-participants-btn {
+  background-color: #39d751;
+  color: #0d1b2a;
+  border: none;
+  padding: 5px 10px;
+  font-size: 14px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.more-participants-btn:hover {
+  background-color: #2ea845;
+}
+
+.participant-placeholder {
+  font-size: 14px;
+  color: #bbb;
+  font-style: italic;
+}
+.raised-hand {
+  background-color: #ffcc00 !important;  /* Yellow background */
+  color: black !important; /* Black text */
+  font-weight: bold;
+  padding: 5px 10px;
+  border-radius: 5px;
+}
+
+/* Add a pulse effect */
+@keyframes pulse {
+  0% { transform: scale(1); }
+  100% { transform: scale(1.1); }
+}
+
+/* ✅ Invite Section Styling (Compact for Header) */
+.invite-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  background-color: rgba(0, 0, 0, 0.2);
+  padding: 6px 10px;
+  border-radius: 5px;
+  font-size: 0.9rem;
+  color: #ffffff;
+  max-width: 250px; /* Prevents swelling */
+  overflow: hidden;
+}
+
+.invite-container h3 {
+  font-size: 0.85rem;
+  margin: 0;
+  white-space: nowrap;
+}
+
+.linkContainer {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.smallInput {
+  width: 100px; /* Limits input width */
+  font-size: 0.85rem;
+  padding: 3px;
+  border: none;
+  border-radius: 3px;
+  background: #222;
+  color: #fff;
+  text-align: center;
+}
+
+.smallButton {
+  font-size: 0.85rem;
+  padding: 4px 8px;
+  border: none;
+  border-radius: 3px;
+  background: #42ba96;
+  color: white;
+  cursor: pointer;
+  transition: 0.2s ease-in-out;
+}
+
+.smallButton:hover {
+  background: #35a07e;
+}

@@ -1,95 +1,157 @@
-/* Modal Styles */
+/* 🔥 General Modal Styling */
 .modal {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background-color: rgba(0, 0, 0, 0.5); /* Semi-transparent background */
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    z-index: 999;
-  }
-  
-  .modal-content {
-    background: #fff;
-    max-height: 90%;
-    background-color: white;
-    padding: 20px;
-    border-radius: 8px;
-    width: 600px;
-    overflow-y: auto;
-    position: relative;
-    box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.2);
-  }
-  
-  .close-button {
-    position: absolute;
-    top: 10px;
-    right: 10px;
-    background: none;
-    border: none;
-    font-size: 24px;
-    cursor: pointer;
-  }
-  
-  .compulsory-section, .optional-section {
-    margin-bottom: 20px;
-  }
-  
-  .compulsory-section h3, .optional-section h3 {
-    color: #d9534f; /* Red color for required sections */
-  }
-  
-  .optional-section h3 {
-    color: #5bc0de; /* Blue color for optional sections */
-  }
-  
-  .form-group {
-    margin-bottom: 15px;
-  }
-  
-  input[type="text"], textarea, select {
-    width: 100%;
-    padding: 10px;
-    font-size: 16px;
-    margin-top: 5px;
-    border: 1px solid #ccc;
-    border-radius: 4px;
-  }
-  
-  textarea {
-    resize: vertical;
-  }
-  
-  .year-checkboxes {
-    display: flex;
-    gap: 10px;
-  }
-  
-  .modal-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 10px;
-  }
-  
-  .modal-actions button {
-    padding: 10px 15px;
-    font-size: 16px;
-    border: none;
-    border-radius: 4px;
-    cursor: pointer;
-  }
-  
-  .modal-actions button[type="submit"] {
-    background-color: #5cb85c; /* Green button */
-    color: white;
-  }
-  
-  .modal-actions button[type="button"] {
-    background-color: #d9534f; /* Red button */
-    color: white;
-  }
-  
- 
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.7); /* Dark transparent overlay */
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 9999;
+}
+
+.modal-content {
+  background: #1e1e1e;
+  padding: 25px;
+  border-radius: 10px;
+  width: 500px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 4px 10px rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+
+/* ❌ Close Button */
+.close-button {
+  position: absolute;
+  top: 15px;
+  right: 15px;
+  font-size: 22px;
+  color: #fff;
+  background: none;
+  border: none;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+.close-button:hover {
+  color: #ff5555;
+}
+
+/* 🎥 Video Preview */
+.publish-video {
+  width: 100%;
+  height: 200px;
+  border-radius: 10px;
+  box-shadow: 0 4px 8px rgba(255, 255, 255, 0.1);
+}
+
+/* 🖼️ Thumbnail Section */
+.thumbnail-section h3 {
+  margin-top: 20px;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.thumbnail-section input {
+  background: #292929;
+  border: 1px solid #444;
+  padding: 10px;
+  border-radius: 5px;
+  color: white;
+}
+
+.thumbnail-section img {
+  width: 200px;
+  height: auto;
+  border-radius: 5px;
+  margin-top: 10px;
+  box-shadow: 0 4px 10px rgba(255, 255, 255, 0.1);
+}
+
+/* 📌 Form Section */
+.compulsory-section h3,
+.optional-section h3 {
+  font-size: 16px;
+  font-weight: bold;
+  margin-bottom: 8px;
+}
+
+.form-group {
+  margin-bottom: 15px;
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+  width: 100%;
+  padding: 10px;
+  border-radius: 5px;
+  background: #292929;
+  border: 1px solid #444;
+  color: white;
+  font-size: 14px;
+}
+
+.form-group textarea {
+  height: 80px;
+  resize: none;
+}
+
+.document-level-grid {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.document-level-grid div {
+  display: flex;
+  align-items: center;
+}
+
+.document-level-grid input {
+  margin-right: 5px;
+}
+
+/* 🆕 Optional Section */
+.optional-section {
+  border-top: 1px solid #444;
+  margin-top: 15px;
+  padding-top: 15px;
+}
+
+/* ✅ Buttons */
+.modal-actions {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 20px;
+}
+
+.modal-actions button {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 5px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+.modal-actions button:first-child {
+  background: #555;
+  color: white;
+}
+
+.modal-actions button:first-child:hover {
+  background: #777;
+}
+
+.modal-actions button:last-child {
+  background: #007bff;
+  color: white;
+}
+
+.modal-actions button:last-child:hover {
+  background: #0056b3;
+}

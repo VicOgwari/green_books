@@ -73,8 +73,12 @@ const ProfilePage = () => {
     }
   };
 
+  const closeModal = () => {
+    navigate('/');
+  };
+
   if (loading) return <LoadingScreen />;
-  if (!currentUser && !viewedUser) return <SignIn closeModal={null} />;
+  if (!currentUser && !viewedUser) return <SignIn closeModal={closeModal} />;
 
   return (
     <div className="profile-page">

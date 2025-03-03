@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import ReactQuill from "react-quill";
 import "react-quill/dist/quill.snow.css";
@@ -30,6 +30,7 @@ const BlogCanvas = ({ userId, blogID }) => {
   const [uploading, setUploading] = useState(false);
   const MAX_ADS = 4;
   const navigate = useNavigate();
+  const quillRef = useRef(null);
   const TRIGGER = process.env.REACT_APP_TRIGGER;
 
   const categories = {
@@ -97,7 +98,11 @@ const BlogCanvas = ({ userId, blogID }) => {
         await uploadBytes(storageRef, file);
         const imageUrl = await getDownloadURL(storageRef);
         setImages((prevImages) => [...prevImages, { url: imageUrl, altText: file.name }]);
-  
+        if (quillRef.current) {
+          const editor = quillRef.current.getEditor();
+          const range = editor.getSelection();
+          editor.insertEmbed(range.index, "image", imageUrl);
+        }
         // ✅ Ensure `setContent` is defined before updating
         if (typeof setContent === "function") {
           setContent(
@@ -291,6 +296,7 @@ const BlogCanvas = ({ userId, blogID }) => {
           onChange={handleTitleChange}
         />
         <ReactQuill
+          ref={quillRef}
           value={content}
           onChange={setContent}
           placeholder="Once upon a time..."
