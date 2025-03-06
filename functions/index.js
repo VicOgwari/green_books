@@ -27,6 +27,9 @@ const { exec } = require("child_process"); // For running shell commands
 const fs = require("fs");
 const path = require("path");
 const multer = require("multer"); // For file uploads
+const moment = require("moment");
+const { getAccessToken } = require("./getAccessToken");
+
 
 
 
@@ -251,7 +254,7 @@ const upload = multer({
 
   app.post('/api/documents', async (req, res) => {
     const {
-      title, description, publisherId, publisher, fileHash, fileUrl,
+      title, description, publisherId, publisher, institution, fileHash, fileUrl,
       school, department, levels, isTestPaper, isCourseContent,
       backgroundColor, coverArt, type,
     } = req.body;
@@ -267,6 +270,7 @@ const upload = multer({
         description,
         publisherId,
         publisher,
+        institution,
         fileUrl,
         fileHash,
         school,
@@ -1023,7 +1027,9 @@ app.post('/api/edit-profile', async (req, res) => {
       user.school = school;
       user.department = department;
       user.university = university;
-      user.profile = pictureUrl;
+      if (pictureUrl){
+        user.profile = pictureUrl;
+      }
   
       await user.save();
   
@@ -1613,6 +1619,70 @@ app.get("/api/lectures/:lectureId/current-presenter", async (req, res) => {
       res.status(500).json({ message: "Server error." });
   }
 });
+
+app.post("/api/mpesa/stkpush", async (req, res) => {
+  try {
+    const { phoneNumber, amount } = req.body;
+
+    if (!phoneNumber || !amount) {
+      return res.status(400).json({ error: "Missing phone number or amount" });
+    }
+
+    const accessToken = await getAccessToken();
+    if (!accessToken) {
+      return res.status(500).json({ error: "Failed to get access token" });
+    }
+
+    const timestamp = moment().format("YYYYMMDDHHmmss");
+    const shortcode = "YOUR_PAYBILL_OR_TILL_NUMBER";
+    const passkey = "YOUR_M-PESA_PASSKEY";
+    const password = Buffer.from(`${shortcode}${passkey}${timestamp}`).toString("base64");
+    const callbackURL = "https://yourdomain.com/api/mpesa/callback"; // Set your actual callback URL
+
+    const payload = {
+      BusinessShortCode: shortcode,
+      Password: password,
+      Timestamp: timestamp,
+      TransactionType: "CustomerPayBillOnline", // Use "CustomerBuyGoodsOnline" for Till
+      Amount: amount,
+      PartyA: phoneNumber,
+      PartyB: shortcode,
+      PhoneNumber: phoneNumber,
+      CallBackURL: callbackURL,
+      AccountReference: "GreenBooks",
+      TransactionDesc: "Donation to the Green Books Platform Dev Fund.",
+    };
+
+    const response = await axios.post(
+      "https://sandbox.safaricom.co.ke/mpesa/stkpush/v1/processrequest",
+      payload,
+      { headers: { Authorization: `Bearer ${accessToken}` } }
+    );
+
+    console.log("STK Push Response:", response.data);
+    return res.status(200).json(response.data);
+
+  } catch (error) {
+    console.error("STK Push Error:", error);
+    return res.status(500).json({ error: "Failed to process payment" });
+  }
+});
+
+
+app.post('/api/mpesa/callback', (req, res) => {
+  console.log("M-Pesa Callback Data:", req.body);
+
+  const result = req.body.Body.stkCallback;
+  
+  if (result.ResultCode === 0) {
+      console.log("✅ Payment Successful:", result.CallbackMetadata);
+  } else {
+      console.error("❌ Payment Failed:", result.ResultDesc);
+  }
+
+  res.status(200).send("Callback received");
+});
+
 
 
 setInterval(async () => {

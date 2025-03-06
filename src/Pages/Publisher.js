@@ -418,10 +418,12 @@ const Publisher = () => {
   const saveMetadataToMongoDB = async (file, index, downloadURL, coverUrl, fileHash) => {
     // Create a JavaScript object to hold the data
     const token = localStorage.getItem('token');
+    const institution = localStorage.getItem('university');
 
     const metadata = {
       publisherId: userId,
       publisher: userName,
+      institution: institution,
       title: file.name,
       fileHash: fileHash,
       description: fileDetails[index].description,

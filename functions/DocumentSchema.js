@@ -112,6 +112,9 @@ const DocumentSchema = new mongoose.Schema({
       ref: 'User',
       required: true
     },
+    institution: {
+      type: String,
+    },
     fileUrl: {
       type: String, // URL to the file location
       required: true

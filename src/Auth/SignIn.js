@@ -45,6 +45,7 @@ const SignIn = ({ closeModal }) => {
           window.location.reload();
         }, 3000);
       } else {
+        console.error("Google Auth Error:", response.data.error); 
         toast.error("Google sign-in failed.");
       }
     } catch (error) {

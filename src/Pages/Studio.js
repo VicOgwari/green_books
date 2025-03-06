@@ -14,7 +14,7 @@ const Studio = () => {
     const [convertedFile, setConvertedFile] = useState(null);
     const [isLoading, setIsLoading] = useState(false);
     const [title, setTitle] = useState('');
-    const [creatorName, setCreatorName] = useState('');
+    const [creatorName, setCreatorName] = useState(localStorage.getItem('userName') || '');
     const bottomRef = useRef(null); 
     const navigate = useNavigate();
   

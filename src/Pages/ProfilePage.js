@@ -32,6 +32,12 @@ const ProfilePage = () => {
         });
 
         setCurrentUser(response.data);
+        localStorage.setItem('university', currentUser.university);
+        localStorage.setItem('bio', currentUser.bio);
+        localStorage.setItem('phone', currentUser.phone);
+        localStorage.setItem('school', currentUser.school);
+        localStorage.setItem('department', currentUser.department);
+        localStorage.setItem('location', currentUser.location);
         fetchUserContent(response.data._id);
       } catch (error) {
         console.error('Error fetching current user:', error);

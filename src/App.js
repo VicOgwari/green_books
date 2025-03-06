@@ -237,7 +237,7 @@ function App() {
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/privacy-policy" element={<PrivacyPolicy />} />
           <Route path="/terms-of-service" element={<TermsOfService />} />
-          <Route path="/editProfile" element={<EditProfilePage/>} />
+          <Route path="/edit-profile" element={<EditProfilePage/>} />
           <Route path="/departmentShelf/:school" element={<DepartmentShelf />} />
           <Route path="/lecture/:title" element = {<LectureRecorder/>} />
           <Route path="/lecture-sharing/:title" element={<LectureSharing setParticipants={setParticipants} />} />

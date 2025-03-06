@@ -185,6 +185,7 @@ const VideoUploadModal = ({ showModal, handleCloseModal, videoFile, setUploadPro
     const token = localStorage.getItem('token');
     const decoded = jwtDecode(token);
     const userName = localStorage.getItem('userName');
+    const institution = localStorage.getItem('university');
 
     const currentTimeInMillis = new Date().getTime();
     console.log(currentTimeInMillis);
@@ -192,6 +193,7 @@ const VideoUploadModal = ({ showModal, handleCloseModal, videoFile, setUploadPro
     const metadata = {
       publisherId: decoded.userId,
       publisher: userName,
+      institution: institution,
       title: vidData.title,
       fileHash: currentTimeInMillis,
       semester: vidData.semester,

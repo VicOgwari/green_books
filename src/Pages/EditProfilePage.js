@@ -7,13 +7,13 @@ import ProgressBar from '../ProgressBar';
 
 const EditProfilePage = () => {
   const [formData, setFormData] = useState({
-    name: "",
+    name: localStorage.getItem('userName') || "",
     phone: "",
-    bio: "",
-    location: "",
-    school: "",
-    department: "",
-    university: "",
+    bio: localStorage.getItem('bio') || "",
+    location: localStorage.getItem('location') || "",
+    school: localStorage.getItem('school') || "",
+    department: localStorage.getItem('department') || "",
+    university: localStorage.getItem('university') || "",
   });
 
   const [picture, setPicture] = useState(null);
@@ -55,6 +55,8 @@ const EditProfilePage = () => {
       payload.append(key, value);
     });
   
+
+    
     if (picture) {
       const storageRef = ref(storage, `user-profile-pictures/${picture.name || 'user-profile'}-${Date.now()}`);
       const uploadTask = uploadBytesResumable(storageRef, picture);
@@ -77,6 +79,7 @@ const EditProfilePage = () => {
         },
         (error) => {
           setUploading(false);
+          setUploadProgress([]);
           console.error("Upload error:", error);
           alert(`Failed to upload ${picture.name}`);
         },
@@ -99,6 +102,11 @@ const EditProfilePage = () => {
             const data = await response.json();
             if (response.ok) {
               localStorage.setItem('university', formData.university);
+              localStorage.setItem('bio', formData.bio);
+              localStorage.setItem('phone', formData.phone);
+              localStorage.setItem('school', formData.school);
+              localStorage.setItem('department', formData.department);
+              localStorage.setItem('location', formData.location);
               navigate('/profile');
             } else {
               console.error("Error updating profile:", data.message);
@@ -107,6 +115,7 @@ const EditProfilePage = () => {
             console.error("Error updating profile:", error);
           } finally {
             setUploading(false);
+            setUploadProgress([]);
           }
         }
       );
@@ -130,6 +139,7 @@ const EditProfilePage = () => {
           <label>{field.charAt(0).toUpperCase() + field.slice(1)} (Required)</label>
           <input
             type="text"
+            style={{color: 'white'}}
             name={field}
             value={value}
             onChange={handleInputChange}
@@ -138,7 +148,7 @@ const EditProfilePage = () => {
         </div>
       ))}
 
-      <button onClick={() => handleSave} className="save-button">
+      <button onClick={handleSave} className="save-button">
         Save Changes
       </button>
 

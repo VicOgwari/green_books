@@ -19,6 +19,7 @@
   font-family: 'Helvetica', serif;
   font-size: 30px;
   display: flex;
+  cursor: pointer;
   flex-direction: row;
   align-items: center;
   font-weight: bold;
@@ -27,6 +28,7 @@
 .logo {
   font-size: 24px;
   font-weight: bold;
+  cursor: pointer;
 }
 
 .navbar {

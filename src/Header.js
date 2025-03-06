@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { NavLink, useLocation, useParams } from "react-router-dom";
+import { NavLink, useLocation, useNavigate, useParams } from "react-router-dom";
 import "./Header.css";
 import logo from "./Assets/logo512.png";
 import studioLogo from "./Assets/studio-icon.png";
@@ -14,6 +14,7 @@ const Header = ({ participants = [], inviteSection }) => {
   const location = useLocation();
   const { title } = useParams(); 
   const studioId = title ? `lecture-${title}` : null; 
+  const navigate = useNavigate();
 
   useEffect(() => {
     if (token) setUserName(token);
@@ -50,8 +51,8 @@ const Header = ({ participants = [], inviteSection }) => {
 
   return (
     <header className="header">
-      <div className="title">
-        <img src={headerLogo} alt="Logo" className="website-icon" />
+      <div className="title" onClick={() => {navigate("/")}}>
+        <img src={headerLogo} alt="Logo" className="website-icon"/>
         {headerTitle}
       </div>
 

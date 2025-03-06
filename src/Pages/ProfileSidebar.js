@@ -8,7 +8,7 @@ const ProfileSidebar = ({
   email, title, recentActivity, location, isFollowing, handleFollow, hideFollowButton 
 }) => {
   const navigate = useNavigate();
-
+  const university = localStorage.getItem('university'); 
   // Handle logout
   const handleLogout = () => {
     googleLogout();
@@ -28,6 +28,12 @@ const ProfileSidebar = ({
         <h2 className="profile-name">{name}</h2>
         <p className="user-title">{title || 'Member'}</p>
         <p className="bio">{bio || 'No bio available'}</p>
+
+        {!university && (
+          <button className="edit-profile-btn" onClick={() => navigate('/edit-profile')}>
+            Complete Profile
+          </button>
+        )}
 
         {!hideFollowButton && (
           <button className={`follow-btn ${isFollowing ? 'unfollow' : ''}`} onClick={handleFollow}>
@@ -64,7 +70,7 @@ const ProfileSidebar = ({
       </div>
 
       <div className="profile-buttons">
-        <button className="edit-profile-btn" onClick={() => navigate('/editProfile')}>Edit Profile</button>
+        <button className="edit-profile-btn" onClick={() => navigate('/edit-profile')}>Edit Profile</button>
         <button className="logout-btn" onClick={handleLogout}>Log Out</button>
       </div>
     </div>
