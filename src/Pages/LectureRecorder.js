@@ -160,53 +160,49 @@ const LectureRecorder = () => {
   }, [cameraStream]);
 
   return (
-    <div style={styles.container}>
-      <div style={styles.rightSection}>
+    <div className="container">
+      <div className="right-section">
         {/* PDF viewer component or other document rendering logic */}
         {pdfUrl && (
           <iframe
             src={pdfUrl}
-            style={styles.pdfViewer}
-            title="Document Viewer" // Adding a title for accessibility
+            className="pdf-viewer"
+            title="Document Viewer"
           />
         )}
       </div>
       
-      <div style={styles.leftSection}>
-        <div style={styles.controlPanel}>
+      <div className="left-section">
+        <div className="control-panel">
           
           {includeCamera && (
-            <div style={styles.cameraPreview}>
-              <h3 style={{ textAlign: "center", color: "#b8b8d1" }}>
+            <div className="camera-preview">
+              <h3 className="creator-header">
                 {creatorName ? creatorName : "Camera Preview"}
               </h3>
-              <video ref={videoRef} autoPlay style={styles.cameraVideo}></video>
+              <video ref={videoRef} autoPlay className="camera-video"></video>
             </div>
           )}
 
           {/* Camera Toggle */}
-          <label style={styles.cameraToggle}>
+          <label className="camera-toggle">
             <input type="checkbox" checked={includeCamera} onChange={handleCameraToggle} />
             Include Camera
           </label>
 
           {/* Start/Stop Recording Buttons */}
-          <div style={styles.buttons}>
+          <div className="buttons">
             {!isRecording ? (
               <button
                 onClick={handleStartRecording}
-                style={{ ...buttonStyles.base, ...buttonStyles.primary }}
-                onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = buttonStyles.hover.backgroundColor)}
-                onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = buttonStyles.primary.backgroundColor)}
+                className="primary-button"
               >
                 🎬 Start Recording
               </button>
             ) : (
               <button
                 onClick={handleStopRecording}
-                style={{ ...buttonStyles.base, ...buttonStyles.secondary }}
-                onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = buttonStyles.hover.backgroundColor)}
-                onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = buttonStyles.secondary.backgroundColor)}
+                className="secondary-button"
               >
                 ⏹ Stop Recording
               </button>
@@ -214,25 +210,21 @@ const LectureRecorder = () => {
           </div>
 
           {/* Recording Status Indicator */}
-          {isRecording && <p style={styles.recordingCue}>🔴 Recording in Progress...</p>}
+          {isRecording && <p className="recording-cue">🔴 Recording in Progress...</p>}
 
           {/* Download & Upload Buttons */}
           {videoReady && (
-            <div style={styles.buttons}>
+            <div className="buttons">
               <button
                 onClick={handleDownloadVideo}
-                style={{ ...buttonStyles.base, ...buttonStyles.download }}
-                onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = buttonStyles.hover.backgroundColor)}
-                onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = buttonStyles.download.backgroundColor)}
+                className="download-button"
               >
                 ⬇ Get Recorded Video
               </button>
 
               <button
                 onClick={handleUploadLecture}
-                style={{ ...buttonStyles.base, ...buttonStyles.upload }}
-                onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = buttonStyles.hover.backgroundColor)}
-                onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = buttonStyles.upload.backgroundColor)}
+                className="upload-button"
               >
                 🚀 Upload Lecture
               </button>
@@ -240,13 +232,14 @@ const LectureRecorder = () => {
           )}
 
           {/* Lecture Information */}
-          <h2 style={styles.documentTitle}>📜 {docTitle}</h2>
-          <h2 style={styles.lectureTitle}>🎤 {lectureTitle}</h2>
+          <h2 className="document-title">📜 {docTitle}</h2>
+          <h2 className="lecture-title">🎤 {lectureTitle}</h2>
         </div>
       </div>
 
     </div>
-  );
+);
+
   
 };
 

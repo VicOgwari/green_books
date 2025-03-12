@@ -8,6 +8,7 @@ import { faComment, faEye, faThumbsDown, faThumbsUp } from '@fortawesome/free-so
 import { jwtDecode } from "jwt-decode";
 import SignIn from './Auth/SignIn';
 import LoadingScreen from './Pages/LoadingScreen';
+import { requestPermission } from "../src/friebaseConfig";
 
 
 
@@ -40,6 +41,7 @@ const Home = ({schools}) => {
           if (token) {
             jwtDecode(token); // Decode token if needed
             setSignedIn(true);
+            requestPermission();
           }
           const response = await axios.get(`${TRIGGER}/api/blogs`);
           setBlogPosts(response.data);
@@ -166,7 +168,12 @@ return (
                 )}
 
                 {/* Preview Content */}
-                <p className="blog-preview">{stripTags(post.content).substring(0, 170)}...</p>
+                <p className="blog-preview">
+                  {stripTags(post.content).trim().startsWith("Excerpt:")
+                    ? stripTags(post.content).substring(0, 170) + "..."
+                    : "Excerpt: " + stripTags(post.content).substring(0, 170) + "..."}
+                </p>
+
 
                 {/* Author & Stats */}
                 <div className="blog-meta">

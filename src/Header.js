@@ -51,10 +51,11 @@ const Header = ({ participants = [], inviteSection }) => {
 
   return (
     <header className="header">
-      <div className="title" onClick={() => {navigate("/")}}>
+      <div className="title" onClick={() => navigate("/")}>
         <img src={headerLogo} alt="Logo" className="website-icon"/>
-        {headerTitle}
+        <h1>{headerTitle}</h1> 
       </div>
+
 
       {isLectureSharing && inviteSection}
 

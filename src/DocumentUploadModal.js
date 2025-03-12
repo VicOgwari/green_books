@@ -3,6 +3,7 @@ import { getDownloadURL, ref, uploadBytesResumable } from 'firebase/storage';
 import { storage } from './friebaseConfig';
 import { jwtDecode } from "jwt-decode";
 import axios from 'axios';
+import './DocumentUploadModal.css';
 
 const DocumentUploadModal = ({
   selectedFiles,
@@ -330,172 +331,174 @@ const DocumentUploadModal = ({
   if (!showModal || selectedFiles.length === 0) return null;
 
   return (
-    <div className="modal">
-    <div className="modal-content">
-      <button className="close-button" onClick={handleCloseModal}>
-        &times;
-      </button>
-      
-      <div ref={topRef}></div>
+    <div className="document-upload-modal">
+      <div className="modal">
+        <div className="modal-content">
+          <button className="close-button" onClick={handleCloseModal}>
+            &times;
+          </button>
+          
+          <div ref={topRef}></div>
 
-      <form onSubmit={handleUpload}>
-        <div style={{marginBottom: '25px', width: '100%', alignItems: 'center'}}>
-          <h3 style={{color: 'white', backgroundColor: 'black', padding: '10px'}}>{selectedFiles[currentIndex].name}</h3>
-          <p style={{color: 'aquamarine'}}>Note: All selected documents are published in one school at a time.</p>
+          <form onSubmit={handleUpload}>
+            <div style={{marginBottom: '25px', width: '100%', alignItems: 'center'}}>
+              <h3 style={{color: 'white', backgroundColor: 'black', padding: '10px'}}>{selectedFiles[currentIndex].name}</h3>
+              <p style={{color: 'aquamarine'}}>Note: All selected documents are published in one school at a time.</p>
 
-        
+            
 
-          <h2 htmlFor="school-select" style={{color: 'white', marginTop: '20px'}}>Select School:</h2>
-          <div className='form-group'>
-          <select value={school} disabled>
-            <option>{school}</option>
-          </select>
+              <h2 htmlFor="school-select" style={{color: 'white', marginTop: '20px'}}>Select School:</h2>
+              <div className='form-group'>
+              <select value={school} disabled>
+                <option>{school}</option>
+              </select>
 
-            {selectedSchool && (
-              <div>
-                <h3 htmlFor="department-select" style={{color: 'white', marginTop: '30px', marginBottom: '7px'}}>Select Department:</h3>
-                <select 
-                  id="department-select"
-                  value={fileDetails[currentIndex].department}
-                  onChange={handleDepartmentChange}
-                >
-                  <option value="">-select a department-</option>
-                  {departmentList.map((department, index) => (
-                    <option key={index} value={department}>{department}</option>
-                  ))}
-                </select>
+                {selectedSchool && (
+                  <div>
+                    <h3 htmlFor="department-select" style={{color: 'white', marginTop: '30px', marginBottom: '7px'}}>Select Department:</h3>
+                    <select 
+                      id="department-select"
+                      value={fileDetails[currentIndex].department}
+                      onChange={handleDepartmentChange}
+                    >
+                      <option value="">-select a department-</option>
+                      {departmentList.map((department, index) => (
+                        <option key={index} value={department}>{department}</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
               </div>
-            )}
-          </div>
-        </div>
+            </div>
 
-        <div className="document-display">
-          <div className="document-preview">
-            {selectedFiles.length > 0 && (
-              <>
-                <img 
-                  src={fileIcons[selectedFiles[currentIndex].type]} 
-                  alt="icon" 
-                  className="document-icon"
-                />
-                <h4 style={{color: 'aquamarine'}}> {`Describe this document: "${selectedFiles[currentIndex].name}"`} </h4>
-                <div>
-                  <textarea
-                    placeholder="Enter document description"
-                    value={fileDetails[currentIndex]?.description || ''}
-                    onChange={handleDescriptionChange}
+            <div className="document-display">
+              <div className="document-preview">
+                {selectedFiles.length > 0 && (
+                  <>
+                    <img 
+                      src={fileIcons[selectedFiles[currentIndex].type]} 
+                      alt="icon" 
+                      className="document-icon"
+                    />
+                    <h4 style={{color: 'aquamarine'}}> {`Describe this document: "${selectedFiles[currentIndex].name}"`} </h4>
+                    <div>
+                      <textarea
+                        placeholder="Enter document description (Try)"
+                        value={fileDetails[currentIndex]?.description || ''}
+                        onChange={handleDescriptionChange}
+                      />
+                    </div>
+
+                    <div className="document-level-section">
+                      <h4>Select Document Level</h4>
+                      <div className="document-level-grid">
+                        {levels.map((level, index) => (
+                          <div key={index}>
+                            <input 
+                              type="checkbox" 
+                              id={level} 
+                              value={level}
+                              checked={fileDetails[currentIndex]?.levels.includes(level) || false}
+                              onChange={handleLevelChange}
+                            />
+                            <label htmlFor={level}>{level}</label>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    <h4 style={{marginBottom: '5px', color: 'white', marginTop: '10px'}}>Document Type</h4>
+                    <div className="document-type-section">
+                      <div style={{display: 'flex', flexDirection: 'row', width: '80%', marginLeft: '35px'}}>
+                        <div style={{flex: '1'}}>
+                          <input 
+                            type="checkbox" 
+                            id="test-paper" 
+                            checked={fileDetails[currentIndex]?.isTestPaper || false}
+                            onChange={handleTestPaperChange}
+                          />
+                          <label htmlFor="test-paper">Past Test Paper</label>
+                        </div>
+                        <div style={{flex: '1'}}>
+                          <input 
+                            type="checkbox" 
+                            id="course-content" 
+                            checked={fileDetails[currentIndex]?.isCourseContent || false}
+                            onChange={handleCourseContentChange}
+                          />
+                          <label htmlFor="course-content">Course Content</label>
+                        </div>
+                      </div>
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+
+            {/* Document preview image selection */}
+            <div>
+              
+              {fileDetails[currentIndex].coverArt && (
+                <div className="">
+                  <img 
+                  src={URL.createObjectURL(fileDetails[currentIndex].coverArt)} 
+                  alt="Preview" style={{ width: '100px', height: '100px', marginTop: '10px' }} 
                   />
                 </div>
+              )}
 
-                <div className="document-level-section">
-                  <h4>Select Document Level</h4>
-                  <div className="document-level-grid">
-                    {levels.map((level, index) => (
-                      <div key={index}>
-                        <input 
-                          type="checkbox" 
-                          id={level} 
-                          value={level}
-                          checked={fileDetails[currentIndex]?.levels.includes(level) || false}
-                          onChange={handleLevelChange}
-                        />
-                        <label htmlFor={level}>{level}</label>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <h4 style={{marginBottom: '5px', color: 'white', marginTop: '10px'}}>Document Type</h4>
-                <div className="document-type-section">
-                  <div style={{display: 'flex', flexDirection: 'row', width: '80%', marginLeft: '35px'}}>
-                    <div style={{flex: '1'}}>
-                      <input 
-                        type="checkbox" 
-                        id="test-paper" 
-                        checked={fileDetails[currentIndex]?.isTestPaper || false}
-                        onChange={handleTestPaperChange}
-                      />
-                      <label htmlFor="test-paper">Past Test Paper</label>
-                    </div>
-                    <div style={{flex: '1'}}>
-                      <input 
-                        type="checkbox" 
-                        id="course-content" 
-                        checked={fileDetails[currentIndex]?.isCourseContent || false}
-                        onChange={handleCourseContentChange}
-                      />
-                      <label htmlFor="course-content">Course Content</label>
-                    </div>
-                  </div>
-                </div>
-              </>
-            )}
-          </div>
-        </div>
-
-        {/* Document preview image selection */}
-        <div>
-          
-          {fileDetails[currentIndex].coverArt && (
-            <div className="">
-              <img 
-              src={URL.createObjectURL(fileDetails[currentIndex].coverArt)} 
-              alt="Preview" style={{ width: '100px', height: '100px', marginTop: '10px' }} 
+            <h4>Cover art:</h4>
+              <input 
+                type="file" 
+                accept="image/*" 
+                onChange={handleImageUpload} 
               />
             </div>
-          )}
 
-        <h4>Cover art:</h4>
-          <input 
-            type="file" 
-            accept="image/*" 
-            onChange={handleImageUpload} 
-          />
-        </div>
-
-         {/* Background color button */}
-         <button 
-            type="button" 
-            onClick={handleBackgroundColorChange} 
-            style={{ 
-              backgroundColor: fileDetails[currentIndex].backgroundColor,
-               color: '#fff', padding: '10px', border: 'none', cursor: 'pointer' }}
-          >
-            Change Background Color
-          </button>
-
-        <div className="modal-actions">
-          <button onClick={handleCloseModal}>Cancel</button>
-          {selectedFiles.length > 1 && (
+            {/* Background color button */}
             <button 
-              type="button" 
-              style={currentIndex === 0 ? {backgroundColor : '#eee'} : {backgroundColor : '#0e0e0e'}}
-              onClick={handlePrev}
-              disabled={currentIndex === 0}
-            >
-              Prev
-            </button>
-          )}
+                type="button" 
+                onClick={handleBackgroundColorChange} 
+                style={{ 
+                  backgroundColor: fileDetails[currentIndex].backgroundColor,
+                  color: '#fff', padding: '10px', border: 'none', cursor: 'pointer' }}
+              >
+                Change Background Color
+              </button>
 
-          <p>{`${currentIndex + 1} of ${selectedFiles.length}`}</p>
+            <div className="modal-actions">
+              <button onClick={handleCloseModal}>Cancel</button>
+              {selectedFiles.length > 1 && (
+                <button 
+                  type="button" 
+                  style={currentIndex === 0 ? {backgroundColor : '#eee'} : {backgroundColor : '#0e0e0e'}}
+                  onClick={handlePrev}
+                  disabled={currentIndex === 0}
+                >
+                  Prev
+                </button>
+              )}
 
-          {selectedFiles.length > 1 && (
-            <button 
-              type="button" 
-              onClick={handleNext}
-              style={currentIndex === selectedFiles.length - 1 ? {backgroundColor : '#eee'} : {backgroundColor : '#0e0e0e'}}
-              disabled={currentIndex === selectedFiles.length - 1}
-            >
-              Next
-            </button>
-          )}
-          <button type="submit">Upload</button>
+              <p>{`${currentIndex + 1} of ${selectedFiles.length}`}</p>
+
+              {selectedFiles.length > 1 && (
+                <button 
+                  type="button" 
+                  onClick={handleNext}
+                  style={currentIndex === selectedFiles.length - 1 ? {backgroundColor : '#eee'} : {backgroundColor : '#0e0e0e'}}
+                  disabled={currentIndex === selectedFiles.length - 1}
+                >
+                  Next
+                </button>
+              )}
+              <button type="submit">Upload</button>
+            </div>
+
+            
+          </form>
         </div>
-
-         
-      </form>
+      </div>
     </div>
-  </div>
   );
 };
 

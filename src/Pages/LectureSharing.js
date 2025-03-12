@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useParams } from "react-router-dom";
+import "./Lecture.css"
 
 const LectureSharing = ({ setParticipants }) => {
     const { title } = useParams(); // Get lecture title from URL
@@ -362,8 +363,8 @@ const LectureSharing = ({ setParticipants }) => {
 
     return (
         <div>
-            <div style={styles.container}>
-
+            <div className="container">
+    
                 {showNotebook && (
                     <div className="notebook-modal">
                         <div className="notebook-content">
@@ -373,16 +374,15 @@ const LectureSharing = ({ setParticipants }) => {
                         </div>
                     </div>
                 )}
-
+    
                 {/* Right: PDF Viewer */}
-                
-                <div style={styles.rightSection}>
-                    {pdfUrl && <iframe src={pdfUrl} style={styles.pdfViewer} title="Document Viewer" />}
+                <div className="right-section">
+                    {pdfUrl && <iframe src={pdfUrl} className="pdf-viewer" title="Document Viewer" />}
                 </div>
-
+    
                 {/* Left: Participants, Camera, Chat, Controls */}
-                <div style={styles.leftSection}>
-                    <div style={styles.presenterInfo}>
+                <div className="left-section">
+                    <div className="presenter-info">
                         {currentPresenter ? (
                             <p>🎤 Now Presenting: {currentPresenter}</p>
                         ) : isRequestPending ? (
@@ -394,7 +394,7 @@ const LectureSharing = ({ setParticipants }) => {
                         )}
                         {isPresenting && <button onClick={handleStopPresenting}>⏹ Stop</button>}
                     </div>
-
+    
                     {isLecturer && presenterRequests.length > 0 && (
                         <div>
                             <h4>Pending Requests:</h4>
@@ -409,81 +409,76 @@ const LectureSharing = ({ setParticipants }) => {
                             </ul>
                         </div>
                     )}
-
-                    <div style={styles.controlPanel}>
+    
+                    <div className="control-panel">
                         {/* Camera Preview with Toggle */}
                         {includeCamera && (
-                            <div style={styles.cameraPreview}>
-                                <h3 style={styles.creatorHeader}>
+                            <div className="camera-preview">
+                                <h3 className="creator-header">
                                     {creatorName || "Camera Preview"}
                                 </h3>
-                                <video ref={videoRef} autoPlay style={styles.cameraVideo}></video>
-                                
+                                <video ref={videoRef} autoPlay className="camera-video"></video>
                             </div>
-                            
                         )}
-
+    
                         {/* Start/Stop Recording */}
-                        <div style={styles.buttons}>
+                        <div className="buttons">
                             {!isRecording ? (
-                                <button onClick={handleStartRecording} style={buttonStyles.primary}>
+                                <button onClick={handleStartRecording} className="primary-button">
                                     🎬 Start Recording
                                 </button>
                             ) : (
-                                <button onClick={handleStopRecording} style={buttonStyles.secondary}>
+                                <button onClick={handleStopRecording} className="secondary-button">
                                     ⏹ Stop Recording
                                 </button>
                             )}
-                            {
-
-                            }
-                            <button onClick={toggleNotebook} style={buttonStyles.primary}>📖 Notebook</button>
+                            <button onClick={toggleNotebook} className="primary-button">📖 Notebook</button>
                         </div>
-
-                        {isRecording && <p style={styles.recordingCue}>🔴 Recording in Progress...</p>}
-
+    
+                        {isRecording && <p className="recording-cue">🔴 Recording in Progress...</p>}
+    
                         <div>
-
-                        <label style={styles.cameraToggle}>
-                            <input 
-                                type="checkbox" 
-                                checked={includeCamera} 
-                                onChange={() => setIncludeCamera(prev => !prev)} 
-                            /> Include camera
-                        </label>
+                            <label className="camera-toggle">
+                                <input 
+                                    type="checkbox" 
+                                    checked={includeCamera} 
+                                    onChange={() => setIncludeCamera(prev => !prev)} 
+                                /> Include camera
+                            </label>
                         </div>
+    
                         {videoReady && (
                             <div className="recording-controls">
                                 <h3>🎬 Recording Controls</h3>
-                                <button onClick={handleDownloadVideo} className="smallButton">📥 Download Video</button>
-                                <button onClick={handleUploadLecture} className="smallButton">📢 Post Video</button>
+                                <button onClick={handleDownloadVideo} className="small-button">📥 Download Video</button>
+                                <button onClick={handleUploadLecture} className="small-button">📢 Post Video</button>
                             </div>
                         )}
-
-
+    
                         {/* Chat Section */}
                         <h3>💬 Chat</h3>
-                        <div style={styles.chatBox}>
+                        <div className="chat-box">
                             {messages.map((msg, index) => (
                                 <p key={index}><strong>{msg.userName}:</strong> {msg.message}</p>
                             ))}
                         </div>
-                        <div style={styles.chatInputContainer}>
+                        <div className="chat-input-container">
                             <input 
                                 type="text" 
                                 value={newMessage} 
                                 onChange={(e) => setNewMessage(e.target.value)} 
                                 placeholder="Type a message..." 
-                                style={styles.chatInput} 
+                                className="chat-input"
                             />
-                            <button onClick={handleSendMessage} style={styles.chatButton}>Send</button>
+                            <button onClick={handleSendMessage} className="chat-button">Send</button>
                         </div>
                     </div>
                 </div>
-
+    
             </div>
         </div>
     );
+    
 };
 
 export default LectureSharing;

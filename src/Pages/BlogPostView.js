@@ -5,6 +5,8 @@ import { useParams } from 'react-router-dom';
 import './BlogPostView.css';
 import { jwtDecode } from 'jwt-decode';
 import SignIn from '../Auth/SignIn';
+import { requestPermission } from '../friebaseConfig';
+
 
 const BlogPostView = () => {
   const [blogData, setBlogData] = useState(null);
@@ -25,6 +27,7 @@ const BlogPostView = () => {
     const token = localStorage.getItem('token');
     const userName = localStorage.getItem('userName');
 
+    requestPermission();
     if (userName) setViewer(userName);
     if (token) {
       const decoded = jwtDecode(token);

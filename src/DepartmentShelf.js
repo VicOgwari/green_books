@@ -75,6 +75,7 @@ const DepartmentShelf = () => {
   const TRIGGER = process.env.REACT_APP_TRIGGER;
 
   useEffect(() => {
+    window.scrollTo(0, 0);
     const fetchData = async () => {
       setLoading(true);
       const groupedDocuments = await fetchBooksBySchool(school);

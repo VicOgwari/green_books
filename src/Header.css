@@ -7,7 +7,6 @@
   width: 100%;
   box-sizing: border-box;
   background: linear-gradient(135deg, #0b52a8, #0d1b2a);
-  /* background-color: #025b1d; */
   color: white; /* White text */
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1); /* Subtle shadow */
   /* position: sticky;  */
@@ -16,20 +15,28 @@
 }
 
 .title {
-  font-family: 'Helvetica', serif;
+  font-family: 'Helvetica', Arial, sans-serif; /* Ensure Helvetica or fallback */
   font-size: 30px;
   display: flex;
-  cursor: pointer;
-  flex-direction: row;
-  align-items: center;
+  flex-direction: row; /* Ensure it stays in a row */
+  align-items: center; /* Align vertically */
   font-weight: bold;
+  color: white; /* Ensure visibility */
+  gap: 10px; /* Space between logo and title */
+  cursor: pointer;
 }
 
-.logo {
-  font-size: 24px;
-  font-weight: bold;
-  cursor: pointer;
+.website-icon {
+  width: 40px; /* Adjust logo size */
+  height: auto;
 }
+
+.title h1 {
+  margin: 0; /* Remove default margin */
+  display: inline-block; /* Ensure it behaves correctly inside flex */
+  font-family: 'Helvetica', Arial, sans-serif; /* Ensure Helvetica or fallback */
+}
+
 
 .navbar {
   display: flex;

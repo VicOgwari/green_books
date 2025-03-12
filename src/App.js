@@ -12,7 +12,6 @@ import ProfilePage from "./Pages/ProfilePage"
 import LectureRecorder from "./Pages/LectureRecorder"
 import LectureSharing from "./Pages/LectureSharing"
 import Publisher from "./Pages/Publisher"
-import axios from "axios"
 import { jwtDecode } from "jwt-decode"
 import EditProfilePage from "./Pages/EditProfilePage"
 import BlogPostView from "./Pages/BlogPostView"
@@ -20,14 +19,11 @@ import Developer from "./Developer"
 import './App.css'
 import PrivacyPolicy from "./Pages/PrivacyPolicy"
 import TermsOfService from "./Pages/TermsOfService"
-// const jwt = require('jsonwebtoken');
-// require('dotenv').config()
+
 
 
 function App() {
   
-  
-
   let userId;
   const [currentUser, setCurrentUser] = useState();
   const [installPrompt, setInstallPrompt] = useState(null);

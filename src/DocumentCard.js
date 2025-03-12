@@ -9,25 +9,36 @@ const DocumentCard = ({ document, backgroundColor }) => {
   const [bg, setBg] = useState(backgroundColor);
   
   const isVideo = document.type === 'video'; // Detect video type
-  
+
+  // Default Placeholder Image (Replace with your actual placeholder)
+  const defaultCoverArt = "https://firebasestorage.googleapis.com/v0/b/green-books-21d43.appspot.com/o/document.PNG?alt=media&token=6e36568e-aabf-425d-99ba-a1435be9139f";
+
+  // Use document coverArt or fallback to default
+  const coverImage = document.coverArt && document.coverArt.trim() !== "" 
+    ? document.coverArt 
+    : defaultCoverArt;
+
+  /** 📌 Card Styles **/
   const cardStyle = {
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'center',
     width: '260px',
     background: hovered 
-      ? `linear-gradient(135deg, ${bg}, #d3e0f3)`
-      : `linear-gradient(135deg, ${bg}, #f7f9fc)`,
+      ? `linear-gradient(135deg, ${bg}, ${isVideo ? '#2a2a40' : '#d3e0f3'})`
+      : `linear-gradient(135deg, ${bg}, ${isVideo ? '#1e1e30' : '#f7f9fc'})`,
     borderRadius: '12px',
     boxShadow: hovered 
-      ? '0 8px 20px rgba(0, 0, 0, 0.2)'
-      : '0 4px 10px rgba(0, 0, 0, 0.1)',
+      ? `0 8px 20px rgba(0, 0, 0, ${isVideo ? '0.4' : '0.2'})`
+      : `0 4px 10px rgba(0, 0, 0, ${isVideo ? '0.3' : '0.1'})`,
     padding: '15px',
     transition: 'transform 0.3s ease, box-shadow 0.3s ease, background 0.3s ease',
     transform: hovered ? 'translateY(-5px)' : 'translateY(0)',
     cursor: 'pointer',
+    position: 'relative', // For play icon overlay on videos
   };
 
+  /** 📌 Image Styles **/
   const imageStyle = {
     width: '100%',
     height: '150px',
@@ -36,6 +47,7 @@ const DocumentCard = ({ document, backgroundColor }) => {
     display: isVideo ? (hovered ? 'none' : 'block') : 'block', // Hide image on hover if video
   };
 
+  /** 📌 Video Styles **/
   const videoStyle = {
     width: '100%',
     height: '150px',
@@ -44,6 +56,19 @@ const DocumentCard = ({ document, backgroundColor }) => {
     display: hovered ? 'block' : 'none', // Show video only when hovered
   };
 
+  /** 📌 Play Icon Overlay **/
+  const playIconStyle = {
+    position: 'absolute',
+    top: '50%',
+    left: '50%',
+    transform: 'translate(-50%, -50%)',
+    fontSize: '40px',
+    color: hovered ? 'rgba(255, 255, 255, 0.9)' : 'rgba(255, 255, 255, 0.7)',
+    transition: 'color 0.3s ease-in-out',
+    pointerEvents: 'none', // Prevent interference with clicks
+  };
+
+  /** 📌 Text Styles **/
   const infoStyle = {
     width: '100%',
     textAlign: 'center',
@@ -54,7 +79,7 @@ const DocumentCard = ({ document, backgroundColor }) => {
     fontSize: '14px',
     fontWeight: 'bold',
     margin: 0,
-    color: '#333',
+    color: isVideo ? '#f0f0f0' : '#333',
     textTransform: 'uppercase',
     overflow: 'hidden',
     textOverflow: 'ellipsis',
@@ -63,7 +88,7 @@ const DocumentCard = ({ document, backgroundColor }) => {
 
   const publisherTextStyle = {
     fontSize: '12px',
-    color: '#555',
+    color: isVideo ? '#aaa' : '#555',
     marginTop: '5px',
   };
 
@@ -73,6 +98,7 @@ const DocumentCard = ({ document, backgroundColor }) => {
     cursor: 'pointer',
   };
 
+  /** 📌 Stats Bar **/
   const statsBarStyle = {
     display: 'flex',
     justifyContent: 'space-around',
@@ -81,7 +107,9 @@ const DocumentCard = ({ document, backgroundColor }) => {
     borderRadius: '8px',
     padding: '8px',
     marginTop: '10px',
-    background: hovered ? `linear-gradient(135deg, ${bg}, #d3e0f3)` : `#0a0a0a`,
+    background: hovered 
+      ? `linear-gradient(135deg, ${bg}, ${isVideo ? '#2a2a50' : '#d3e0f3'})`
+      : `#0a0a0a`,
     transition: 'background 0.3s ease',
   };
 
@@ -125,7 +153,6 @@ const DocumentCard = ({ document, backgroundColor }) => {
       alert("⚠️ Unable to open this document type.");
     }
   };
-  
 
   return (
     <div style={cardStyle} onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)} onClick={openDocument}>
@@ -134,12 +161,14 @@ const DocumentCard = ({ document, backgroundColor }) => {
       {isVideo ? (
         <>
           {/* Video thumbnail when not hovered */}
-          <img src={document.coverArt} alt="Video Thumbnail" style={imageStyle} />
+          <img src={coverImage} alt="Video Thumbnail" style={imageStyle} />
           {/* Video player on hover */}
           <video style={videoStyle} src={document.fileUrl} muted loop autoPlay />
+          {/* Play Icon Overlay */}
+          {!hovered && <FontAwesomeIcon icon={faPlay} style={playIconStyle} />}
         </>
       ) : (
-        <img src={document.coverArt} alt="Document Cover" style={imageStyle} />
+        <img src={coverImage} alt="Document Cover" style={imageStyle} />
       )}
 
       {/* Info Section */}

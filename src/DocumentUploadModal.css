@@ -1,0 +1,97 @@
+/* Ensure modal styles always apply */
+.document-upload-modal .modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.7); /* Dark overlay */
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000; /* Ensure modal is on top */
+}
+
+/* Modal Content */
+.document-upload-modal .modal-content {
+  background: #1e1e2f; /* Dark theme */
+  color: white;
+  width: 500px;
+  max-width: 90%;
+  padding: 20px;
+  border-radius: 10px;
+  box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.3);
+  text-align: center;
+  animation: fadeIn 0.3s ease-in-out;
+  position: relative; /* Ensures child elements position correctly */
+}
+
+/* Close Button */
+.document-upload-modal .close-button {
+  background: orange;
+  border: none;
+  color: white;
+  font-size: 24px;
+  cursor: pointer;
+  position: absolute;
+  width: 50px;
+  top: 15px;
+  right: 15px; /* Moves close button to the left */
+}
+
+/* Form Styles */
+.document-upload-modal .form-group {
+  margin-bottom: 15px;
+  text-align: left;
+}
+
+.document-upload-modal .form-group label {
+  color: white;
+  font-weight: bold;
+}
+
+.document-upload-modal .form-group input,
+.document-upload-modal .form-group select,
+.document-upload-modal .form-group textarea {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #666;
+  border-radius: 5px;
+  background: #333;
+  color: white;
+}
+
+/* Buttons */
+.document-upload-modal button {
+  background: #42ba96;
+  color: white;
+  border: none;
+  padding: 10px 15px;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: background 0.3s ease-in-out;
+}
+
+.document-upload-modal button:hover {
+  background: #369977;
+}
+
+/* Actions Row */
+.document-upload-modal .modal-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 20px;
+}
+
+/* Fade-in animation */
+@keyframes fadeIn {
+  from {
+      opacity: 0;
+      transform: scale(0.9);
+  }
+  to {
+      opacity: 1;
+      transform: scale(1);
+  }
+}
