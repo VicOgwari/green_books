@@ -17,6 +17,7 @@ const Publisher = () => {
   const [fileType, setFileType] = useState(''); 
   const [fileDetails, setFileDetails] = useState([]);
   const [showModal, setShowModal] = useState(false);
+  const [applyToAll, setApplyToAll] = useState(false);
   const [userId, setUserId] = useState('');
   const [userName, setUserName] = useState('');
   const [selectedSchool, setSelectedSchool] = useState('');
@@ -479,6 +480,7 @@ const Publisher = () => {
   };
 
   const createPost = () => {
+    localStorage.removeItem("blogId");
     window.open(`/blogEditor`, '_blank');
   };
   
@@ -578,8 +580,8 @@ const Publisher = () => {
       {isModalOpen && (
         <SignIn closeModal={closeModal}/>
       )}
-
-      <div className="document-upload-modal">
+s
+      <div className="document-upload-modal"> 
         {showModal && (
           <div className="modal">
             <div className="modal-content">
@@ -589,6 +591,19 @@ const Publisher = () => {
 
               <div ref={topRef}></div>
 
+              {/* Checkbox to apply details of the first file to all */}
+              {/* {selectedFiles.length > 1 && (
+                <div className="apply-to-all">
+                  <input
+                    type="checkbox"
+                    id="applyToAll"
+                    checked={applyToAll}
+                    onChange={(e) => setApplyToAll(e.target.checked)}
+                  />
+                  <label htmlFor="applyToAll">Apply details of the first document to all</label>
+                </div>
+              )} */}
+
               <form onSubmit={handleUpload}>
                 <div style={{ marginBottom: '25px', width: '100%', alignItems: 'center' }}>
                   <h3 style={{ color: 'white', backgroundColor: 'black', padding: '10px' }}>
@@ -597,28 +612,6 @@ const Publisher = () => {
                   <p style={{ color: 'aquamarine' }}>
                     Note: All selected documents are published in one school at a time.
                   </p>
-
-                  {/* Institution Selection */}
-                  {/* <h2 style={{ color: 'white', marginTop: '20px' }}>Select Institution:</h2>
-                  <select 
-                    value={selectedInstitution}
-                    onChange={handleInstitutionChange}
-                  >
-                    <option value="">- Select Institution -</option>
-                    {universities.map((uni, index) => (
-                      <option key={index} value={uni}>{uni}</option>
-                    ))}
-                  </select> */}
-
-                  {/* Manual Institution Input */}
-                  {/* {selectedInstitution === "None of the above" && (
-                    <input
-                      type="text"
-                      value={customInstitution}
-                      onChange={handleCustomInstitutionChange}
-                      placeholder="Enter institution name"
-                    />
-                  )} */}
 
                   {/* School Selection */}
                   <h2 style={{ color: 'white', marginTop: '20px' }}>Select School:</h2>
@@ -749,16 +742,16 @@ const Publisher = () => {
                 </button>
 
                 <div className="modal-actions">
-                  <button onClick={handleCloseModal}>Cancel</button>
+                  <button className="cancel-btn" onClick={handleCloseModal}>❌ Cancel</button>
 
                   {selectedFiles.length > 1 && (
                     <button 
                       type="button" 
-                      style={currentIndex === 0 ? { backgroundColor : '#eee', color: 'green' } : { backgroundColor : '#0e0e0e', color: 'green' }}
+                      className="prev-btn"
                       onClick={handlePrev}
                       disabled={currentIndex === 0}
                     >
-                      Prev
+                      ⬅️ Prev
                     </button>
                   )}
 
@@ -767,21 +760,22 @@ const Publisher = () => {
                   {selectedFiles.length > 1 && (
                     <button 
                       type="button" 
+                      className="next-btn"
                       onClick={handleNext}
-                      style={currentIndex === selectedFiles.length - 1 ? { backgroundColor : '#eee', color: 'green' } : { backgroundColor : '#0e0e0e', color: 'green' }}
                       disabled={currentIndex === selectedFiles.length - 1}
                     >
-                      Next
+                      Next ➡️
                     </button>
                   )}
 
-                  <button type="submit">Upload</button>
+                  <button type="submit" className="upload-btn">⬆️ Upload</button>
                 </div>
               </form>
             </div>
           </div>
         )}
       </div>
+
 
       {showVideoModal && (
         <VideoUploadModal

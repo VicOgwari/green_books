@@ -549,30 +549,25 @@ const upload = multer({
   app.post('/api/blogs', async (req, res) => {
     try {
       const { id, author, authorId, title, content, fontSize, backgroundColor, images, category, subCategory } = req.body;
-      // Check if it's an update or a new post
-      let blog;
+  
       if (id) {
-        blog = await BlogPost.findByIdAndUpdate(
-          id,
-          { author, authorId, title, content, fontSize, backgroundColor, images, category, subCategory },
-          { new: true }
-        );
-      } else {
-        blog = new BlogPost({ author, authorId, title, content, fontSize, backgroundColor, images, category, subCategory });
-        await blog.save();
+        return res.status(400).json({ error: 'Cannot create a post with an existing ID.' });
       }
   
-      res.status(201).json({ message: 'Blog post saved successfully', blog });
+      const blog = new BlogPost({ author, authorId, title, content, fontSize, backgroundColor, images, category, subCategory });
+      await blog.save();
+      res.status(201).json({ message: 'Blog post created successfully', blog });
     } catch (error) {
       console.error('Error saving blog post:', error);
       res.status(500).json({ error: 'Failed to save blog post' });
     }
   });
+  
   app.get('/api/blogs', async (req, res) => {
     try {
       // Fetch all blogs from the database
-      const blogs = await BlogPost.find();
-    // const publishedBlogs = await Blog.find({ isPublished: true }).exec();
+      const blogs = await BlogPost.find({ finalized: true });
+      // const publishedBlogs = await Blog.find({ isPublished: true }).exec();
 
       // Send the list of blogs back as a JSON response
       res.status(200).json(blogs);
@@ -581,6 +576,30 @@ const upload = multer({
       res.status(500).json({ error: 'Failed to retrieve blog posts' });
     }
   });
+  
+  app.get('/api/all-blogs', async (req, res) => {
+    try {
+        const page = parseInt(req.query.page) || 1; // Default to page 1
+        const limit = parseInt(req.query.limit) || 10; // Default limit: 10 posts per page
+        const skip = (page - 1) * limit; // Calculate how many posts to skip
+
+        const blogs = await BlogPost.find({ isPublished: true })
+            .sort({ createdAt: -1 }) // Newest first
+            .skip(skip) // Skip previous pages
+            .limit(limit); // Get only the requested number of posts
+
+        const totalPosts = await BlogPost.countDocuments({ isPublished: true }); // Total blog count
+
+        res.status(200).json({ blogs, totalPosts });
+    } catch (error) {
+        console.error('Error fetching blog posts:', error);
+        res.status(500).json({ error: 'Failed to retrieve blog posts' });
+    }
+});
+
+
+
+
   app.get('/api/users/:userId/images', async (req, res) => {
     try {
         const userId = req.params.userId;
@@ -615,15 +634,18 @@ const upload = multer({
     try {
       const updates = req.body;
       const blog = await BlogPost.findByIdAndUpdate(req.params.id, updates, { new: true });
+  
       if (!blog) {
         return res.status(404).json({ error: 'Blog not found' });
       }
-      res.json(blog);
+  
+      res.json({ message: 'Blog post updated successfully', blog });
     } catch (error) {
       console.error('Error updating blog:', error);
       res.status(500).json({ error: 'Failed to update blog' });
     }
   });
+  
   app.patch('/api/blogs/:id/finalize', async (req, res) => {
     try {
       const blog = await BlogPost.findById(req.params.id);
@@ -655,22 +677,58 @@ const upload = multer({
       console.log("Error:", error);
     }
   });
+ 
   app.get('/api/blogs/:id', async (req, res) => {
     try {
       const blog = await BlogPost.findById(req.params.id);
-
+  
       if (!blog) {
         return res.status(404).json({ message: 'Blog not found' });
       }
-
-      res.json(blog); // Send back the blog data
+  
+      // Check if request is from a bot/crawler for SEO (like Facebook, Twitter, etc.)
+      const userAgent = req.headers['user-agent'];
+      const isCrawler = userAgent && /bot|crawler|spider|facebook|twitter|pinterest|slack|whatsapp|telegram|linkedin/i.test(userAgent);
+  
+      if (isCrawler) {
+        // Load the index.html file
+        const htmlPath = path.join(__dirname, "index.html");
+        let html = await fs.promises.readFile(htmlPath, "utf8");
+  
+        // Inject dynamic meta tags for SEO
+        const metaTags = `
+          <meta property="og:title" content="${blog.title}" />
+          <meta property="og:description" content="${blog.content.slice(0, 150)}" />
+          <meta property="og:image" content="${blog.images?.[0]?.url || 'https://firebasestorage.googleapis.com/v0/b/green-books-21d43.appspot.com/o/logo512.png?alt=media&token=cbfa42e0-0226-4eec-8d5c-450f8bee1cbb'}" />
+          <meta property="og:image:width" content="1200" />
+          <meta property="og:image:height" content="630" />
+          <meta property="og:url" content="https://greenbooks.co.ke/blog/${blog._id}" />
+          <meta name="twitter:card" content="summary_large_image" />
+          <meta name="twitter:title" content="${blog.title}" />
+          <meta name="twitter:description" content="${blog.content.slice(0, 150)}" />
+          <meta name="twitter:image" content="${blog.images?.[0]?.url || 'https://firebasestorage.googleapis.com/v0/b/green-books-21d43.appspot.com/o/logo512.png?alt=media&token=cbfa42e0-0226-4eec-8d5c-450f8bee1cbb'}" />
+        `;
+  
+        // Embed the meta tags into the HTML head
+        html = html.replace("<head>", `<head>${metaTags}`);
+        console.log("✅ Web crawler.");
+        return res.send(html); // Serve HTML for crawlers
+      }
+  
+      // Default JSON response for React frontend
+      res.json(blog);
     } catch (error) {
       console.error("Error fetching blog:", error);
       res.status(500).json({ message: 'Server error' });
-      console.log("Blog Error:", error);
-
     }
-  }); 
+  });
+  
+  
+  // Serve React build files for other routes
+  app.get("*", (req, res) => {
+      res.sendFile(path.join(__dirname, "build", "index.html"));
+  });
+
   // PATCH /api/blogs/:blogId/like
   app.patch('/api/blogs/:blogId/like', async (req, res) => {
     const { userId } = req.body;
@@ -848,6 +906,8 @@ app.get("/auth/twitter/callback", async (req, res) => {
     // Verify Firebase Token
     const decodedToken = await admin.auth().verifyIdToken(credential);
     const { uid: twitterId, name, picture } = decodedToken;
+
+    // Get email (if available)
     const userRecord = await admin.auth().getUser(twitterId);
     let email = userRecord.email || null;
     if (!email) {
@@ -859,9 +919,11 @@ app.get("/auth/twitter/callback", async (req, res) => {
 
     const userEmail = email || "No email provided yet.";
 
-    let user = await User.findOne({ twitterId });
+    // Check if a user with this email OR Twitter ID already exists
+    let user = await User.findOne({ $or: [{ twitterId }, { email: userEmail }] });
 
     if (!user) {
+      // Create a new user only if one does not exist
       user = new User({
         name,
         email: userEmail,
@@ -874,8 +936,11 @@ app.get("/auth/twitter/callback", async (req, res) => {
       await user.save();
       const generalData = await GeneralData.findOne({}) || new GeneralData();
       await generalData.incrementUserCount();
+    } else {
+      console.log("✅ User already exists. Proceeding to login.");
     }
 
+    // Generate JWT Token
     const token = jwt.sign(
       { userId: user._id, username: user.username },
       process.env.JWT_SECRET,
@@ -884,7 +949,7 @@ app.get("/auth/twitter/callback", async (req, res) => {
 
     res.status(200).json({ token });
   } catch (error) {
-    console.error("Twitter Firebase Auth Error:", error);
+    console.error("❌ Twitter Firebase Auth Error:", error);
     res.status(500).send("Authentication failed.");
   }
 });
@@ -1622,11 +1687,18 @@ app.get("/api/lectures/:lectureId/current-presenter", async (req, res) => {
 
 app.post("/api/mpesa/stkpush", async (req, res) => {
   try {
-    const { phoneNumber, amount } = req.body;
+    let { phoneNumber, amount } = req.body;
 
     if (!phoneNumber || !amount) {
       return res.status(400).json({ error: "Missing phone number or amount" });
     }
+
+    phoneNumber = phoneNumber.replace(/^0/, "254");
+
+    if (!/^2547\d{8}$/.test(phoneNumber)) {
+      return res.status(400).json({ error: "Invalid phone number format" });
+    }
+    
 
     const accessToken = await getAccessToken();
     if (!accessToken) {
@@ -1634,10 +1706,10 @@ app.post("/api/mpesa/stkpush", async (req, res) => {
     }
 
     const timestamp = moment().format("YYYYMMDDHHmmss");
-    const shortcode = "YOUR_PAYBILL_OR_TILL_NUMBER";
-    const passkey = "YOUR_M-PESA_PASSKEY";
+    const shortcode = "174379";
+    const passkey = "bfb279f9aa9b931211b885d54c9f67b2c2d96a3a2f03b2821c3b12eabc1cfd8c";
     const password = Buffer.from(`${shortcode}${passkey}${timestamp}`).toString("base64");
-    const callbackURL = "https://yourdomain.com/api/mpesa/callback"; // Set your actual callback URL
+    const callbackURL = "https://greenbooks.co.ke/api/mpesa/callback"; // Set your actual callback URL
 
     const payload = {
       BusinessShortCode: shortcode,
@@ -1675,13 +1747,25 @@ app.post('/api/mpesa/callback', (req, res) => {
   const result = req.body.Body.stkCallback;
   
   if (result.ResultCode === 0) {
-      console.log("✅ Payment Successful:", result.CallbackMetadata);
+      const metadata = result.CallbackMetadata;
+      console.log("✅ Payment Successful:", metadata);
+
+      // Extract transaction details
+      const mpesaReceiptNumber = metadata.Item.find(item => item.Name === "MpesaReceiptNumber")?.Value;
+      const phoneNumber = metadata.Item.find(item => item.Name === "PhoneNumber")?.Value;
+      const amount = metadata.Item.find(item => item.Name === "Amount")?.Value;
+
+      console.log(`📌 Transaction ID: ${mpesaReceiptNumber}, Amount: KES ${amount}, Phone: ${phoneNumber}`);
+
+      // Store transaction in database
+      // await saveTransactionToDB(mpesaReceiptNumber, amount, phoneNumber);
   } else {
       console.error("❌ Payment Failed:", result.ResultDesc);
   }
 
   res.status(200).send("Callback received");
 });
+
 
 
 

@@ -33,26 +33,30 @@ const Home = ({schools}) => {
     History: ["Ancient", "Modern", "Wars", "Explorations"]
   };
 
-
-    useEffect(() => {
-      const fetchBlogPosts = async () => {
+  useEffect(() => {
+    const fetchBlogPosts = async () => {
         try {
-          const token = localStorage.getItem("token");
-          if (token) {
-            jwtDecode(token); // Decode token if needed
-            setSignedIn(true);
-            requestPermission();
-          }
-          const response = await axios.get(`${TRIGGER}/api/blogs`);
-          setBlogPosts(response.data);
+            const token = localStorage.getItem("token");
+            if (token) {
+                jwtDecode(token); // Decode token if needed
+                setSignedIn(true);
+                requestPermission();
+            }
+
+            // Fetch latest 15 blog posts
+            const response = await axios.get(`${TRIGGER}/api/blogs`);
+            setBlogPosts(response.data || []); // Ensure safe data handling
         } catch (error) {
-          console.error("Error fetching blog posts:", error);
+            console.error("Error fetching blog posts:", error);
         } finally {
-          setLoading(false);
+            setLoading(false);
         }
-      };
-      fetchBlogPosts();
-    }, []);
+    };
+
+    fetchBlogPosts();
+}, []); // ✅ Runs once on page load
+
+
   
     if (loading) return <LoadingScreen />;
 
@@ -63,6 +67,7 @@ const Home = ({schools}) => {
 }
 
 const createPost = () => {
+  localStorage.removeItem("blogId");
   window.open(`/blogEditor`, '_blank');
 };
 
@@ -147,35 +152,23 @@ return (
       {/* Blog Grid */}
       <div className="blog-grid">
         {filteredPosts.length > 0 ? (
-          filteredPosts.map((post, index) => {
-            const isTrending = post.viewCount > 100 || post.likeCount > 50; // Define trending criteria
-            const postDate = new Date(post.createdAt).toLocaleDateString(); // ✅ Format the date
+          filteredPosts.slice(0, 15).map((post, index) => {
+            const isTrending = post.viewCount > 100 || post.likeCount > 50;
+            const postDate = new Date(post.createdAt).toLocaleDateString();
 
             return (
               <div key={index} className="blog-card" onClick={() => openPost(post._id)}>
-                {/* Trending Badge */}
                 {isTrending && <span className="trending-badge">🔥 Trending</span>}
-
-                {/* Blog Title */}
                 <h4 className="blog-title">{post.title}</h4>
-
-                {/* ✅ Published Date */}
                 <p className="blog-date">📅 {postDate}</p>
-
-                {/* Image */}
-                {post.images && post.images.length > 0 && (
+                {post.images?.length > 0 && (
                   <img src={post.images[0].url} alt="Blog Preview" className="blog-image" />
                 )}
-
-                {/* Preview Content */}
                 <p className="blog-preview">
                   {stripTags(post.content).trim().startsWith("Excerpt:")
                     ? stripTags(post.content).substring(0, 170) + "..."
                     : "Excerpt: " + stripTags(post.content).substring(0, 170) + "..."}
                 </p>
-
-
-                {/* Author & Stats */}
                 <div className="blog-meta">
                   <span>✍️ {post.author}</span>
                   <div className="blog-stats">
@@ -193,8 +186,20 @@ return (
         )}
       </div>
 
+      {/* View All Posts Button */}
+      <div className="view-all-container">
+        <button className="view-all-btn" onClick={() => navigate("/blogs")}>
+          📖 View All Blog Posts
+        </button>
+      </div>
+
+    
     </section>
+
+
+
   </div>
 );
+
 }
 export default Home;

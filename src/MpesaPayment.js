@@ -4,6 +4,8 @@ const MpesaPayment = () => {
   const [phoneNumber, setPhoneNumber] = useState(localStorage.getItem('phone') || "");
   const [amount, setAmount] = useState("");
   const [loading, setLoading] = useState(false);
+  const TRIGGER = process.env.REACT_APP_TRIGGER;
+
 
   const handlePayment = async () => {
     if (!phoneNumber || !amount) {
@@ -14,7 +16,7 @@ const MpesaPayment = () => {
     setLoading(true);
 
     try {
-      const response = await fetch("https://your-cloud-function-url/api/mpesa/stkpush", {
+      const response = await fetch(`${TRIGGER}/api/mpesa/stkpush`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ phoneNumber, amount }),

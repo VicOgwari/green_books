@@ -1,0 +1,21 @@
+[debug] [2025-03-20T18:11:38.612Z] ----------------------------------------------------------------------
+[debug] [2025-03-20T18:11:38.618Z] Command:       C:\Program Files\nodejs\node.exe C:\Users\Mozart\AppData\Roaming\npm\node_modules\firebase-tools\lib\bin\firebase.js deploy --only functions
+[debug] [2025-03-20T18:11:38.619Z] CLI Version:   13.32.0
+[debug] [2025-03-20T18:11:38.619Z] Platform:      win32
+[debug] [2025-03-20T18:11:38.620Z] Node Version:  v20.5.1
+[debug] [2025-03-20T18:11:38.620Z] Time:          Thu Mar 20 2025 11:11:38 GMT-0700 (Pacific Daylight Time)
+[debug] [2025-03-20T18:11:38.620Z] ----------------------------------------------------------------------
+[debug] 
+[debug] [2025-03-20T18:11:39.372Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2025-03-20T18:11:39.373Z] > authorizing via signed-in user (vicogwari@gmail.com)
+[debug] [2025-03-20T18:11:39.373Z] [iam] checking project green-books-21d43 for permissions ["cloudfunctions.functions.create","cloudfunctions.functions.delete","cloudfunctions.functions.get","cloudfunctions.functions.list","cloudfunctions.functions.update","cloudfunctions.operations.get","firebase.projects.get"]
+[debug] [2025-03-20T18:11:39.375Z] Checked if tokens are valid: false, expires at: 1742494442978
+[debug] [2025-03-20T18:11:39.375Z] Checked if tokens are valid: false, expires at: 1742494442978
+[debug] [2025-03-20T18:11:39.376Z] > refreshing access token with scopes: []
+[debug] [2025-03-20T18:11:39.378Z] >>> [apiv2][query] POST https://www.googleapis.com/oauth2/v3/token [none]
+[debug] [2025-03-20T18:11:39.378Z] >>> [apiv2][body] POST https://www.googleapis.com/oauth2/v3/token [omitted]
+[debug] [2025-03-20T18:11:40.795Z] <<< [apiv2][status] POST https://www.googleapis.com/oauth2/v3/token 200
+[debug] [2025-03-20T18:11:40.795Z] <<< [apiv2][body] POST https://www.googleapis.com/oauth2/v3/token [omitted]
+[debug] [2025-03-20T18:11:40.849Z] >>> [apiv2][query] POST https://cloudresourcemanager.googleapis.com/v1/projects/green-books-21d43:testIamPermissions [none]
+[debug] [2025-03-20T18:11:40.850Z] >>> [apiv2][(partial)header] POST https://cloudresourcemanager.googleapis.com/v1/projects/green-books-21d43:testIamPermissions x-goog-quota-user=projects/green-books-21d43
+[debug] [2025-03-20T18:11:40.850Z] >>> [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/green-books-21d43:testIamPermissions {"permissions":["cloudfunctions.functions.create","cloudfunctions.functions.delete","cloudfunctions.functions.get","cloudfunctions.functions.list","cloudfunctions.functions.update","cloudfunctions.operations.get","firebase.projects.get"]}

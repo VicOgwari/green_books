@@ -651,3 +651,40 @@ input {
 .optional-section h3 {
   color: #0e0e0e; 
 }
+
+.cancel-btn {
+  background-color: red;
+  color: white;
+  padding: 10px;
+  border: none;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+.upload-btn {
+  background-color: green;
+  color: white;
+  padding: 10px;
+  border: none;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+.prev-btn, .next-btn {
+  background-color: gray;
+  color: white;
+  padding: 10px;
+  border: none;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+.apply-to-all {
+  display: flex;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.apply-to-all input {
+  margin-right: 5px;
+}

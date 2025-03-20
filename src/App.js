@@ -5,6 +5,7 @@ import DepartmentShelf from "./DepartmentShelf"
 import { Routes, Route, useParams, useLocation } from "react-router-dom"
 import Studio from "./Pages/Studio"
 import BlogEditor from "./Pages/BlogEditor"
+import AllBlogsPage from "./Pages/AllBlogsPage"
 import Home from "./Home"
 import DocumentViewer from "./Pages/DocumentViewer"
 import Library from "./Pages/Library"
@@ -226,6 +227,7 @@ function App() {
           <Route exact path="/" element={<Home schools={schools}/>} />
           <Route path="/library" element={<Library schools={schools}/>} />
           <Route path="/studio" element={<Studio />} />
+          <Route path="/blogs" element={<AllBlogsPage />} />
           <Route path="/developer" element={<Developer />} />
           <Route path="/publisher" element={<Publisher/>} />
           <Route path="/blogEditor/:blogId?" element={<BlogEditor userId={userId} />} />

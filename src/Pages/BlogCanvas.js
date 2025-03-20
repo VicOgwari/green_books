@@ -49,13 +49,29 @@ const BlogCanvas = ({ userId, blogID }) => {
     }
   }, [category]);
 
-
   useEffect(() => {
     window.scrollTo(0, 0);
-    const userName = localStorage.getItem('userName');
+  
+    // Set author from local storage if available
+    const userName = localStorage.getItem("userName");
     if (userName) setAuthor(userName);
-    if (blogID) setBlogId(blogID);
+  
+    // Use blogID from props if available; otherwise, check localStorage
+    if (blogID) {
+      setBlogId(blogID);  // Editing via prop
+      localStorage.setItem("blogId", blogID);  // Keep it persistent
+    } else {
+      const savedBlogId = localStorage.getItem("blogId");
+  
+      if (savedBlogId) {
+        setBlogId(savedBlogId);  // Editing via saved ID
+      } else {
+        setBlogId(null);  // Creating a new post
+        localStorage.removeItem("blogId");  // Clear any old IDs
+      }
+    }
   }, [blogID]);
+  
 
   const handleTitleChange = (e) => setTitle(e.target.value);
   const handleCategoryChange = (e) => setCategory(e.target.value);
@@ -127,80 +143,85 @@ const BlogCanvas = ({ userId, blogID }) => {
   
   const handleSave = async (isFinalizing = false) => {
     if (!category || !subCategory || !title || !content) {
-        toast.error("Your post is missing important details.");
-        return;
+      toast.error("Your post is missing important details.");
+      return;
     }
-
+  
     let modifiedContent = content;
-
-    // ✅ Only insert ads when finalizing (not on every save)
+  
     if (isFinalizing) {
-        modifiedContent = insertAdsIntoContent(content, 4); // Insert 4 ads dynamically
+      modifiedContent = insertAdsIntoContent(content, 4); // Insert ads if finalizing
     }
-
+  
     try {
-        const blogData = {
-            author,
-            authorId: userId,
-            title,
-            content: modifiedContent, // ✅ Use modified content when finalizing
-            backgroundColor,
-            category,
-            subCategory,
-            fontSize,
-            finalized: isFinalizing,
-            images,
-        };
-
-        const url = blogId ? `${TRIGGER}/api/blogs/${blogId}` : `${TRIGGER}/api/blogs`;
-        const method = blogId ? "PATCH" : "POST";
-
-        const response = await fetch(url, {
-            method,
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(blogData),
-        });
-
-        if (!response.ok) {
-            throw new Error(`Failed to save. Status: ${response.status}`);
-        }
-
-        const data = await response.json();
-        console.log("Blog post saved:", data);
-
-        const blogPost = data.blog || data; 
-
-        if (!blogPost || !blogPost._id) {
-            console.error("Invalid response from API:", data);
-            toast.error("Error: Blog ID is missing. Please try again.");
-            return;
-        }
-
-        if (!blogId) {
-            setBlogId(blogPost._id);
-        }
-
-        if (isFinalizing) {
-            const finalizeResponse = await fetch(`${TRIGGER}/api/blogs/${blogPost._id}/finalize`, {
-                method: "PATCH",
-                headers: { "Content-Type": "application/json" },
-            });
-
-            if (!finalizeResponse.ok) {
-                throw new Error("Finalization failed.");
-            }
-
-            setIsFinalized(true);
-            toast.success("Post finalized successfully!");
-            setTimeout(() => navigate("/"), 2000);
-        } else {
-            toast.success("Post saved but not finalized!");
-        }
+      const blogData = {
+        author,
+        authorId: userId,
+        title,
+        content: modifiedContent,
+        backgroundColor,
+        category,
+        subCategory,
+        fontSize,
+        finalized: isFinalizing,
+        images,
+      };
+  
+      // Ensure the correct URL and method based on blogId
+      const url = blogId ? `${TRIGGER}/api/blogs/${blogId}` : `${TRIGGER}/api/blogs`;
+      const method = blogId ? "PATCH" : "POST";
+  
+      const response = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(blogData),
+      });
+  
+      if (!response.ok) {
+        throw new Error(`Failed to save. Status: ${response.status}`);
+      }
+  
+      const data = await response.json();
+      console.log("Blog post saved:", data);
+  
+      // Always update the blogId if a new post is created
+      if (!blogId && data.blog && data.blog._id) {
+        setBlogId(data.blog._id);
+        localStorage.setItem("blogId", data.blog._id); // 🔹 Persist blogId
+      }
+  
+      if (isFinalizing) {
+        await finalizePost(data.blog._id);
+        toast.success("Post finalized successfully!");
+        setTimeout(() => navigate("/"), 2000);
+      } else {
+        toast.success("Post saved but not finalized!");
+      }
     } catch (error) {
-        console.error("Error saving blog post:", error);
-        toast.error("Failed to save blog post.");
+      console.error("Error saving blog post:", error);
+      toast.error("Failed to save blog post.");
     }
   };
+  
+  // Separate function to finalize the blog post
+  const finalizePost = async (id) => {
+    try {
+      const response = await fetch(`${TRIGGER}/api/blogs/${id}/finalize`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+      });
+  
+      if (!response.ok) {
+        throw new Error("Finalization failed.");
+      }
+  
+      setIsFinalized(true);
+    } catch (error) {
+      console.error("Error finalizing blog post:", error);
+      toast.error("Failed to finalize blog post.");
+    }
+  };
+  
 
 
   const insertAdsIntoContent = (content, maxAds = 4) => {

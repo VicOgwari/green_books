@@ -1,6 +1,8 @@
-importScripts("https://www.gstatic.com/firebasejs/10.4.0/firebase-app.js");
-importScripts("https://www.gstatic.com/firebasejs/10.4.0/firebase-messaging.js");
+// Import Firebase SDKs inside the Service Worker
+importScripts("https://www.gstatic.com/firebasejs/10.4.0/firebase-app-compat.js");
+importScripts("https://www.gstatic.com/firebasejs/10.4.0/firebase-messaging-compat.js");
 
+// Initialize Firebase
 firebase.initializeApp({
   apiKey: "AIzaSyBs4ypYLa13gMSzSZrri_FEXLaJCb44u5I",
   authDomain: "green-books-21d43.firebaseapp.com",
@@ -11,12 +13,18 @@ firebase.initializeApp({
   measurementId: "G-N80220S8TZ"
 });
 
+// Get Firebase Messaging
 const messaging = firebase.messaging();
 
+// Handle Background Messages
 messaging.onBackgroundMessage((payload) => {
-  console.log("Received background message ", payload);
-  self.registration.showNotification(payload.notification.title, {
-    body: payload.notification.body,
-    icon: "/logo.png",
-  });
+  console.log("📩 Received background message: ", payload);
+
+  const notificationTitle = payload.notification?.title || "Green Books";
+  const notificationOptions = {
+    body: payload.notification?.body || "You have a new notification!",
+    icon: "/logo512.png", // Make sure this exists in the `public` folder
+  };
+
+  self.registration.showNotification(notificationTitle, notificationOptions);
 });

@@ -4,6 +4,8 @@ import { faThumbsUp, faThumbsDown, faShare, faImage, faComment } from '@fortawes
 import { useParams } from 'react-router-dom';
 import './BlogPostView.css';
 import { jwtDecode } from 'jwt-decode';
+import { Helmet } from "react-helmet"; 
+import logo from "../Assets/logo512.png";
 import SignIn from '../Auth/SignIn';
 import { requestPermission } from '../friebaseConfig';
 
@@ -194,36 +196,65 @@ const BlogPostView = () => {
     setShowComments(!showComments);
   };
 
+
+
   return (
     <div className="blog-post-container">
+      {/* ✅ Helmet for SEO & Social Media Metadata */}
+      {blogData && (
+
+        <Helmet>
+          <title>{blogData.title} - Green Books</title>
+          <meta property="og:title" content={blogData.title} />
+          <meta property="og:description" content={blogData.content.slice(0, 150)} />
+          <meta property="og:image" content={blogData.images?.[0]?.url || logo} />
+          <meta property="og:image:width" content="1200" />
+          <meta property="og:image:height" content="630" />
+          <meta property="og:url" content={`https://greenbooks.co.ke/blog/${blogId}`} />
+          <meta name="twitter:card" content="summary_large_image" />
+          <meta name="twitter:title" content={blogData.title} />
+          <meta name="twitter:description" content={blogData.content.slice(0, 150)} />
+          <meta name="twitter:image" content={blogData?.images?.[0]?.url || logo} />
+          <meta name="twitter:image:width" content="1200" />
+          <meta name="twitter:image:height" content="630" />
+        </Helmet>
+        
+      )}
+  
       {/* Header */}
       <div className="blog-header">
         <h1>{blogData?.title}</h1>
         <p>✍️ By {blogData?.author}</p>
       </div>
-
-      {isModalOpen && (
-        <SignIn closeModal={closeModal}/>
-    )}
-
+  
+      {isModalOpen && <SignIn closeModal={closeModal} />}
+  
       {/* Content */}
       <div className="blog-content" dangerouslySetInnerHTML={{ __html: blogData?.content }} />
-
+  
       {/* Interaction Bar */}
       <div className="blog-toolbar">
-        <button onClick={isSignedIn ? () => handleReaction("like") : openModal}><FontAwesomeIcon icon={faThumbsUp} /> {likes} Likes</button>
-        <button onClick={isSignedIn ? () => handleReaction("dislike") : openModal}><FontAwesomeIcon icon={faThumbsDown} /> {dislikes} Dislikes</button>
-        <button onClick={handleShare}><FontAwesomeIcon icon={faShare} /> Share</button>
-        <button onClick={() => setShowComments(!showComments)}><FontAwesomeIcon icon={faComment} /> {showComments ? "Hide" : "Show"} Comments</button>
+        <button onClick={isSignedIn ? () => handleReaction("like") : openModal}>
+          <FontAwesomeIcon icon={faThumbsUp} /> {likes} Likes
+        </button>
+        <button onClick={isSignedIn ? () => handleReaction("dislike") : openModal}>
+          <FontAwesomeIcon icon={faThumbsDown} /> {dislikes} Dislikes
+        </button>
+        <button onClick={handleShare}>
+          <FontAwesomeIcon icon={faShare} /> Share
+        </button>
+        <button onClick={() => setShowComments(!showComments)}>
+          <FontAwesomeIcon icon={faComment} /> {showComments ? "Hide" : "Show"} Comments
+        </button>
       </div>
-
+  
       {/* Comments Section */}
       {showComments && (
         <div className="comments-section">
           <h2>Comments</h2>
           <textarea value={newComment} onChange={(e) => setNewComment(e.target.value)} placeholder="Write a comment..."></textarea>
           <button onClick={isSignedIn ? handleAddComment : openModal}>Add Comment</button>
-
+  
           <div className="comments-list">
             {comments?.reverse().map((comment, index) => (
               <div key={index} className="comment">

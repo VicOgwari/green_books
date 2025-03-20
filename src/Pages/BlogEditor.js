@@ -21,7 +21,7 @@ const BlogEditor = ({ userId }) => {
       {/* Blog Canvas & User Images Panel */}
       <div className={`editor-wrapper with-panel`}>
         <BlogCanvas userId={userId} blogID={blogId} ref={blogCanvasRef} />
-        <UserImagesPanel userId={userId} onImageSelect={handleImageSelect} />
+        {/* <UserImagesPanel userId={userId} onImageSelect={handleImageSelect} /> */}
       </div>
     </div>
   );

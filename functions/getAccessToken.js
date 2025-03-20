@@ -13,6 +13,7 @@ const getAccessToken = async () => {
                 Authorization: `Basic ${auth}`
             }
         });
+        console.log("✅ Access Token:", response.data);
         return response.data.access_token;
     } catch (error) {
         console.error("Error fetching access token:", error);
