@@ -692,7 +692,7 @@ const upload = multer({
   
       if (isCrawler) {
         // Load the index.html file
-        const htmlPath = path.join(__dirname, "index.html");
+        const htmlPath = path.join(__dirname, "..", "build", "index.html");
         let html = await fs.promises.readFile(htmlPath, "utf8");
   
         // Inject dynamic meta tags for SEO
@@ -721,12 +721,6 @@ const upload = multer({
       console.error("Error fetching blog:", error);
       res.status(500).json({ message: 'Server error' });
     }
-  });
-  
-  
-  // Serve React build files for other routes
-  app.get("*", (req, res) => {
-      res.sendFile(path.join(__dirname, "build", "index.html"));
   });
 
   // PATCH /api/blogs/:blogId/like
@@ -1764,6 +1758,10 @@ app.post('/api/mpesa/callback', (req, res) => {
   }
 
   res.status(200).send("Callback received");
+});
+
+app.get("*", (req, res) => {
+  res.sendFile(path.join(__dirname, "views", "index.html"));
 });
 
 
