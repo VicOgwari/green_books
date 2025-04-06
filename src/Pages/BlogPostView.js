@@ -4,9 +4,10 @@ import { faThumbsUp, faThumbsDown, faShare, faImage, faComment } from '@fortawes
 import { useParams } from 'react-router-dom';
 import './BlogPostView.css';
 import { jwtDecode } from 'jwt-decode';
-import { Helmet } from "react-helmet"; 
+import { Helmet } from "react-helmet-async"; 
 import logo from "../Assets/logo512.png";
 import SignIn from '../Auth/SignIn';
+import MetaTags from '../Middleware/MetaTags';
 import { requestPermission } from '../friebaseConfig';
 
 
@@ -22,8 +23,9 @@ const BlogPostView = () => {
   const [userReaction, setUserReaction] = useState(null);
   const [viewer, setViewer] = useState(null);
   const [userId, setUserId] = useState(null);
-  const { blogId } = useParams();
   const TRIGGER = process.env.REACT_APP_TRIGGER;
+  const { slugAndId } = useParams();
+  const blogId = slugAndId.split('-').pop(); 
 
   useEffect(() => {
     const token = localStorage.getItem('token');
@@ -59,16 +61,18 @@ const BlogPostView = () => {
           setBlogData(data);
           setLikes(data.likeCount || 0);
           setDislikes(data.dislikeCount || 0);
-          
           // Set user reaction based on whether the user has liked or disliked the post
           if (data.likedBy.includes(userId)) setUserReaction('like');
           else if (data.dislikedBy.includes(userId)) setUserReaction('dislike');
         } else {
           console.error("Failed to fetch blog post.");
         }
+
+        
       } catch (error) {
         console.error("Error fetching blog post:", error);
       }
+
     };
 
     const incrementViewCount = async () => {
@@ -203,21 +207,28 @@ const BlogPostView = () => {
       {/* ✅ Helmet for SEO & Social Media Metadata */}
       {blogData && (
 
-        <Helmet>
-          <title>{blogData.title} - Green Books</title>
-          <meta property="og:title" content={blogData.title} />
-          <meta property="og:description" content={blogData.content.slice(0, 150)} />
-          <meta property="og:image" content={blogData.images?.[0]?.url || logo} />
-          <meta property="og:image:width" content="1200" />
-          <meta property="og:image:height" content="630" />
-          <meta property="og:url" content={`https://greenbooks.co.ke/blog/${blogId}`} />
-          <meta name="twitter:card" content="summary_large_image" />
-          <meta name="twitter:title" content={blogData.title} />
-          <meta name="twitter:description" content={blogData.content.slice(0, 150)} />
-          <meta name="twitter:image" content={blogData?.images?.[0]?.url || logo} />
-          <meta name="twitter:image:width" content="1200" />
-          <meta name="twitter:image:height" content="630" />
-        </Helmet>
+        // <Helmet>
+        //   <title>{blogData.title} - Green Books</title>
+        //   <meta property="og:title" content={blogData.title} />
+        //   <meta property="og:description" content={blogData.content.slice(0, 150)} />
+        //   <meta property="og:image" content={blogData.images?.[0]?.url || logo} />
+        //   <meta property="og:image:width" content="1200" />
+        //   <meta property="og:image:height" content="630" />
+        //   <meta property="og:url" content={`https://greenbooks.co.ke/blog/${blogId}`} />
+        //   <meta name="twitter:card" content="summary_large_image" />
+        //   <meta name="twitter:title" content={blogData.title} />
+        //   <meta name="twitter:description" content={blogData.content.slice(0, 150)} />
+        //   <meta name="twitter:image" content={blogData?.images?.[0]?.url || logo} />
+        //   <meta name="twitter:image:width" content="1200" />
+        //   <meta name="twitter:image:height" content="630" />
+        // </Helmet>
+        <MetaTags
+        title={blogData.title}
+        description={blogData.content.slice(0, 200)}
+        image={blogData.images?.[0]?.url || logo}
+        name={blogData.author}/>
+        
+       
         
       )}
   

@@ -286,3 +286,36 @@ body {
 .view-all-btn:active {
   transform: scale(0.95);
 }
+
+
+.book-series-badge {
+  display: inline-block;
+  background-color: #f4d03f;
+  color: #333;
+  font-size: 0.9rem;
+  font-weight: bold;
+  padding: 5px 10px;
+  border-radius: 5px;
+  margin-bottom: 5px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.book-series-badge:hover {
+  background-color: #f1c40f;
+}
+
+.reset-filter-btn {
+  background-color: #d9534f;
+  color: white;
+  border: none;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  cursor: pointer;
+  border-radius: 5px;
+}
+
+.reset-filter-btn:hover {
+  background-color: #c9302c;
+}
+

@@ -50,10 +50,10 @@ const Studio = () => {
         if (selectedFile) {
             const reader = new FileReader();
             reader.onloadend = () => {
-                const base64Data = reader.result;
+                const fileURL = URL.createObjectURL(selectedFile); // Create temporary URL
 
                 sessionStorage.setItem('lectureData', JSON.stringify({
-                    fileData: base64Data,
+                    fileData: fileURL,
                     fileType: selectedFile.type,
                     fileName: selectedFile.name,
                     title,

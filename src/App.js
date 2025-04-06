@@ -2,7 +2,7 @@ import Header from "./Header"
 import Footer from "./Footer"
 import { useState, useEffect } from 'react'
 import DepartmentShelf from "./DepartmentShelf"
-import { Routes, Route, useParams, useLocation } from "react-router-dom"
+import { BrowserRouter, Routes, Route, useParams, useLocation } from "react-router-dom"
 import Studio from "./Pages/Studio"
 import BlogEditor from "./Pages/BlogEditor"
 import AllBlogsPage from "./Pages/AllBlogsPage"
@@ -20,6 +20,7 @@ import Developer from "./Developer"
 import './App.css'
 import PrivacyPolicy from "./Pages/PrivacyPolicy"
 import TermsOfService from "./Pages/TermsOfService"
+import { HelmetProvider } from "react-helmet-async"
 
 
 
@@ -198,53 +199,55 @@ function App() {
   
 
   return (
-    <div className='App'>
-      <Header participants={participants}
-        inviteSection={(
-          <div className="invite-container">
-              <h3>📢 Invite Participants</h3>
-              {!inviteLink ? (
-                  <button onClick={generateInviteLink} className="smallButton">
-                      Generate Link
-                  </button>
-              ) : (
-                  <div className="linkContainer">
-                      <input type="text" value={inviteLink} readOnly className="smallInput" />
-                      <button onClick={copyToClipboard} className="smallButton">📋</button>
-                  </div>
-              )}
-          </div>
+      <div className='App'>
+        <Header participants={participants}
+          inviteSection={(
+            <div className="invite-container">
+                <h3>📢 Invite Participants</h3>
+                {!inviteLink ? (
+                    <button onClick={generateInviteLink} className="smallButton">
+                        Generate Link
+                    </button>
+                ) : (
+                    <div className="linkContainer">
+                        <input type="text" value={inviteLink} readOnly className="smallInput" />
+                        <button onClick={copyToClipboard} className="smallButton">📋</button>
+                    </div>
+                )}
+            </div>
+          )}
+        />
+
+        {/* Install Button */}
+        {!isInstalled && installPrompt && (
+          <button className="install-btn" onClick={handleInstall}>
+            📲 Install WebApp
+          </button>
         )}
-      />
 
-      {/* Install Button */}
-      {!isInstalled && installPrompt && (
-        <button className="install-btn" onClick={handleInstall}>
-          📲 Install WebApp
-        </button>
-      )}
-      <Routes>
-          <Route exact path="/" element={<Home schools={schools}/>} />
-          <Route path="/library" element={<Library schools={schools}/>} />
-          <Route path="/studio" element={<Studio />} />
-          <Route path="/blogs" element={<AllBlogsPage />} />
-          <Route path="/developer" element={<Developer />} />
-          <Route path="/publisher" element={<Publisher/>} />
-          <Route path="/blogEditor/:blogId?" element={<BlogEditor userId={userId} />} />
-          <Route path="/blogPost/:blogId" element={<BlogPostView/>} />
-          <Route path="/profile" element={<ProfilePage />} />
-          <Route path="/privacy-policy" element={<PrivacyPolicy />} />
-          <Route path="/terms-of-service" element={<TermsOfService />} />
-          <Route path="/edit-profile" element={<EditProfilePage/>} />
-          <Route path="/departmentShelf/:school" element={<DepartmentShelf />} />
-          <Route path="/lecture/:title" element = {<LectureRecorder/>} />
-          <Route path="/lecture-sharing/:title" element={<LectureSharing setParticipants={setParticipants} />} />
-          <Route path="/document/:id" element = {<DocumentViewer/>} />
-          <Route path="/profile/:userId" element={<ProfilePage/>} />
-      </Routes>     
+        <Routes>
+            <Route exact path="/" element={<Home schools={schools}/>} />
+            <Route path="/library" element={<Library schools={schools}/>} />
+            <Route path="/studio" element={<Studio />} />
+            <Route path="/blogs" element={<AllBlogsPage />} />
+            <Route path="/developer" element={<Developer />} />
+            <Route path="/publisher" element={<Publisher/>} />
+            <Route path="/blogEditor/:blogId?" element={<BlogEditor userId={userId} />} />
+            <Route path="/blog-post/:slugAndId" element={<BlogPostView />} />
+            <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+            <Route path="/terms-of-service" element={<TermsOfService />} />
+            <Route path="/edit-profile" element={<EditProfilePage/>} />
+            <Route path="/departmentShelf/:school" element={<DepartmentShelf />} />
+            <Route path="/lecture/:title" element = {<LectureRecorder/>} />
+            <Route path="/lecture-sharing/:title" element={<LectureSharing setParticipants={setParticipants} />} />
+            <Route path="/document/:id" element = {<DocumentViewer/>} />
+            <Route path="/profile/:userId" element={<ProfilePage/>} />
+        </Routes>          
 
-     <Footer/>
-    </div>
+        <Footer/>
+      </div>
+    
   );
 }
 

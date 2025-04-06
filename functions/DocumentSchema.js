@@ -251,6 +251,10 @@ const blogSchema = new mongoose.Schema({
     type: String,
     required: true,
   },
+  seoDescription: {
+    type: String,
+    required: false,
+  },
   backgroundColor: {
     type: String,
     required: true,
@@ -274,6 +278,7 @@ const blogSchema = new mongoose.Schema({
     ref: 'User',
     required: true,
   },
+  bookId: { type: mongoose.Schema.Types.ObjectId, ref: "Book", default: null },
   viewCount: {
     type: Number,
     default: 0,
@@ -365,6 +370,12 @@ blogSchema.methods.publish = function () {
   return this.save();
 };
 
+const bookSchema = new mongoose.Schema({
+  title: { type: String, required: true },
+  userId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true }, // Owner of the book
+});
+
+
 const messageSchema = new mongoose.Schema({
   lectureId: String,
   userId: String,
@@ -403,6 +414,8 @@ const User = mongoose.model('User', userSchema);
 const BlogPost = mongoose.model('Blog', blogSchema);
 const Lecture = mongoose.model('Lecture', lectureSchema);
 const Message = mongoose.model('Message', messageSchema);
+const Book = mongoose.model("Book", bookSchema);
+
 
 // Exporting the models
 module.exports = {
@@ -413,5 +426,6 @@ module.exports = {
   GeneralData,
   BlogPost,
   Lecture,
-  Message
+  Message,
+  Book
 };

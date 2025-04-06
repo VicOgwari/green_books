@@ -21,16 +21,17 @@ const Home = ({schools}) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [userId, setUserId] = useState('');
+  const [selectedBookId, setSelectedBookId] = useState(null);
   const bottomRef = useRef(null); 
   const TRIGGER = process.env.REACT_APP_TRIGGER;
   const navigate = useNavigate();
 
   const subCategories = {
-    News: ["Business", "Politics", "Sports", "Crime", "Tragedies", "War", "Education"],
-    Literature: ["Short Stories", "Drama", "Poetry", "Non-Fiction"],
-    "Arts & Culture": ["Music", "Visual Arts", "Theatre", "Film"],
-    Science: ["Biology", "Physics", "Technology", "Health"],
-    History: ["Ancient", "Modern", "Wars", "Explorations"]
+    News: ["Business", "Politics", "Sports", "Crime", "Education", "Not applicable"],
+    Literature: ["Short Stories", "Drama", "Poetry", "Non-fiction", "Biography", "Not applicable"],
+    Science: ["Physics", "Biology", "Chemistry", "Tech", "Not applicable"],
+    "Arts & Culture": ["Music", "Painting", "Sculpture", "Art", "Not applicable"],
+    History: ["Ancient", "Modern", "Wars", "Not applicable"],
   };
 
   useEffect(() => {
@@ -71,9 +72,18 @@ const createPost = () => {
   window.open(`/blogEditor`, '_blank');
 };
 
-const openPost = (blogId) => {
-  window.open(`/blogPost/${blogId}`, '_blank');
+const generateSlug = (title) => {
+  return title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-') // replace non-alphanumeric with dashes
+    .replace(/^-+|-+$/g, '');     // remove starting/ending dashes
 };
+
+const openPost = (post) => {
+  const slug = generateSlug(post.title);
+  window.open(`/blog-post/${slug}-${post._id}`, '_blank');
+};
+
 
 const openModal = () => {
   setIsModalOpen(true);
@@ -96,10 +106,18 @@ const handleSubCategoryFilterChange = (e) => {
   setSelectedSubCategory(e.target.value);
 };
 
+const handleBookClick = (bookId) => {
+  setSelectedBookId(selectedBookId === bookId ? null : bookId);
+};
+
 const filteredPosts = blogPosts.filter((post) => 
   (!selectedCategory || post.category === selectedCategory) &&
   (!selectedSubCategory || post.subCategory === selectedSubCategory)
-);
+).reverse(); 
+
+const displayedPosts = selectedBookId
+  ? filteredPosts.filter((post) => post.bookId === selectedBookId)
+  : filteredPosts;
 
 return (
   <div className="home-container">
@@ -149,6 +167,13 @@ return (
         )}
       </div>
 
+
+      {selectedBookId && (
+        <button className="reset-filter-btn" onClick={() => setSelectedBookId(null)}>
+          🔄 Show All Posts
+        </button>
+      )}
+
       {/* Blog Grid */}
       <div className="blog-grid">
         {filteredPosts.length > 0 ? (
@@ -157,18 +182,31 @@ return (
             const postDate = new Date(post.createdAt).toLocaleDateString();
 
             return (
-              <div key={index} className="blog-card" onClick={() => openPost(post._id)}>
+              <div key={index} className="blog-card" onClick={() => openPost(post)}>
                 {isTrending && <span className="trending-badge">🔥 Trending</span>}
+
+                {/* Book Series Badge */}
+                {post.bookId && (
+                  <span className="book-series-badge" 
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleBookClick(post.bookId);
+                  }}>
+                    📖 {post.bookTitle} - Chapter {post.chapterNumber}
+                  </span>
+                )}
+
                 <h4 className="blog-title">{post.title}</h4>
                 <p className="blog-date">📅 {postDate}</p>
+
                 {post.images?.length > 0 && (
                   <img src={post.images[0].url} alt="Blog Preview" className="blog-image" />
                 )}
+
                 <p className="blog-preview">
-                  {stripTags(post.content).trim().startsWith("Excerpt:")
-                    ? stripTags(post.content).substring(0, 170) + "..."
-                    : "Excerpt: " + stripTags(post.content).substring(0, 170) + "..."}
+                  {stripTags(post.content).substring(0, 170)}
                 </p>
+
                 <div className="blog-meta">
                   <span>✍️ {post.author}</span>
                   <div className="blog-stats">
@@ -185,6 +223,7 @@ return (
           <p>No blogs found in this category.</p>
         )}
       </div>
+
 
       {/* View All Posts Button */}
       <div className="view-all-container">

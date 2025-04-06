@@ -21,28 +21,16 @@ const LectureRecorder = () => {
   useEffect(() => {
     // Retrieve lecture data from sessionStorage
     const lectureData = JSON.parse(sessionStorage.getItem('lectureData'));
-    setLectureTitle(lectureData.title);
-    setDocTitle(lectureData.fileName);
-    setCreatorName(lectureData.creatorName);
-    
-    let file;
-    if (lectureData && lectureData.fileData) {
-      const byteString = atob(lectureData.fileData.split(',')[1]); // Decode Base64
-      const mimeString = lectureData.fileType;
-      const arrayBuffer = new Uint8Array(byteString.length);
-      
-      for (let i = 0; i < byteString.length; i++) {
-        arrayBuffer[i] = byteString.charCodeAt(i);
-      }
-      
-      file = new Blob([arrayBuffer], { type: mimeString });  // Recreate Blob
-    }
 
-    if (file) {
-      console.log("File:", file);
-      const objectUrl = URL.createObjectURL(file);
-      setPdfUrl(objectUrl);
-      return () => URL.revokeObjectURL(objectUrl);
+    if (lectureData) {
+        setLectureTitle(lectureData.title);
+        setDocTitle(lectureData.fileName);
+        setCreatorName(lectureData.creatorName);
+        
+        if (lectureData.fileData) {
+            console.log("File URL:", lectureData.fileData);
+            setPdfUrl(lectureData.fileData);  
+        }
     }
 }, []);
 

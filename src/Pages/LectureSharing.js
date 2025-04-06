@@ -34,16 +34,9 @@ const LectureSharing = ({ setParticipants }) => {
                 setDocTitle(lectureData.fileName);
                 setCreatorName(lectureData.creatorName);
     
-                // Convert Base64 to Blob
                 if (lectureData.fileData) {
-                    const byteString = atob(lectureData.fileData.split(",")[1]);
-                    const mimeString = lectureData.fileType;
-                    const arrayBuffer = new Uint8Array(byteString.length);
-                    for (let i = 0; i < byteString.length; i++) {
-                        arrayBuffer[i] = byteString.charCodeAt(i);
-                    }
-                    const file = new Blob([arrayBuffer], { type: mimeString });
-                    setPdfUrl(URL.createObjectURL(file));
+                    const file = lectureData.fileData;
+                    setPdfUrl(file);
                 }
             }
         };

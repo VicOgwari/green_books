@@ -26,6 +26,7 @@
     "cra-template": "1.2.0",
     "crypto-browserify": "^3.12.1",
     "date-fns": "^4.1.0",
+    "dotenv": "^16.4.7",
     "draft-js": "^0.11.7",
     "express": "^4.21.2",
     "express-session": "^1.18.1",
@@ -47,11 +48,12 @@
     "react": "^18.3.1",
     "react-app-rewired": "^2.2.1",
     "react-dom": "^18.3.1",
-    "react-helmet": "^6.1.0",
+    "react-helmet-async": "^2.0.5",
     "react-pdf": "^9.1.1",
     "react-quill": "^2.0.0",
     "react-router-dom": "^7.0.2",
     "react-scripts": "^5.0.1",
+    "react-snap": "^1.23.0",
     "react-toastify": "^10.0.6",
     "twitter-oauth2": "^1.1.2",
     "undici": "^7.1.0",
@@ -61,7 +63,8 @@
     "start": "react-scripts start",
     "build": "react-scripts build",
     "test": "react-app-rewired test",
-    "eject": "react-scripts eject"
+    "eject": "react-scripts eject",
+    "serve:ssr": "node back_end/server.js"
   },
   "eslintConfig": {
     "extends": [

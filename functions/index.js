@@ -9,6 +9,7 @@
 require('dotenv').config();
 const {onRequest} = require("firebase-functions/v2/https");
 const admin = require("firebase-admin");
+const helmet = require('helmet');
 const express = require("express");
 const mongoose = require("mongoose");
 const cors = require("cors");
@@ -22,7 +23,7 @@ const crypto = require("crypto");
 const { OAuth2Client } = require('google-auth-library');
 const cookieParser = require('cookie-parser');
 const authenticateUser = require('./authenticateUser');
-const { User, Document, BlogPost, GeneralData, Lecture, Message } = require("./DocumentSchema");
+const { User, Document, BlogPost, GeneralData, Lecture, Message, Book } = require("./DocumentSchema");
 const { exec } = require("child_process"); // For running shell commands
 const fs = require("fs");
 const path = require("path");
@@ -119,7 +120,42 @@ admin.initializeApp({
       cookie: { secure: true }, // Set to `true` if using HTTPS
     })
   );
-  
+
+  // app.use(
+  //   helmet({
+  //     contentSecurityPolicy: {
+  //       useDefaults: false,
+  //       directives: {
+  //         "default-src": ["'self'", "https://firebasestorage.googleapis.com", "https://greenbooks.co.ke", "https://us-central1-green-books-21d43.cloudfunctions.net", "https://www.googletagmanager.com", "https://www.google-analytics.com", "https://firebase.googleapis.com", "https://*.firebaseio.com", "https://*.firebaseinstallations.googleapis.com"],
+  //         "connect-src": [
+  //           "'self'",
+  //           "https://greenbooks.co.ke",
+  //           "https://us-central1-green-books-21d43.cloudfunctions.net",
+  //           "https://firebasestorage.googleapis.com",
+  //           "https://accounts.google.com",
+  //           "https://www.googleapis.com",
+  //           "https://identitytoolkit.googleapis.com",  // ✅ Added this
+  //           "https://securetoken.googleapis.com",      // ✅ Required for Firebase Auth
+  //           "https://www.googletagmanager.com",
+  //           "https://firebaseinstallations.googleapis.com",
+  //           "https://www.google-analytics.com",
+  //           "https://*.firebaseio.com",
+  //           "https://firebase.googleapis.com"
+  //         ],
+  //         "script-src": ["'self'", "'unsafe-inline'", "'unsafe-eval'", "https://pagead2.googlesyndication.com", "https://accounts.google.com", "https://www.googletagmanager.com", "https://www.google-analytics.com", "https://apis.google.com"],
+  //         "style-src": ["'self'", "'unsafe-inline'"],
+  //         "img-src": ["'self'", "https://firebasestorage.googleapis.com", "data:", "https://www.googletagmanager.com", "https://www.google-analytics.com", "https://www.gstatic.com", "https://ssl.gstatic.com"],
+  //         "frame-src": ["'self'", "blob:", "https://accounts.google.com", "https://pagead2.googlesyndication.com"],
+  //         "object-src": ["'none'"],
+  //       },
+  //     },
+  //   })
+  // );
+
+  app.use(
+    express.static(path.resolve(__dirname, ".", "dist"), { maxAge: "30d" })
+  );
+
   // MongoDB Connection
   mongoose.connect(process.env.MONGO_URI).then(() => console.log("Connected to MongoDB"))
     .catch((err) => console.error(err));
@@ -251,6 +287,24 @@ const upload = multer({
   //       res.status(500).json({ message: "Failed to upload document" });
   //   }
   // });
+
+  const botUserAgents = [
+    /googlebot/i,
+    /bingbot/i,
+    /yandexbot/i,
+    /duckduckbot/i,
+    /baiduspider/i,
+    /facebookexternalhit/i,
+    /twitterbot/i,
+    /linkedinbot/i,
+    /embedly/i,
+    /slackbot/i,
+    /vkShare/i,
+    /W3C_Validator/i,
+    /redditbot/i,
+    /applebot/i,
+  ];
+  
 
   app.post('/api/documents', async (req, res) => {
     const {
@@ -548,13 +602,13 @@ const upload = multer({
   });
   app.post('/api/blogs', async (req, res) => {
     try {
-      const { id, author, authorId, title, content, fontSize, backgroundColor, images, category, subCategory } = req.body;
+      const { id, author, authorId, title, content, fontSize, backgroundColor, images, category, subCategory, seoDescription, bookId } = req.body;
   
       if (id) {
         return res.status(400).json({ error: 'Cannot create a post with an existing ID.' });
       }
   
-      const blog = new BlogPost({ author, authorId, title, content, fontSize, backgroundColor, images, category, subCategory });
+      const blog = new BlogPost({ author, authorId, title, content, seoDescription, fontSize, backgroundColor, images, category, subCategory, bookId });
       await blog.save();
       res.status(201).json({ message: 'Blog post created successfully', blog });
     } catch (error) {
@@ -677,52 +731,73 @@ const upload = multer({
       console.log("Error:", error);
     }
   });
- 
+
+  // Fetching for the frontend (JSON response)
   app.get('/api/blogs/:id', async (req, res) => {
     try {
-      const blog = await BlogPost.findById(req.params.id);
-  
-      if (!blog) {
-        return res.status(404).json({ message: 'Blog not found' });
-      }
-  
-      // Check if request is from a bot/crawler for SEO (like Facebook, Twitter, etc.)
-      const userAgent = req.headers['user-agent'];
-      const isCrawler = userAgent && /bot|crawler|spider|facebook|twitter|pinterest|slack|whatsapp|telegram|linkedin/i.test(userAgent);
-  
-      if (isCrawler) {
-        // Load the index.html file
-        const htmlPath = path.join(__dirname, "..", "build", "index.html");
-        let html = await fs.promises.readFile(htmlPath, "utf8");
-  
-        // Inject dynamic meta tags for SEO
-        const metaTags = `
-          <meta property="og:title" content="${blog.title}" />
-          <meta property="og:description" content="${blog.content.slice(0, 150)}" />
-          <meta property="og:image" content="${blog.images?.[0]?.url || 'https://firebasestorage.googleapis.com/v0/b/green-books-21d43.appspot.com/o/logo512.png?alt=media&token=cbfa42e0-0226-4eec-8d5c-450f8bee1cbb'}" />
-          <meta property="og:image:width" content="1200" />
-          <meta property="og:image:height" content="630" />
-          <meta property="og:url" content="https://greenbooks.co.ke/blog/${blog._id}" />
-          <meta name="twitter:card" content="summary_large_image" />
-          <meta name="twitter:title" content="${blog.title}" />
-          <meta name="twitter:description" content="${blog.content.slice(0, 150)}" />
-          <meta name="twitter:image" content="${blog.images?.[0]?.url || 'https://firebasestorage.googleapis.com/v0/b/green-books-21d43.appspot.com/o/logo512.png?alt=media&token=cbfa42e0-0226-4eec-8d5c-450f8bee1cbb'}" />
-        `;
-  
-        // Embed the meta tags into the HTML head
-        html = html.replace("<head>", `<head>${metaTags}`);
-        console.log("✅ Web crawler.");
-        return res.send(html); // Serve HTML for crawlers
-      }
-  
-      // Default JSON response for React frontend
-      res.json(blog);
+        const blog = await BlogPost.findById(req.params.id);
+        if (!blog) return res.status(404).json({ message: 'Blog not found' });
+        res.json(blog); // For React frontend
     } catch (error) {
-      console.error("Error fetching blog:", error);
-      res.status(500).json({ message: 'Server error' });
+        console.error("Error fetching blog:", error);
+        res.status(500).json({ message: 'Server error' });
     }
   });
 
+  app.get('/blog-post/:slugAndId', async (req, res) => {
+    const userAgent = req.headers['user-agent'] || '';
+    const isBot = botUserAgents.some((botRegex) => botRegex.test(userAgent));
+  
+    const { slugAndId } = req.params;
+    const blogId = slugAndId.split('-').pop(); // Extract ID from slug
+  
+    try {
+      console.log("Is Bot:", isBot);
+      console.log("User-Agent:", userAgent);
+      const blog = await BlogPost.findById(blogId);
+      if (!blog) throw new Error('Blog not found');
+  
+      if (isBot) {
+        // Serve pre-rendered HTML to bots
+        const html = `
+          <!DOCTYPE html>
+          <html lang="en">
+          <head>
+            <meta charset="UTF-8" />
+            <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+            <meta property="og:title" content="${blog.title}" />
+            <meta property="og:description" content="${stripHtml(blog.seoDescription || '')}" />
+            <meta property="og:image" content="${blog.images?.[0]?.url || 'https://firebasestorage.googleapis.com/v0/b/green-books-21d43.appspot.com/o/logo512.png?alt=media&token=cbfa42e0-0226-4eec-8d5c-450f8bee1cbb'}" />
+            <meta property="og:url" content="https://greenbooks.co.ke/blog-post/${slugAndId}" />
+            <meta property="og:type" content="article" />
+            <link rel="canonical" href="https://greenbooks.co.ke/blog-post/${slugAndId}" />
+            <title>${blog.title}</title>
+          </head>
+          <body>
+            <h1>${blog.title}</h1>
+            <p>${stripHtml(blog.seoDescription || '')}</p>
+            <p>This is a preview page for crawlers.</p>
+          </body>
+          </html>
+        `;
+        res.set('Cache-Control', 'public, max-age=600, s-maxage=1200');
+        res.status(200).send(html);
+      } else {
+        // Serve the normal index.html (React app)
+        res.sendFile(path.join(__dirname, 'build', 'index.html'));
+      }
+    } catch (error) {
+      console.error('Error:', error);
+      res.status(500).send('Something went wrong.');
+    }
+  });
+
+  function stripHtml(html) {
+    return html.replace(/<[^>]+>/g, '').substring(0, 200); // Clean & truncate
+  }
+  
+  
+  
   // PATCH /api/blogs/:blogId/like
   app.patch('/api/blogs/:blogId/like', async (req, res) => {
     const { userId } = req.body;
@@ -1760,8 +1835,42 @@ app.post('/api/mpesa/callback', (req, res) => {
   res.status(200).send("Callback received");
 });
 
-app.get("*", (req, res) => {
-  res.sendFile(path.join(__dirname, "views", "index.html"));
+app.get("/api/books/:userId", async (req, res) => {
+  try {
+    const books = await Book.find({ userId: req.params.userId });
+    res.json({ books });
+  } catch (error) {
+    res.status(500).json({ error: "Failed to fetch books" });
+  }
+});
+
+
+app.post("/api/books", async (req, res) => {
+  const { title, userId } = req.body;
+
+  if (!title || !userId) {
+    return res.status(400).json({ error: "Title and userId are required" });
+  }
+
+  try {
+    const newBook = new Book({ title, userId });
+    await newBook.save();
+    res.status(201).json(newBook);
+  } catch (error) {
+    res.status(500).json({ error: "Failed to create book" });
+  }
+});
+
+
+
+app.get('*', async (req, res) => {
+  try {
+    const html = await readFile(path.join(__dirname, 'build', 'index.html'), 'utf-8');
+    res.status(200).send(html);
+  } catch (err) {
+    console.error('SSR Error:', err);
+    res.status(500).send('Something went wrong.');
+  }
 });
 
 

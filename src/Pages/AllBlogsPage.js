@@ -35,6 +35,18 @@ const AllBlogsPage = () => {
     ? allPosts.filter((post) => post.category === selectedCategory)
     : allPosts;
 
+    const generateSlug = (title) => {
+      return title
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-') // replace non-alphanumeric with dashes
+        .replace(/^-+|-+$/g, '');     // remove starting/ending dashes
+    };
+    
+    const openPost = (post) => {
+      const slug = generateSlug(post.title);
+      window.open(`/blog-post/${slug}-${post._id}`, '_blank');
+    };
+
   return (
     <div className="all-blogs-container">
       <h2>📚 Discover the Most Popular Blog Posts</h2>
@@ -57,7 +69,7 @@ const AllBlogsPage = () => {
           <p>Loading...</p>
         ) : filteredPosts.length > 0 ? (
           filteredPosts.map((post, index) => (
-            <div key={index} className="blog-card" onClick={() => navigate(`/blog/${post._id}`)}>
+            <div key={index} className="blog-card" onClick={() => openPost(post)}>
               <img src={post.images?.[0]?.url || "/default-placeholder.jpg"} alt="Blog Cover" />
               <h4>{post.title}</h4>
               <p>📅 {new Date(post.createdAt).toLocaleDateString()}</p>

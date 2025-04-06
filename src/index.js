@@ -4,16 +4,19 @@ import { BrowserRouter as Router } from "react-router-dom";
 import "./index.css";
 import App from "./App";
 import { GoogleOAuthProvider } from "@react-oauth/google";
+import { HelmetProvider } from "react-helmet-async"
 
 const root = ReactDOM.createRoot(document.getElementById("root"));
 
 root.render(
   <React.StrictMode>
-    <GoogleOAuthProvider clientId="894516605829-as8cplostlhlkho7shncitak8e2iocs6.apps.googleusercontent.com">
-      <Router>
-        <App />
-      </Router>
-    </GoogleOAuthProvider>
+    <HelmetProvider>
+      <GoogleOAuthProvider clientId="894516605829-as8cplostlhlkho7shncitak8e2iocs6.apps.googleusercontent.com">
+        <Router>
+          <App />
+        </Router>
+      </GoogleOAuthProvider>
+    </HelmetProvider>
   </React.StrictMode>
 );
 
