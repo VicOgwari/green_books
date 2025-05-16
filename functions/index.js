@@ -744,6 +744,7 @@ const upload = multer({
     }
   });
 
+
   app.get('/blog-post/:slugAndId', async (req, res) => {
     const userAgent = req.headers['user-agent'] || '';
     const isBot = botUserAgents.some((botRegex) => botRegex.test(userAgent));
@@ -1860,6 +1861,162 @@ app.post("/api/books", async (req, res) => {
     res.status(500).json({ error: "Failed to create book" });
   }
 });
+
+//SEO
+app.get('/', async (req, res) => {
+  const userAgent = req.headers['user-agent'] || '';
+  const isBot = botUserAgents.some((botRegex) => botRegex.test(userAgent));
+
+  if (isBot) {
+    try {
+      // Fetch the latest 5 blog posts
+      const latestBlogs = await BlogPost.find().sort({ createdAt: -1 }).limit(5);
+
+      const blogPreviews = latestBlogs.map(blog => {
+        const strippedDescription = stripHtml(blog.seoDescription || blog.body || '').slice(0, 160);
+        const slug = blog.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+        const url = `https://greenbooks.co.ke/blog-post/${slug}-${blog._id}`;
+        const image = blog.images?.[0]?.url || 'https://firebasestorage.googleapis.com/v0/b/green-books-21d43.appspot.com/o/logo512.png?alt=media&token=cbfa42e0-0226-4eec-8d5c-450f8bee1cbb';
+
+        return `
+          <article>
+            <h2><a href="${url}">${blog.title}</a></h2>
+            <p>${strippedDescription}</p>
+          </article>
+        `;
+      }).join('');
+
+      const html = `
+        <!DOCTYPE html>
+        <html lang="en">
+        <head>
+          <meta charset="UTF-8" />
+          <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+          <meta name="description" content="Green Books – A university library platform to read, write, and publish educational blogs and documents." />
+          <meta property="og:title" content="Green Books – Open Knowledge Platform" />
+          <meta property="og:description" content="Explore and publish open-source university content, including blogs, lecture notes, and educational materials." />
+          <meta property="og:image" content="https://firebasestorage.googleapis.com/v0/b/green-books-21d43.appspot.com/o/logo512.png?alt=media&token=cbfa42e0-0226-4eec-8d5c-450f8bee1cbb" />
+          <meta property="og:url" content="https://greenbooks.co.ke/" />
+          <meta property="og:type" content="website" />
+          <link rel="canonical" href="https://greenbooks.co.ke/" />
+          <title>Green Books – Open University Library</title>
+        </head>
+        <body>
+          <h1>Green Books – Explore, Learn, Share</h1>
+          <p>Welcome to Green Books! Explore our latest educational blog posts:</p>
+          ${blogPreviews}
+          <p><a href="/library">📚 Visit the Library</a> | <a href="/publisher">✍️ Become a Publisher</a></p>
+        </body>
+        </html>
+      `;
+
+      res.set('Cache-Control', 'public, max-age=600, s-maxage=1200');
+      return res.status(200).send(html);
+
+    } catch (error) {
+      console.error('Error generating homepage preview for bot:', error);
+      return res.status(500).send('Internal Server Error');
+    }
+  }
+
+  // For humans (React SPA)
+  res.sendFile(path.join(__dirname, 'build', 'index.html'));
+});
+
+
+app.get('/studio', (req, res) => {
+  const userAgent = req.headers['user-agent'] || '';
+  const isBot = botUserAgents.some((botRegex) => botRegex.test(userAgent));
+
+  if (isBot) {
+    const html = `
+      <!DOCTYPE html>
+      <html lang="en">
+      <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta property="og:title" content="Green Books Studio - Create Lectures, Screen Recordings & More" />
+        <meta property="og:description" content="Create, record, and publish lectures using our online studio. Combine screen recording with documents and build online courses effortlessly." />
+        <meta property="og:image" content="https://firebasestorage.googleapis.com/v0/b/green-books-21d43.appspot.com/o/logo512.png?alt=media&token=cbfa42e0-0226-4eec-8d5c-450f8bee1cbb" />
+        <meta property="og:url" content="https://greenbooks.co.ke/studio" />
+        <meta property="og:type" content="website" />
+        <link rel="canonical" href="https://greenbooks.co.ke/studio" />
+        <title>Green Books Studio - Online Course & Lecture Creator</title>
+      </head>
+      <body>
+        <h1>Green Books Studio</h1>
+        <p>This is an SEO-optimized preview for bots.</p>
+      </body>
+      </html>
+    `;
+    return res.status(200).send(html);
+  }
+
+  res.sendFile(path.join(__dirname, 'build', 'index.html'));
+});
+
+app.get('/publisher', (req, res) => {
+  const userAgent = req.headers['user-agent'] || '';
+  const isBot = botUserAgents.some((botRegex) => botRegex.test(userAgent));
+
+  if (isBot) {
+    const html = `
+      <!DOCTYPE html>
+      <html lang="en">
+      <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta property="og:title" content="Become a Publisher on Green Books" />
+        <meta property="og:description" content="Digitize notes, publish academic content, and share knowledge. Earn recognition and contribute to open access education on Green Books." />
+        <meta property="og:image" content="https://firebasestorage.googleapis.com/v0/b/green-books-21d43.appspot.com/o/logo512.png?alt=media&token=cbfa42e0-0226-4eec-8d5c-450f8bee1cbb" />
+        <meta property="og:url" content="https://greenbooks.co.ke/publisher" />
+        <meta property="og:type" content="website" />
+        <link rel="canonical" href="https://greenbooks.co.ke/publisher" />
+        <title>Publish Academic Content | Green Books</title>
+      </head>
+      <body>
+        <h1>Become a Publisher on Green Books</h1>
+        <p>This page is optimized for bots to index Green Books' publishing features.</p>
+      </body>
+      </html>
+    `;
+    return res.status(200).send(html);
+  }
+
+  res.sendFile(path.join(__dirname, 'build', 'index.html'));
+});
+
+app.get('/publisher', (req, res) => {
+  const userAgent = req.headers['user-agent'] || '';
+  const isBot = botUserAgents.some((botRegex) => botRegex.test(userAgent));
+
+  if (isBot) {
+    const html = `
+      <!DOCTYPE html>
+      <html lang="en">
+      <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta property="og:title" content="Become a Publisher on Green Books" />
+        <meta property="og:description" content="Digitize notes, publish academic content, and share knowledge. Earn recognition and contribute to open access education on Green Books." />
+        <meta property="og:image" content="https://firebasestorage.googleapis.com/v0/b/green-books-21d43.appspot.com/o/logo512.png?alt=media&token=cbfa42e0-0226-4eec-8d5c-450f8bee1cbb" />
+        <meta property="og:url" content="https://greenbooks.co.ke/publisher" />
+        <meta property="og:type" content="website" />
+        <link rel="canonical" href="https://greenbooks.co.ke/publisher" />
+        <title>Publish Academic Content | Green Books</title>
+      </head>
+      <body>
+        <h1>Become a Publisher on Green Books</h1>
+        <p>This page is optimized for bots to index Green Books' publishing features.</p>
+      </body>
+      </html>
+    `;
+    return res.status(200).send(html);
+  }
+
+  res.sendFile(path.join(__dirname, 'build', 'index.html'));
+});
+
 
 
 

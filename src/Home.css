@@ -55,16 +55,17 @@ body {
   box-shadow: 0px 6px 10px rgba(0, 0, 0, 0.2);
 }
 
-/* Blog Sections */
-.trending-section, .blog-section {
+/* Sections */
+.trending-section,
+.blog-section {
   text-align: center;
-  padding: 0px 0px;
+  padding: 20px;
   margin-top: 40px;
   margin-bottom: 40px;
-  padding: 20px;
 }
 
-.trending-section h2, .blog-section h2 {
+.trending-section h2,
+.blog-section h2 {
   font-size: 28px;
   color: #64aaf0;
   text-align: center;
@@ -74,70 +75,43 @@ body {
   margin-bottom: 20px;
 }
 
-.blog-container {
+/* Blog Filters Styling */
+.blog-filters {
   display: flex;
   justify-content: center;
-  flex-wrap: wrap;
-  gap: 20px;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 30px;
 }
 
-.blog-card {
-  background: #1b263b;
-  padding: 20px;
-  border-radius: 10px;
-  text-align: center;
-  max-width: 300px;
-  cursor: pointer;
-  transition: transform 0.3s ease-in-out;
-}
-
-.blog-card:hover {
-  transform: scale(1.05);
-}
-
-.blog-card h4 {
-  color: #65f668;
-  font-size: 1.2rem;
-}
-
-.blog-image {
-  width: 100%;
-  height: 200px; /* Set a fixed height */
-  object-fit: cover; /* Ensures cropping but maintains aspect ratio */
-  border-radius: 10px;
-  margin: 10px 0;
-}
-
-
-.blog-author {
-  font-size: 0.9rem;
-  color: #bbb;
-}
-
-/* Create Post Button */
-.create-post-btn {
-  background: linear-gradient(135deg, #6a11cb, #2575fc);
-  color: white;
+.blog-filters select {
+  padding: 10px 15px;
   font-size: 16px;
-  font-weight: bold;
-  padding: 12px 25px;
-  border: none;
-  border-radius: 25px;
+  border: 2px solid #3498db;
+  border-radius: 8px;
+  background: #ecf0f1;
+  color: #2c3e50;
   cursor: pointer;
-  transition: all 0.3s ease-in-out;
-  margin-bottom: 20px;
+  transition: 0.3s ease-in-out;
 }
 
-.create-post-btn:hover {
-  background: linear-gradient(135deg, #2575fc, #6a11cb);
-  transform: scale(1.05);
-  box-shadow: 0px 6px 10px rgba(0, 0, 0, 0.2);
+.blog-filters select:hover {
+  border-color: #8e44ad;
+  background: #dfe6e9;
 }
 
-/* Blog Section */
-.blog-section {
-  padding: 0px 20px;
-  text-align: center;
+.reset-filter-btn {
+  background-color: #d9534f;
+  color: white;
+  border: none;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  cursor: pointer;
+  border-radius: 5px;
+}
+
+.reset-filter-btn:hover {
+  background-color: #c9302c;
 }
 
 /* Blog Grid */
@@ -158,34 +132,21 @@ body {
   transition: transform 0.3s ease-in-out, box-shadow 0.3s;
   position: relative;
   border: 1px solid rgba(255, 255, 255, 0.1);
+  max-width: 300px;
 }
 
 .blog-card:hover {
-  transform: scale(1.03);
+  transform: scale(1.05);
   box-shadow: 0 5px 15px rgba(0, 255, 0, 0.3);
 }
 
-/* Trending Badge */
-.trending-badge {
-  position: absolute;
-  top: -10px;
-  left: 10px;
-  background: #ff4757;
-  color: white;
-  padding: 5px 10px;
-  font-size: 0.8rem;
-  border-radius: 15px;
-  font-weight: bold;
-}
-
-/* Blog Title */
+/* Blog Elements */
 .blog-title {
   font-size: 1.4rem;
   color: white;
   margin-bottom: 10px;
 }
 
-/* Blog Preview */
 .blog-preview {
   color: #ddd;
   font-size: 1rem;
@@ -193,17 +154,20 @@ body {
   margin-bottom: 15px;
 }
 
-/* Blog Image */
+.blog-author {
+  font-size: 0.9rem;
+  color: #bbb;
+}
+
 .blog-image {
   width: 100%;
   height: 180px;
   object-fit: cover;
-  margin: 10px, auto;
   border-radius: 8px;
-  margin-bottom: 10px;
+  margin: 10px 0;
 }
 
-/* Blog Meta (Author & Stats) */
+/* Blog Meta */
 .blog-meta {
   display: flex;
   justify-content: space-between;
@@ -223,33 +187,38 @@ body {
   gap: 5px;
 }
 
-
-/* Blog Filters Styling */
-.blog-filters {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 15px;
-  margin-bottom: 30px; /* Adds space between filters & blog posts */
+/* Trending Badge */
+.trending-badge {
+  position: absolute;
+  top: -10px;
+  left: 10px;
+  background: #ff4757;
+  color: white;
+  padding: 5px 10px;
+  font-size: 0.8rem;
+  border-radius: 15px;
+  font-weight: bold;
 }
 
-/* Dropdown Styles */
-.blog-filters select {
-  padding: 10px 15px;
-  font-size: 16px;
-  border: 2px solid #3498db;
-  border-radius: 8px;
-  background: #ecf0f1;
-  color: #2c3e50;
+/* Book Series Badge */
+.book-series-badge {
+  display: inline-block;
+  background-color: #f4d03f;
+  color: #333;
+  font-size: 0.9rem;
+  font-weight: bold;
+  padding: 5px 10px;
+  border-radius: 5px;
+  margin-bottom: 5px;
   cursor: pointer;
-  transition: 0.3s ease-in-out;
+  transition: background 0.2s;
 }
 
-.blog-filters select:hover {
-  border-color: #8e44ad;
-  background: #dfe6e9;
+.book-series-badge:hover {
+  background-color: #f1c40f;
 }
 
+/* Blog Date */
 .blog-date {
   font-size: 14px;
   color: #aaa;
@@ -258,13 +227,14 @@ body {
   text-align: center;
 }
 
+/* View All Button */
 .view-all-container {
   text-align: center;
   margin-top: 20px;
 }
 
 .view-all-btn {
-  background: #007BFF;
+  background: #007bff;
   color: white;
   font-size: 16px;
   padding: 12px 20px;
@@ -287,35 +257,22 @@ body {
   transform: scale(0.95);
 }
 
-
-.book-series-badge {
-  display: inline-block;
-  background-color: #f4d03f;
-  color: #333;
-  font-size: 0.9rem;
-  font-weight: bold;
-  padding: 5px 10px;
-  border-radius: 5px;
-  margin-bottom: 5px;
-  cursor: pointer;
-  transition: background 0.2s;
-}
-
-.book-series-badge:hover {
-  background-color: #f1c40f;
-}
-
-.reset-filter-btn {
-  background-color: #d9534f;
+/* Create Post Button */
+.create-post-btn {
+  background: linear-gradient(135deg, #6a11cb, #2575fc);
   color: white;
+  font-size: 16px;
+  font-weight: bold;
+  padding: 12px 25px;
   border: none;
-  padding: 8px 12px;
-  margin-bottom: 10px;
+  border-radius: 25px;
   cursor: pointer;
-  border-radius: 5px;
+  transition: all 0.3s ease-in-out;
+  margin-bottom: 20px;
 }
 
-.reset-filter-btn:hover {
-  background-color: #c9302c;
+.create-post-btn:hover {
+  background: linear-gradient(135deg, #2575fc, #6a11cb);
+  transform: scale(1.05);
+  box-shadow: 0px 6px 10px rgba(0, 0, 0, 0.2);
 }
-

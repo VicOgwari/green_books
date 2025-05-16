@@ -43,8 +43,8 @@ const BlogCanvas = ({ userId, blogID }) => {
 
   const categories = {
     News: ["Business", "Politics", "Sports", "Crime", "Education", "Not applicable"],
-    Literature: ["Short Stories", "Drama", "Poetry", "Non-fiction", "Biography", "Not applicable"],
-    Science: ["Physics", "Biology", "Chemistry", "Tech", "Not applicable"],
+    Literature: ["Short Stories", "Drama", "Poetry", "Non-fiction", "Biography", "Creative Writing", "Free Writing", "Not applicable"],
+    Science: ["Physics", "Biology", "Chemistry", "Tech", "Health Care", "Social Science", "Not applicable"],
     "Arts & Culture": ["Music", "Painting", "Sculpture", "Art", "Not applicable"],
     History: ["Ancient", "Modern", "Wars", "Not applicable"],
   };
@@ -319,33 +319,45 @@ const BlogCanvas = ({ userId, blogID }) => {
   
 
 
-  const insertAdsIntoContent = (content) => {
-    if (content.includes('<div class="ad-container">')) return content; // ✅ Prevent duplicate ads
-    // Split content into paragraphs
-    let paragraphs = content.split("</p>").filter(p => p.trim() !== ""); // ✅ Remove empty entries
+ const insertAdsIntoContent = (content) => {
+    // ✅ Prevent duplicate ads
+    if (content.includes('<div class="ad-container">')) return content;
 
-    // Calculate word count to determine ad insertion logic
+    // ✅ Split content into paragraphs
+    let paragraphs = content.split("</p>").filter(p => p.trim() !== "");
+
+    // ✅ Word count logic
     const totalWords = content.split(/\s+/).length;
-    const isOnePage = totalWords <= 500; // Define one-page threshold
-    const maxAds = isOnePage ? 2 : 4; // ✅ Only 2 ads for one-page content
+    const isOnePage = totalWords <= 500;
+    const maxAds = isOnePage ? 2 : 4;
 
+    // ✅ Define the AdSense ad block (make sure you replace client and slot IDs)
     const adHTML = `
-        <div class="ad-container">
-            <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1383978019158618"
-            crossorigin="anonymous"></script>
+        <div class="ad-container" style="margin: 20px 0; text-align:center;">
+            <ins class="adsbygoogle"
+                 style="display:block"
+                 data-ad-client="ca-pub-7845351650024998"
+                 data-ad-slot="5974461927"
+                 data-ad-format="auto"
+                 data-full-width-responsive="true"></ins>
+            <script>
+                (adsbygoogle = window.adsbygoogle || []).push({});
+            </script>
         </div>
     `;
 
+    // ✅ Calculate step to space ads evenly
     let adInserted = 0;
     let step = Math.floor(paragraphs.length / (maxAds + 1));
 
-    for (let i = step; i < paragraphs.length && adInserted < maxAds; i += step) {
-        paragraphs.splice(i, 0, adHTML); // ✅ Inserts ads without creating extra paragraphs
+    for (let i = step; i < paragraphs.length && adInserted < maxAds; i += step + 1) {
+        paragraphs.splice(i, 0, adHTML);
         adInserted++;
     }
 
-    return paragraphs.join("</p>"); // ✅ Ensures original structure is maintained
+    return paragraphs.join("</p>"); // ✅ Keep original structure intact
 };
+
 
 
   
