@@ -1,5 +1,8 @@
 {
   "projects": {
-    "default": "green-books-21d43"
-  }
+    "default": "green-books-21d43",
+    "gb": "green-books-21d43"
+  },
+  "targets": {},
+  "etags": {}
 }

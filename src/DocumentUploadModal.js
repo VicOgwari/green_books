@@ -23,6 +23,19 @@ const DocumentUploadModal = ({
   const [selectedDepartment, setSelectedDepartment] = useState('');
   const [uploadProgress, setUploadProgress] = useState([]); // Array to store progress for each file
   const [uploading, setUploading] = useState(false); // New state for tracking upload progress
+  const [fileUrl, setFileUrl] = useState('');
+  const [loadingDesc, setLoadingDesc] = useState(false);
+  const [description, setDescription] = useState('');
+  const [aiReplacedDescription, setAiReplacedDescription] = useState(new Array(selectedFiles.length).fill(false));
+  const [aiOverrodeDesc, setAiOverrodeDesc] = useState(false);
+  const [userOriginalDesc, setUserOriginalDesc] = useState('');
+  const [uploadResults, setUploadResults] = useState([]); // holds uploaded file info
+  const [finalizing, setFinalizing] = useState(false);
+  const [useAiDesc, setUseAiDesc] = useState(false);
+  const [mime, setMime] = useState(true);
+
+
+  const TRIGGER = process.env.REACT_APP_TRIGGER;
 
 
   useEffect(() => {
@@ -85,6 +98,17 @@ const DocumentUploadModal = ({
     return hashHex;
   };
 
+
+  const handleUndoAI = () => {
+    setAiOverrodeDesc(false);
+    setDescription(userOriginalDesc);
+
+    const updated = [...fileDetails];
+    updated[currentIndex].description = userOriginalDesc;
+    setFileDetails(updated);
+  };
+
+
   const saveMetadataToMongoDB = async (file, index, downloadURL, coverUrl, fileHash) => {
     // Create a JavaScript object to hold the data
     const token = localStorage.getItem('token');
@@ -110,7 +134,7 @@ const DocumentUploadModal = ({
     };
   
     try {
-      const response = await axios.post('http://localhost:3500/api/documents', metadata, {
+      const response = await axios.post(`${TRIGGER}/api/documents`, metadata, {
         headers: {
           'Content-Type': 'application/json',
         },
@@ -197,7 +221,7 @@ const DocumentUploadModal = ({
       const { fileHash } = fileDetails[index];
         // Function to check MongoDB for existing files with the same hash
       const checkDuplicate = async () => {
-        const response = await fetch(`http://localhost:3500/api/check-duplicate?fileHash=${fileHash}`);
+        const response = await fetch(`${TRIGGER}/api/check-duplicate?fileHash=${fileHash}`);
         if (!response.ok) {
           const errorText = await response.text(); // Get the response as text
           console.error('Error fetching duplicate check:', errorText);
@@ -214,14 +238,27 @@ const DocumentUploadModal = ({
           // Proceed with upload if no duplicate is found
           // Create a reference for the file inside "library-documents"
           //const fileRef = ref(documentStorage, `library-documents/${file.name}`);
+          const isPdf = file.type === 'application/pdf';
+
+          if (!isPdf) {
+            setUseAiDesc(false);
+            setMime(false);
+            alert("Only PDF files are supported for description.");
+            return;
+          }
+
+          const metadata = {
+            contentType: file.type
+          };
+
           const storageRef = ref(storage, `library-document-uploads/${file.name}-${Date.now()}`);
-          const uploadTask = uploadBytesResumable(storageRef, fileDetails[index].coverArt);          
+          const uploadTask = uploadBytesResumable(storageRef, file, metadata);          
       
           uploadTask.on(
             "state_changed",
             (snapshot) => {
               setUploading(true);
-              setShowModal(false);
+              // setShowModal(false);
               const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
               setUploadProgress((prevProgress) => {
                 const updatedProgress = [...prevProgress];
@@ -234,12 +271,14 @@ const DocumentUploadModal = ({
               console.error("Upload error:", error);
               alert(`Failed to upload ${file.name}`);
             },
+            
             async () => {
               try {
                 const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
+                setUploading(false);
                 if(fileDetails[index].coverArt){
                   const storageRef1 = ref(storage, `document-cover-art/${file.name}-${Date.now()}`);
-                  const uploadTask1 = uploadBytesResumable(storageRef1, file);
+                  const uploadTask1 = uploadBytesResumable(storageRef1, fileDetails[index].coverArt);
                   uploadTask1.on("state_changed", (snapshot) => {
       
                   }, (error) => {
@@ -250,15 +289,90 @@ const DocumentUploadModal = ({
                   async () => {
                     try {
                       const coverURL = await getDownloadURL(uploadTask1.snapshot.ref);
-                      saveMetadataToMongoDB(file, index, downloadURL, coverURL, fileHash); // Save metadata once file is uploaded
                       setUploading(false);
+                      try {
+                        // 🔥 Get AI-generated description
+                        const aiRes = await axios.post(`${TRIGGER}/api/describe-doc`, {
+                          fileUrl: downloadURL
+                        });
+
+                        const aiDescription = aiRes.data.description;
+
+                        // 📝 Update description for the file
+                        if (aiDescription && aiDescription.trim() !== "") {
+                          setUserOriginalDesc(fileDetails[currentIndex].description || ""); // store user version
+                          setAiOverrodeDesc(true);
+                          setDescription(aiDescription);
+
+                          const updated = [...fileDetails];
+                          updated[currentIndex].description = aiDescription;
+                          setFileDetails(updated);
+                        }
+
+
+                        setUploadResults(prev => [
+                          ...prev,
+                          {
+                            file,
+                            index,
+                            downloadURL,
+                            coverURL: coverURL || "",
+                            fileHash
+                          }
+                        ]);
+
+                        // saveMetadataToMongoDB(file, index, downloadURL, coverURL, fileHash);
+                        setUploading(false);
+                      } catch (descErr) {
+                        console.error("❌ AI description fetch failed:", descErr);
+                        setUploading(false);
+                        alert("Failed to generate document description.");
+                      }
+                      // saveMetadataToMongoDB(file, index, downloadURL, coverURL, fileHash); // Save metadata once file is uploaded
+                      // setUploading(false);
                     } catch (error) {
                       console.error(`Error fetching cover art URL for ${file.name}:`, error);
                     }
                   },)
                 } else {
-                  saveMetadataToMongoDB(file, index, downloadURL, "", fileHash); // Save metadata once file is uploaded
-                  setUploading(false);
+                  try {
+                    // 🔥 Get AI-generated description
+                    const aiRes = await axios.post(`${TRIGGER}/api/describe-doc`, {
+                      fileUrl: downloadURL
+                    });
+
+                    const aiDescription = aiRes.data.description;
+
+                    if (aiDescription && aiDescription.trim() !== "") {
+                      setUserOriginalDesc(fileDetails[currentIndex].description || ""); // store user version
+                      setAiOverrodeDesc(true);
+                      setDescription(aiDescription);
+
+                      const updated = [...fileDetails];
+                      updated[currentIndex].description = aiDescription;
+                      setFileDetails(updated);
+                    }
+
+                    setUploadResults(prev => [
+                      ...prev,
+                      {
+                        file,
+                        index,
+                        downloadURL,
+                        coverURL: "",
+                        fileHash
+                      }
+                    ]);
+
+                    // 🧾 Proceed to save metadata
+                    // saveMetadataToMongoDB(file, index, downloadURL, "", fileHash);
+                    setUploading(false);
+                  } catch (descErr) {
+                    console.error("❌ AI description fetch failed:", descErr);
+                    alert("Failed to generate document description.");
+                  }
+                  // saveMetadataToMongoDB(file, index, downloadURL, "", fileHash); // Save metadata once file is uploaded
+                  // setUploading(false);
                 }
               } catch (error) {
                 console.error(`Error fetching download URL for ${file.name}:`, error);
@@ -274,6 +388,48 @@ const DocumentUploadModal = ({
       });
   };
 
+  const handleFinalizeUpload = async () => {
+  setFinalizing(true);
+
+  try {
+    for (const result of uploadResults) {
+      await saveMetadataToMongoDB(
+        result.file,
+        result.index,
+        result.downloadURL,
+        result.coverURL,
+        result.fileHash
+      );
+    }
+
+    alert("✅ All documents finalized and saved!");
+    setUploadResults([]); // reset
+    setShowModal(false);
+  } catch (err) {
+    console.error("❌ Finalizing failed:", err);
+    alert("Something went wrong while saving to database.");
+  } finally {
+    setFinalizing(false);
+  }
+};
+
+  const handleAiCheckboxChange = (e) => {
+    if (mime) {
+      const checked = e.target.checked;
+      setUseAiDesc(checked);
+
+      const updated = [...fileDetails];
+      updated[currentIndex].description = checked ? "To be described by GB AI..." : "";
+      setDescription(updated[currentIndex].description);
+      setFileDetails(updated);
+    }else {
+      alert("Only PDF files are supported for AI description.");
+      e.target.checked = false; // Uncheck the box if not a PDF
+      setUseAiDesc(false);
+    }
+  };
+
+
   const handleLevelChange = (e) => {
     const {value, checked} = e.target
     const updatedFileDetails = [...fileDetails]
@@ -287,10 +443,18 @@ const DocumentUploadModal = ({
   }
 
   const handleDescriptionChange = (e) => {
-    const updatedFileDetails = [...fileDetails]
-    updatedFileDetails[currentIndex].description = e.target.value
-    setFileDetails(updatedFileDetails)
-  }
+    const newDesc = e.target.value;
+
+    const updated = [...fileDetails];
+    updated[currentIndex].description = newDesc;
+    setFileDetails(updated);
+
+    // Once user types, remove the AI override state
+    if (aiOverrodeDesc) {
+      setAiOverrodeDesc(false);
+    }
+  };
+
 
   const handleTestPaperChange = (e) => {
     const updatedFileDetails = [...fileDetails]
@@ -324,9 +488,18 @@ const DocumentUploadModal = ({
     setSelectedDepartment('')
   }
 
-  const handlePrev = () => setCurrentIndex((prev) => Math.max(prev - 1, 0));
-  const handleNext = () =>
+  const scrollToTop = () => {
+        topRef.current?.scrollIntoView({ behavior: 'smooth' });
+    };
+
+  const handlePrev = () => {
+    scrollToTop();
+    setCurrentIndex((prev) => Math.max(prev - 1, 0));
+  };
+  const handleNext = () => {
+    scrollToTop();
     setCurrentIndex((prev) => Math.min(prev + 1, selectedFiles.length - 1));
+  };
 
   if (!showModal || selectedFiles.length === 0) return null;
 
@@ -382,12 +555,57 @@ const DocumentUploadModal = ({
                     />
                     <h4 style={{color: 'aquamarine'}}> {`Describe this document: "${selectedFiles[currentIndex].name}"`} </h4>
                     <div>
+                      <label style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "10px" }}>
+                        <input
+                          type="checkbox"
+                          checked={useAiDesc}
+                          onChange={handleAiCheckboxChange}
+                        />
+                        Let Green Books describe this document
+                      </label>
                       <textarea
                         placeholder="Enter document description (Try)"
                         value={fileDetails[currentIndex]?.description || ''}
                         onChange={handleDescriptionChange}
+                        disabled={useAiDesc}
+                        style={{
+                          width: '100%',
+                          height: '100px',
+                          marginTop: '8px',
+                          padding: '10px',
+                          border: '1px solid #ccc',
+                          borderRadius: '6px',
+                          backgroundColor: useAiDesc ? '#f1f1f1' : '#fff',
+                          color: useAiDesc ? '#666' : '#000',
+                          resize: 'vertical'
+                        }}
                       />
+
+                      {loadingDesc && (
+                        <p style={{ color: '#888', fontSize: '13px' }}>⏳ Generating description with AI...</p>
+                      )}
+
+                      {aiOverrodeDesc && !loadingDesc && (
+                        <div style={{ marginTop: '6px' }}>
+                          <p style={{ color: '#28a745', fontSize: '13px', margin: 0 }}>
+                            ✅ Auto-generated by AI
+                          </p>
+                          <button onClick={handleUndoAI} style={{
+                            marginTop: '4px',
+                            background: '#f0f0f0',
+                            color: '#333',
+                            border: '1px solid #ccc',
+                            borderRadius: '4px',
+                            padding: '4px 8px',
+                            fontSize: '12px',
+                            cursor: 'pointer'
+                          }}>
+                            Undo AI Description
+                          </button>
+                        </div>
+                      )}
                     </div>
+
 
                     <div className="document-level-section">
                       <h4>Select Document Level</h4>
@@ -491,7 +709,28 @@ const DocumentUploadModal = ({
                   Next
                 </button>
               )}
+      
               <button type="submit">Upload</button>
+
+              {uploadResults.length > 0 && (
+                <button
+                  type="button"
+                  onClick={handleFinalizeUpload}
+                  disabled={finalizing}
+                  style={{
+                    backgroundColor: finalizing ? "#999" : "#28a745",
+                    color: "#fff",
+                    padding: "10px 15px",
+                    marginLeft: "10px",
+                    border: "none",
+                    cursor: "pointer",
+                    borderRadius: "4px"
+                  }}
+                >
+                  {finalizing ? "Finalizing..." : "Finalize & Save"}
+                </button>
+              )}
+
             </div>
 
             

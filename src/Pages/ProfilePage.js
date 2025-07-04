@@ -101,7 +101,7 @@ const ProfilePage = () => {
       location={viewedUser ? viewedUser.location : currentUser.location}
       isFollowing={isFollowing}
       handleFollow={() => {}}
-      hideFollowButton={!viewedUser || currentUser._id === viewedUser._id}
+      hideFollowButton={!viewedUser || currentUser?._id === viewedUser._id}
     />
   </div>
 

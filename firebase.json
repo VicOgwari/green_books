@@ -8,38 +8,29 @@
         "headers": [
           {
             "key": "Content-Security-Policy",
-            "value": "default-src 'self'; connect-src 'self' https://greenbooks.co.ke https://us-central1-green-books-21d43.cloudfunctions.net https://firebasestorage.googleapis.com https://accounts.google.com https://www.googleapis.com https://www.googletagmanager.com https://firebaseinstallations.googleapis.com https://www.google-analytics.com https://*.firebaseio.com https://firebase.googleapis.com https://identitytoolkit.googleapis.com; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://pagead2.googlesyndication.com https://accounts.google.com https://www.googletagmanager.com https://www.google-analytics.com https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://firebasestorage.googleapis.com https://www.googletagmanager.com https://www.google-analytics.com https://www.gstatic.com https://ssl.gstatic.com; frame-src blob: https://accounts.google.com https://pagead2.googlesyndication.com https://green-books-21d43.firebaseapp.com"
+            "value": "default-src 'self'; connect-src 'self' https://greenbooks.co.ke https://us-central1-green-books-21d43.cloudfunctions.net https://firebasestorage.googleapis.com https://accounts.google.com https://www.googleapis.com https://www.googletagmanager.com https://firebaseinstallations.googleapis.com https://www.google-analytics.com https://*.firebaseio.com https://firebase.googleapis.com https://identitytoolkit.googleapis.com https://checkout.paystack.com https://api.apilayer.com https://api.exchangerate.host https://www.gstatic.com https://www.gstatic.com/firebasejs https://pagead2.googlesyndication.com https://www.paypal.com; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://pagead2.googlesyndication.com https://accounts.google.com https://www.googletagmanager.com https://www.google-analytics.com https://apis.google.com https://www.gstatic.com/firebasejs https://www.paypal.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://firebasestorage.googleapis.com https://www.googletagmanager.com https://www.google-analytics.com https://www.gstatic.com https://ssl.gstatic.com https://www.paypalobjects.com; frame-src blob: https://accounts.google.com https://pagead2.googlesyndication.com https://green-books-21d43.firebaseapp.com https://checkout.paystack.com https://googleads.g.doubleclick.net https://www.paypal.com https://www.sandbox.paypal.com https://ep1.adtrafficquality.google"
           }
         ]
       }
     ],
     "rewrites": [
-      {
-        "source": "/api/**",
-        "function": "api"
-      },
-      {
-        "source": "/blog-post/**",
-        "function": "api"
-      },
-      {
-        "source": "**",
-        "destination": "/index.html"
-      }
+      { "source": "/api/**", "function": "api" },
+      { "source": "/blog-post/**", "function": "api" },
+      { "source": "**", "destination": "/index.html" }
     ]
   },
   "functions": {
     "source": "functions",
     "codebase": "default",
-    "ignore": ["node_modules", ".git", "firebase-debug.log", "firebase-debug.*.log", "*.local"]
+    "runtime": "nodejs22",
+    "ignore": ["node_modules", ".git", "firebase-debug.log", "firebase-debug.*.log"]
   },
-  "scripts": {
-    "start": "react-scripts start",
-    "build": "react-scripts build",
-    "postbuild": "react-snap"
-  },
-  "reactSnap": {
-    "inlineCss": true,
-    "puppeteerArgs": ["--no-sandbox"]
+  "deploy": {
+    "functions": {
+      "api": {
+        "ingressSettings": "ALLOW_ALL",
+        "allowUnauthenticated": true
+      }
+    }
   }
 }

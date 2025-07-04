@@ -189,7 +189,9 @@ const DocumentSchema = new mongoose.Schema({
     bookCount: { type: Number, default: 0 },
     userCount: { type: Number, default: 0 },
     booksBySchool: { type: Map, of: Number, default: {} },
-    usersBySchool: { type: Map, of: Number, default: {} }
+    usersBySchool: { type: Map, of: Number, default: {} },
+    installCount: { type: Number, default: 0 },
+    installedUsers: { type: [String], default: [] },
   });
   
   // Static method to update school and department
@@ -283,6 +285,11 @@ const blogSchema = new mongoose.Schema({
     required: true,
   },
   bookId: { type: mongoose.Schema.Types.ObjectId, ref: "Book", default: null },
+  bookTitle: {
+    type: String,
+    required: false,
+    default: null,
+  },
   viewCount: {
     type: Number,
     default: 0,

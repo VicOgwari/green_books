@@ -21,3 +21,6 @@
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+"functions/firebase-debug.log" 
+functions/green-books-21d43-firebase-adminsdk-*.json
+

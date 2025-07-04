@@ -48,3 +48,14 @@
 .footer-divider {
   color: #888;
 }
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  font-size: 14px;
+}
+.footer-divider {
+  color: #aaa;
+}

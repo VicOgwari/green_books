@@ -138,12 +138,12 @@ const Library = ({schools}) => {
       
       
   return (
-    <div style={{ textAlign: 'center',   background: 'linear-gradient(135deg, #65f668 0%, #0b52a8 100%)', padding: '20px'}}>
+    <div style={{ textAlign: 'center',   background: 'linear-gradient(135deg,rgb(220, 246, 101) 0%, #0b52a8 100%)', padding: '20px'}}>
       <h1 style={{fontSize: '3rem', color: 'white'}}> University Library </h1>   
-      <p style={{fontSize: '1.2rem', maxWidth: '800px', margin: '0 auto 30px',
+      {/* <p style={{fontSize: '1.2rem', maxWidth: '800px', margin: '0 auto 30px',
          lineHeight: '1.5', color: '#ffff'}}> 
          Explore various fields of tertiary education. This is an initaitive to make university-level education open source. 
-         Join the course and begin publishing and acquiring research papers and curriculum modules from this university library today.  </p>
+         Join the course and begin publishing and acquiring research papers and curriculum modules from this university library today.  </p> */}
       <div style={containerStyle} ref = {schoolContainerRef}>
       {Object.keys(updatedSchools).map((school, index) => ( 
         <SchoolItem

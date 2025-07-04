@@ -1,0 +1,167 @@
+/* BlogAnalysisModal.css */
+
+.analyze-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  z-index: 1000;
+}
+
+.analyze-modal {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 90%;
+  max-width: 600px;
+  background-color: #fff;
+  padding: 24px;
+  border-radius: 10px;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+  z-index: 1001;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.analyze-modal h2 {
+  margin-top: 0;
+  font-size: 20px;
+  font-weight: 600;
+  color: #333;
+}
+
+.analyze-modal label {
+  display: block;
+  margin: 12px 0 6px;
+  font-weight: 500;
+  color: #333;
+}
+
+.analyze-modal select {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  font-size: 14px;
+  font-family: inherit;
+}
+
+.analyze-buttons {
+  margin-top: 20px;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.analyze-modal button {
+  padding: 10px 16px;
+  font-size: 14px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.analyze-btn {
+  background-color: #4caf50;
+  color: white;
+}
+.analyze-btn:hover {
+  background-color: #43a047;
+}
+
+.cancel-btn {
+  background-color: #ccc;
+  color: #333;
+}
+.cancel-btn:hover {
+  background-color: #b0b0b0;
+}
+
+.mute-btn {
+  background-color: #e0e0e0;
+  color: #555;
+}
+.mute-btn:hover {
+  background-color: #d0d0d0;
+}
+
+.thinking-text {
+  margin-top: 20px;
+  font-weight: 600;
+  font-size: 16px;
+  text-align: center;
+  animation: pulse-scale 1.6s ease-in-out infinite;
+  color: #4caf50;
+}
+
+@keyframes pulse-scale {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.8;
+  }
+  50% {
+    transform: scale(1.1);
+    opacity: 1;
+  }
+}
+
+.ai-response {
+  margin-top: 24px;
+  padding: 16px;
+  background-color: #f9f9f9;
+  border-left: 4px solid #4caf50;
+  border-radius: 8px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: #333;
+  max-height: 300px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.ai-response::-webkit-scrollbar {
+  width: 6px;
+}
+
+.ai-response::-webkit-scrollbar-thumb {
+  background: #c0c0c0;
+  border-radius: 4px;
+}
+.ai-response::-webkit-scrollbar-thumb:hover {
+  background: #999;
+}
+
+.close-button {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  font-size: 18px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #555;
+}
+
+.close-button:hover {
+  color: #000;
+}
+
+.thinking-text.pulse-text {
+  font-weight: bold;
+  color: #444;
+  text-align: center;
+  margin: 20px 0;
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0% { transform: scale(1); opacity: 0.6; }
+  50% { transform: scale(1.1); opacity: 1; }
+  100% { transform: scale(1); opacity: 0.6; }
+}

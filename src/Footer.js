@@ -1,6 +1,6 @@
 import React from "react";
 import "./Footer.css";
-import { Link } from "react-router-dom"; // For internal routing
+import { Link } from "react-router-dom";
 
 const Footer = () => {
   return (
@@ -13,14 +13,15 @@ const Footer = () => {
           </Link>
         </p>
         <p>&copy; {new Date().getFullYear()} Green Books.</p>
+
         <div className="footer-links">
-          <Link to="/terms-of-service" className="footer-link">
-            Terms of Service
-          </Link>
+          <Link to="/about" className="footer-link">About</Link>
           <span className="footer-divider">|</span>
-          <Link to="/privacy-policy" className="footer-link">
-            Privacy Policy
-          </Link>
+          <Link to="/contact" className="footer-link">Contact</Link>
+          <span className="footer-divider">|</span>
+          <Link to="/terms-of-service" className="footer-link">Terms of Service</Link>
+          <span className="footer-divider">|</span>
+          <Link to="/privacy-policy" className="footer-link">Privacy Policy</Link>
         </div>
       </div>
     </footer>

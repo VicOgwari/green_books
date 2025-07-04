@@ -31,3 +31,52 @@
 .blog-item:hover {
   transform: scale(1.05);
 }
+
+.blog-item-card {
+  display: flex;
+  gap: 15px;
+  background-color: #1b263b;
+  border: 1px solid #333;
+  padding: 15px;
+  border-radius: 10px;
+  margin-bottom: 15px;
+  align-items: flex-start;
+}
+
+.blog-thumbnail {
+  width: 100px;
+  height: 100px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+.blog-info h4 {
+  margin: 0 0 8px;
+  font-size: 1.1rem;
+  color: #65f668;
+}
+
+.blog-meta {
+  display: flex;
+  gap: 10px;
+  font-size: 0.85rem;
+  color: #aaa;
+  margin-top: 5px;
+}
+
+.edit-btn {
+  background: #3498db;
+  color: white;
+  border: none;
+  padding: 6px 12px;
+  border-radius: 6px;
+  margin-top: 10px;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.edit-btn:hover {
+  background: #2980b9;
+}
+
+

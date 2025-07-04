@@ -82,6 +82,15 @@ const Home = ({ schools }) => {
     ? filteredPosts.filter((post) => post.bookId === selectedBookId)
     : filteredPosts;
 
+  function stripTagsWithSpacing(html) {
+    return html
+      .replace(/<\/(p|div|h[1-6]|br)>/gi, ' ')  // replace block endings with space
+      .replace(/<[^>]*>/g, '')                 // remove all tags
+      .replace(/\s+/g, ' ')                    // collapse multiple spaces
+      .trim();
+  }
+
+
   return (
     <div className="home-container">
       {isModalOpen && <SignIn closeModal={() => setIsModalOpen(false)} />}
@@ -146,7 +155,7 @@ const Home = ({ schools }) => {
                       e.stopPropagation();
                       setSelectedBookId(post.bookId);
                     }}>
-                      📖 {post.bookTitle} - Chapter {post.chapterNumber}
+                      📖 {post.bookTitle}
                     </span>
                   )}
                   <h4 className="blog-title">{post.title}</h4>
@@ -154,7 +163,11 @@ const Home = ({ schools }) => {
                   {post.images?.length > 0 && (
                     <img src={post.images[0].url} alt="Blog" className="blog-image" />
                   )}
-                  <p className="blog-preview">{stripTags(post.content).substring(0, 170)}</p>
+                  
+                  <p className="blog-preview">
+                    {stripTagsWithSpacing(post.content).substring(0, 170)}...
+                  </p>
+
                   <div className="blog-meta">
                     <span>✍️ {post.author}</span>
                     <div className="blog-stats">

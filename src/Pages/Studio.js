@@ -178,6 +178,12 @@ const Studio = () => {
                 <h2>How It Works</h2>
                 <div className="how-it-works-steps">
                     <div className="step">
+                        <h3>Only on Computers</h3> 
+                        <p>
+                            The studio is only available on computers. Experience a unique lecture creation process that integrates seamlessly with your teaching materials.
+                        </p>
+                    </div>
+                    <div className="step">
                         <h3>1. Segment Your Content</h3>
                         <p>
                             Divide your course materials into smaller, focused segments. Each segment can be transformed into individual lectures, making it easier for students to digest and revisit specific topics.

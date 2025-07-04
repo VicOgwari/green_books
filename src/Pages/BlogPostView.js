@@ -5,10 +5,16 @@ import { useParams } from 'react-router-dom';
 import './BlogPostView.css';
 import { jwtDecode } from 'jwt-decode';
 import { Helmet } from "react-helmet-async"; 
+import { useNavigate } from 'react-router-dom';
 import logo from "../Assets/logo512.png";
 import SignIn from '../Auth/SignIn';
 import MetaTags from '../Middleware/MetaTags';
 import { requestPermission } from '../friebaseConfig';
+import Modal from "react-modal";
+import MpesaPayment from "../MpesaPayment";
+import PayPalCheckoutButton from '../PayPalCheckoutButton';
+import { format } from 'date-fns';
+import BlogAnalysisModal from "../BlogAnalysisModal";
 
 
 const BlogPostView = () => {
@@ -23,9 +29,13 @@ const BlogPostView = () => {
   const [userReaction, setUserReaction] = useState(null);
   const [viewer, setViewer] = useState(null);
   const [userId, setUserId] = useState(null);
+  const [showPayPal, setShowPayPal] = useState(false); 
+  const [showMpesa, setShowMpesa] = useState(false); 
+  const [showBlogAnalysis, setShowBlogAnalysis] = useState(false);
   const TRIGGER = process.env.REACT_APP_TRIGGER;
   const { slugAndId } = useParams();
   const blogId = slugAndId.split('-').pop(); 
+  const navigate = useNavigate();
 
   useEffect(() => {
     const token = localStorage.getItem('token');
@@ -108,6 +118,20 @@ const BlogPostView = () => {
     
     fetchBlogPost();
     fetchComments();
+
+    // if (blogData.content.includes("paypal-button-container")) {
+    //   const scriptExists = document.querySelector('script[src*="paypal.com/sdk/js"]');
+    //   if (!scriptExists) {
+    //     const script = document.createElement("script");
+    //     script.src = "https://www.paypal.com/sdk/js?client-id=AeF1Dks1qDOznoVCvrj5hH517xUDser6E5kCtlVHb6kmwbHR4iudcI7OOqS0fMey0MYMUBwIxM5_W2e4&currency=USD";
+    //     script.async = true;
+    //     script.onload = () => {
+    //       // You may optionally re-render PayPal button manually here if needed
+    //     };
+    //     document.body.appendChild(script);
+    //   }
+    // }
+
   }, [blogId, userId]);
 
   const handleReaction = async (reaction) => {
@@ -156,7 +180,7 @@ const BlogPostView = () => {
   const handleShare = () => {
     const shareData = {
       title: blogData.title,
-      text: blogData.content.slice(0, 100) + "...",
+      text: blogData.content.slice(0, 100) + `\n\nRead more at:`,
       url: window.location.href,
     };
   
@@ -200,6 +224,15 @@ const BlogPostView = () => {
     setShowComments(!showComments);
   };
 
+  const postDate = blogData?.createdAt
+    ? format(new Date(blogData.createdAt), 'MMM d, yyyy')
+    : '';
+  const wpm = blogData?.content
+    ? Math.ceil(blogData.content.split(' ').length / 200)
+    : 1;
+  const readingTime = `${wpm < 1 ? 1 : wpm} min`;
+
+
 
 
   return (
@@ -234,30 +267,109 @@ const BlogPostView = () => {
   
       {/* Header */}
       <div className="blog-header">
+        <p>
+          ✍️ By{" "}
+          <span
+            className="blog-author-link"
+            onClick={(e) => {
+              e.stopPropagation();
+              if (blogData?.authorId) navigate(`/profile/${blogData.authorId}`);
+            }}
+          >
+            {blogData?.author || "Unknown Author"}
+          </span>{" "}     
+          <span className="separator">• </span> {postDate}    
+          <span className="separator">  • </span>{readingTime} read
+        </p>
         <h1>{blogData?.title}</h1>
-        <p>✍️ By {blogData?.author}</p>
       </div>
-  
+
+
       {isModalOpen && <SignIn closeModal={closeModal} />}
+
+      {/* Blog Analysis Modal */}
+      {showBlogAnalysis && (
+        <BlogAnalysisModal
+          isOpen={showBlogAnalysis}
+          onClose={() => setShowBlogAnalysis(false)}
+          blogHtml={blogData?.content}
+        />
+      )}
+       {/* PayPal Modal */}
+      <Modal
+        isOpen={showPayPal}
+        onRequestClose={() => setShowPayPal(false)}
+        style={{
+          content: {
+            maxWidth: '500px',
+            maxHeight: '500px',
+            margin: 'auto',
+            padding: '20px',
+            borderRadius: '10px',
+            boxShadow: '0 4px 8px rgba(0,0,0,0.1)',
+            background: 'linear-gradient(135deg,rgb(240,240,240) 0%,rgb(240,240,255) 100%)',
+          }
+        }}
+      >
+        <button onClick={() => setShowPayPal(false)} style={{ float: 'right' }}>✖️</button>
+        <PayPalCheckoutButton />
+      </Modal>
+
+      {/* Mpesa Modal */}
+      <Modal
+        isOpen={showMpesa}
+        onRequestClose={() => setShowPayPal(false)}
+        style={{
+          content: {
+            maxWidth: '500px',
+            maxHeight: '500px',
+            margin: 'auto',
+            padding: '20px',
+            borderRadius: '10px',
+            boxShadow: '0 4px 8px rgba(0,0,0,0.1)',
+            background: 'linear-gradient(135deg,rgb(240,240,240) 0%,rgb(240,240,255) 100%)',
+          }
+        }}
+      >
+        <button onClick={() => setShowMpesa(false)} style={{ float: 'right' }}>✖️</button>
+        <MpesaPayment />
+      </Modal>
+
   
       {/* Content */}
       <div className="blog-content" dangerouslySetInnerHTML={{ __html: blogData?.content }} />
-  
+
+      
+      
       {/* Interaction Bar */}
-      <div className="blog-toolbar">
-        <button onClick={isSignedIn ? () => handleReaction("like") : openModal}>
+      <div className="donation-buttons">
+        <button className="dev-btn" onClick={isSignedIn ? () => handleReaction("like") : openModal}>
           <FontAwesomeIcon icon={faThumbsUp} /> {likes} Likes
         </button>
-        <button onClick={isSignedIn ? () => handleReaction("dislike") : openModal}>
+        <button className="dev-btn" onClick={isSignedIn ? () => handleReaction("dislike") : openModal}>
           <FontAwesomeIcon icon={faThumbsDown} /> {dislikes} Dislikes
         </button>
-        <button onClick={handleShare}>
+        <button className="dev-btn" onClick={handleShare}>
           <FontAwesomeIcon icon={faShare} /> Share
         </button>
-        <button onClick={() => setShowComments(!showComments)}>
+        <button className="dev-btn" onClick={() => setShowComments(!showComments)}>
           <FontAwesomeIcon icon={faComment} /> {showComments ? "Hide" : "Show"} Comments
         </button>
       </div>
+
+      {blogData?.content && (
+        <div style={{ margin: '20px 0', textAlign: 'center' }}>
+        <div className="donation-buttons" style={{ marginBottom: '20px' }}>
+          <button className="dev-btn" onClick={() => setShowBlogAnalysis(true)}> 🧠 Analyze Post </button>
+        </div>  
+        
+        <span style={{ fontWeight: 'bold', marginTop: '20px' }}>Support the writers:</span>
+        <div className="donation-buttons">
+          <button className="dev-btn" onClick={() => setShowMpesa(true)}>📲 M-PESA</button>
+          <button className="dev-btn" onClick={() => setShowPayPal(true)}>💳 PayPal</button>
+        </div>
+        </div>
+      )}
   
       {/* Comments Section */}
       {showComments && (

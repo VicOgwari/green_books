@@ -30,20 +30,25 @@ const path = require("path");
 const multer = require("multer"); // For file uploads
 const moment = require("moment");
 const { getAccessToken } = require("./getAccessToken");
+const { VertexAI } = require('@google-cloud/vertexai');
+const pdfParse = require('pdf-parse');
+
 
 
 
 
 // Initialize Firebase Admin
-const serviceAccount = require("./green-books-21d43-firebase-adminsdk-g2t3p-2d9f4836a8.json");
+const serviceAccount = require("./green-books-21d43-firebase-adminsdk-g2t3p-a777383f74.json");
 
 admin.initializeApp({
-  credential: admin.credential.cert(serviceAccount),
+  credential: admin.credential.cert({
+    projectId: process.env.FB_PROJECT_ID,
+    clientEmail: process.env.FB_CLIENT_EMAIL,
+    privateKey: process.env.FB_PRIVATE_KEY.replace(/\\n/g, '\n'),
+  }),
   storageBucket: "green-books-21d43.appspot.com",
-  });
+});
 
-
-  
   // Initialize Express
   const app = express();
   // Initialize Google OAuth2 Client
@@ -57,6 +62,8 @@ admin.initializeApp({
   const TOKEN_URL = "https://api.twitter.com/2/oauth2/token";
   const USER_INFO_URL = "https://api.twitter.com/2/users/me";
 
+  const vertexAI = new VertexAI({ project: "green-books-21d43", location: "us-central1" });
+  const model = vertexAI.getGenerativeModel({ model: 'gemini-2.5-pro' });
   
   // Transporter for sending verification emails
   const transporter = nodemailer.createTransport({
@@ -93,23 +100,25 @@ admin.initializeApp({
   app.use(express.json());
   app.use(cookieParser());
   const allowedOrigins = [
-    "http://localhost:3000",  // Local development
-    "https://green-books-21d43.web.app",  // Firebase hosting URL
-    "https://www.greenbooks.co.ke",  // Custom domain (if configured)
-    "https://greenbooks.co.ke"  // Without 'www' (optional)
+    "http://localhost:3000",
+    "https://green-books-21d43.web.app",
+    "https://www.greenbooks.co.ke",
+    "https://greenbooks.co.ke"
   ];
-  
+
   app.use(cors({
     origin: function (origin, callback) {
       if (!origin || allowedOrigins.includes(origin)) {
         callback(null, true);
       } else {
+        console.warn(`CORS blocked request from: ${origin}`);
         callback(new Error("Not allowed by CORS"));
       }
     },
     methods: ["GET", "POST", "PATCH", "DELETE"],
     credentials: true,
   }));
+
   app.use(express.json({ limit: "10mb" }));
   app.use(express.urlencoded({ limit: "10mb", extended: true }));
   app.use(
@@ -155,9 +164,11 @@ admin.initializeApp({
   app.use(
     express.static(path.resolve(__dirname, ".", "dist"), { maxAge: "30d" })
   );
+  
+  app.use(express.static(path.join(__dirname, 'public')));
 
   // MongoDB Connection
-  mongoose.connect(process.env.MONGO_URI).then(() => console.log("Connected to MongoDB"))
+  mongoose.connect(process.env.MONGO_URI).then(() => console.log("MongoDB Conneceted!"))
     .catch((err) => console.error(err));
   
 
@@ -303,6 +314,11 @@ const upload = multer({
     /W3C_Validator/i,
     /redditbot/i,
     /applebot/i,
+    /x-bot/i, 
+    /curl/i, 
+    /wget/i,
+    /whatsapp/i,
+    /pinterestbot/i,
   ];
   
 
@@ -753,31 +769,48 @@ const upload = multer({
     const blogId = slugAndId.split('-').pop(); // Extract ID from slug
   
     try {
-      console.log("Is Bot:", isBot);
-      console.log("User-Agent:", userAgent);
+
       const blog = await BlogPost.findById(blogId);
       if (!blog) throw new Error('Blog not found');
   
       if (isBot) {
         // Serve pre-rendered HTML to bots
+        const structuredData = `
+        <script type="application/ld+json">
+          {
+            "@context": "https://schema.org",
+            "@type": "BlogPosting",
+            "headline": "${blog.title}",
+            "description": "${stripHtml(blog.seoDescription || '')}",
+            "datePublished": "${blog.createdAt || new Date().toISOString()}",
+            "author": {
+              "@type": "Person",
+              "name": "${blog.author || 'GreenBooks Team'}"
+            },
+            "image": "${blog.images?.[0]?.url || 'https://firebasestorage.googleapis.com/v0/b/green-books-21d43.appspot.com/o/logo512.png?alt=media&token=cbfa42e0-0226-4eec-8d5c-450f8bee1cbb'}"
+          }
+        </script>
+      `;
         const html = `
           <!DOCTYPE html>
           <html lang="en">
           <head>
             <meta charset="UTF-8" />
             <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+            <meta name="robots" content="index, follow">
             <meta property="og:title" content="${blog.title}" />
             <meta property="og:description" content="${stripHtml(blog.seoDescription || '')}" />
             <meta property="og:image" content="${blog.images?.[0]?.url || 'https://firebasestorage.googleapis.com/v0/b/green-books-21d43.appspot.com/o/logo512.png?alt=media&token=cbfa42e0-0226-4eec-8d5c-450f8bee1cbb'}" />
             <meta property="og:url" content="https://greenbooks.co.ke/blog-post/${slugAndId}" />
             <meta property="og:type" content="article" />
             <link rel="canonical" href="https://greenbooks.co.ke/blog-post/${slugAndId}" />
+            ${structuredData}
             <title>${blog.title}</title>
           </head>
           <body>
             <h1>${blog.title}</h1>
             <p>${stripHtml(blog.seoDescription || '')}</p>
-            <p>This is a preview page for crawlers.</p>
+            <div>${blog.content}</div>
           </body>
           </html>
         `;
@@ -1189,6 +1222,33 @@ app.post('/api/edit-profile', async (req, res) => {
       res.status(500).json({ message: "Internal server error." });
     }
   });
+
+app.post('/api/general-data/increment-install', async (req, res) => {
+
+  try {
+    const { userId } = req.body; // Get user ID from request body
+    if (!userId) {
+      return res.status(400).json({ message: "User ID is required" });
+    }
+
+    let data = await GeneralData.findOne();
+    if (!data) data = new GeneralData();
+
+    // Check if this user has already installed
+    if (!data.installedUsers.includes(userId)) {
+      data.installedUsers.push(userId);
+      data.installCount += 1;
+      await data.save();
+      return res.status(200).json({ message: "Install recorded" });
+    } else {
+      return res.status(200).json({ message: "User already recorded as installed" });
+    }
+  } catch (err) {
+    console.error("Install tracking error:", err);
+    return res.status(500).json({ message: "Failed to record install" });
+  }
+});
+
   
 
 app.get('/verify-email/:token', async (req, res) => {
@@ -1777,9 +1837,9 @@ app.post("/api/mpesa/stkpush", async (req, res) => {
 
     const timestamp = moment().format("YYYYMMDDHHmmss");
     const shortcode = "174379";
-    const passkey = "bfb279f9aa9b931211b885d54c9f67b2c2d96a3a2f03b2821c3b12eabc1cfd8c";
+    const passkey = "bfb279f9aa9bdbcf158e97dd71a467cd2e0c893059b10f78e6b72ada1ed2c919";
     const password = Buffer.from(`${shortcode}${passkey}${timestamp}`).toString("base64");
-    const callbackURL = "https://greenbooks.co.ke/api/mpesa/callback"; // Set your actual callback URL
+    const callbackURL = "https://us-central1-green-books-21d43.cloudfunctions.net/api/api/mpesa/callback"; 
 
     const payload = {
       BusinessShortCode: shortcode,
@@ -1836,6 +1896,8 @@ app.post('/api/mpesa/callback', (req, res) => {
   res.status(200).send("Callback received");
 });
 
+
+
 app.get("/api/books/:userId", async (req, res) => {
   try {
     const books = await Book.find({ userId: req.params.userId });
@@ -1862,12 +1924,36 @@ app.post("/api/books", async (req, res) => {
   }
 });
 
+//Contact
+app.post("/api/contact", async (req, res) => {
+  const { name, email, whatsapp, message } = req.body;
+
+  if (!name || !email || !message) {
+    return res.status(400).json({ error: "Missing fields" });
+  }
+
+  try {
+    // Send to your preferred destination (e.g., save to MongoDB, send email)
+    console.log("📩 Contact Message:", { name, email, whatsapp, message });
+
+    // Simulate success
+    res.status(200).json({ message: "Message received" });
+  } catch (err) {
+    console.error("Contact form error:", err);
+    res.status(500).json({ error: "Failed to process message" });
+  }
+});
+
+
 //SEO
 app.get('/', async (req, res) => {
   const userAgent = req.headers['user-agent'] || '';
   const isBot = botUserAgents.some((botRegex) => botRegex.test(userAgent));
 
   if (isBot) {
+    console.log("Is Bot:", isBot);
+    console.log("User-Agent:", userAgent);
+
     try {
       // Fetch the latest 5 blog posts
       const latestBlogs = await BlogPost.find().sort({ createdAt: -1 }).limit(5);
@@ -1892,7 +1978,9 @@ app.get('/', async (req, res) => {
         <head>
           <meta charset="UTF-8" />
           <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+          <meta name="robots" content="index, follow">
           <meta name="description" content="Green Books – A university library platform to read, write, and publish educational blogs and documents." />
+          <meta name="robots" content="index, follow">
           <meta property="og:title" content="Green Books – Open Knowledge Platform" />
           <meta property="og:description" content="Explore and publish open-source university content, including blogs, lecture notes, and educational materials." />
           <meta property="og:image" content="https://firebasestorage.googleapis.com/v0/b/green-books-21d43.appspot.com/o/logo512.png?alt=media&token=cbfa42e0-0226-4eec-8d5c-450f8bee1cbb" />
@@ -1929,26 +2017,115 @@ app.get('/studio', (req, res) => {
   const isBot = botUserAgents.some((botRegex) => botRegex.test(userAgent));
 
   if (isBot) {
+    console.log("Is Bot:", isBot);
+    console.log("User-Agent:", userAgent);
+    const structuredData = `
+      <script type="application/ld+json">
+        {
+          "@context": "https://schema.org",
+          "@type": "WebPage",
+          "name": "Green Books Studio - Online Course & Lecture Creator",
+          "description": "Create, record, and publish lectures using our online studio. Combine screen recording with documents and build online courses effortlessly.",
+          "url": "https://greenbooks.co.ke/studio",
+          "mainEntity": {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "How do I segment my content in Green Books Studio?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Divide your course materials into smaller, focused segments. Each segment can be transformed into individual lectures, making it easier for students to digest and revisit specific topics."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "How do I create playlists in Green Books Studio?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Organize your segmented lectures into playlists. This allows you to structure your course in a logical flow, guiding students through the learning process step-by-step."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "How do I record and publish lectures in Green Books Studio?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Use our recording tools to capture audio and video, integrate your documents seamlessly, and publish your lectures for students to access anytime, anywhere."
+                }
+              }
+            ]
+          }
+        }
+      </script>
+    `;
+
     const html = `
       <!DOCTYPE html>
       <html lang="en">
       <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta name="robots" content="index, follow">
         <meta property="og:title" content="Green Books Studio - Create Lectures, Screen Recordings & More" />
         <meta property="og:description" content="Create, record, and publish lectures using our online studio. Combine screen recording with documents and build online courses effortlessly." />
         <meta property="og:image" content="https://firebasestorage.googleapis.com/v0/b/green-books-21d43.appspot.com/o/logo512.png?alt=media&token=cbfa42e0-0226-4eec-8d5c-450f8bee1cbb" />
         <meta property="og:url" content="https://greenbooks.co.ke/studio" />
         <meta property="og:type" content="website" />
         <link rel="canonical" href="https://greenbooks.co.ke/studio" />
+        ${structuredData}
         <title>Green Books Studio - Online Course & Lecture Creator</title>
       </head>
       <body>
-        <h1>Green Books Studio</h1>
-        <p>This is an SEO-optimized preview for bots.</p>
+        <!-- Studio Overlay -->
+        <div class="studio-overlay">
+          <h1>Welcome to the Lecture Studio</h1>
+          <p>Create high-quality audio-visual lectures with screen sharing. Begin your recording journey today.</p>
+        </div>
+
+        <!-- Studio Features -->
+        <div class="studio-features">
+          <div class="feature-box">
+            <p>Capture Screen & Camera</p>
+          </div>
+          <div class="feature-box">
+            <p>Document Viewer for content reference</p>
+          </div>
+          <div class="feature-box">
+            <p>High-Quality Audio</p>
+          </div>
+        </div>
+
+        <!-- How It Works -->
+        <div class="studio-how-it-works">
+          <h2>How It Works</h2>
+          <div class="how-it-works-steps">
+            <div class="step">
+              <h3>1. Segment Your Content</h3>
+              <p>Divide your course materials into smaller, focused segments. Each segment can be transformed into individual lectures, making it easier for students to digest and revisit specific topics.</p>
+            </div>
+            <div class="step">
+              <h3>2. Create Playlists</h3>
+              <p>Organize your segmented lectures into playlists. This allows you to structure your course in a logical flow, guiding students through the learning process step-by-step.</p>
+            </div>
+            <div class="step">
+              <h3>3. Record & Publish</h3>
+              <p>Use our recording tools to capture audio and video, integrate your documents seamlessly, and publish your lectures for students to access anytime, anywhere.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Accessibility Section -->
+        <div class="studio-accessibility">
+          <h2>Accessible Anytime, Anywhere</h2>
+          <p>Transform your teaching experience and provide your students with flexible, high-quality educational resources. Start creating your lectures today and make knowledge accessible to anyone who seeks it.</p>
+        </div>
       </body>
       </html>
     `;
+
+    // Set caching headers (as in your blog post route)
+    res.set('Cache-Control', 'public, max-age=600, s-maxage=1200');
     return res.status(200).send(html);
   }
 
@@ -1960,12 +2137,16 @@ app.get('/publisher', (req, res) => {
   const isBot = botUserAgents.some((botRegex) => botRegex.test(userAgent));
 
   if (isBot) {
+    console.log("Is Bot:", isBot);
+    console.log("User-Agent:", userAgent);
+
     const html = `
       <!DOCTYPE html>
       <html lang="en">
       <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta name="robots" content="index, follow">
         <meta property="og:title" content="Become a Publisher on Green Books" />
         <meta property="og:description" content="Digitize notes, publish academic content, and share knowledge. Earn recognition and contribute to open access education on Green Books." />
         <meta property="og:image" content="https://firebasestorage.googleapis.com/v0/b/green-books-21d43.appspot.com/o/logo512.png?alt=media&token=cbfa42e0-0226-4eec-8d5c-450f8bee1cbb" />
@@ -1986,31 +2167,186 @@ app.get('/publisher', (req, res) => {
   res.sendFile(path.join(__dirname, 'build', 'index.html'));
 });
 
-app.get('/publisher', (req, res) => {
+// Mock data for updatedSchools (replace with actual database fetch)
+ const updatedSchools = {
+    "Agriculture & Enterprise Development": {
+      imageSrc: "https://firebasestorage.googleapis.com/v0/b/green-books-21d43.appspot.com/o/Agriculuture.png?alt=media&token=b5d46e53-48d9-44e9-8d4d-a31d35ede1c2",
+      bookCount: 0,
+      userCount: 0,
+    },
+    "Applied Human Sciences": {
+      imageSrc: "https://firebasestorage.googleapis.com/v0/b/green-books-21d43.appspot.com/o/applied%20human%20sciences.png?alt=media&token=d1d75fc0-4adf-43a4-8159-919fcbe0c45c",
+      bookCount: 0,
+      userCount: 0,
+    },
+    "Business": {
+      imageSrc: "https://firebasestorage.googleapis.com/v0/b/green-books-21d43.appspot.com/o/Business.png?alt=media&token=8ecb41b0-ff0e-48b9-95c1-fb6d20a63e78",
+      bookCount: 0,
+      userCount: 0,
+    },
+    "Economics": {
+      imageSrc: "https://firebasestorage.googleapis.com/v0/b/green-books-21d43.appspot.com/o/Economics.png?alt=media&token=3da2b8bf-28f3-4471-98e9-ac19643ced0e",
+      bookCount: 0,
+      userCount: 0,
+    },
+    "Education": {
+      imageSrc: "https://firebasestorage.googleapis.com/v0/b/green-books-21d43.appspot.com/o/Education.png?alt=media&token=573939c5-57d6-44ff-8c0e-d40c91244d15",
+      bookCount: 0,
+      userCount: 0,
+    },
+    "Engineering & Technology": {
+      imageSrc: "https://firebasestorage.googleapis.com/v0/b/green-books-21d43.appspot.com/o/Engineering%20and%20Technology.png?alt=media&token=ab05dc6f-d17c-4574-ad77-4e0773f1ef46",
+      bookCount: 0,
+      userCount: 0,
+    },
+    "Environmental Studies": {
+      imageSrc: "https://firebasestorage.googleapis.com/v0/b/green-books-21d43.appspot.com/o/Environmental%20Studies.png?alt=media&token=8942bc3a-8499-4c08-afd4-da8ccf78980b",
+      bookCount: 0,
+      userCount: 0,
+    },
+    "Hospitality & Tourism": {
+      imageSrc: "https://firebasestorage.googleapis.com/v0/b/green-books-21d43.appspot.com/o/Hospitality%20and%20Tourism%20Management.png?alt=media&token=046f4125-d099-4b8f-929a-cc7c7ad29dcf",
+      bookCount: 0,
+      userCount: 0,
+    },
+    "Humanities & Social Sciences": {
+      imageSrc: "https://firebasestorage.googleapis.com/v0/b/green-books-21d43.appspot.com/o/Humanities%20%26%20Social%20Sciences.png?alt=media&token=decef3e6-892c-4173-8d86-8f58ed93cf0a",
+      bookCount: 0,
+      userCount: 0,
+    },
+    "Law": {
+      imageSrc: "https://firebasestorage.googleapis.com/v0/b/green-books-21d43.appspot.com/o/Law.png?alt=media&token=c10ecce1-fb45-4641-bc62-4f441053bfcf",
+      bookCount: 0,
+      userCount: 0,
+    },
+    "Medicine": {
+      imageSrc: "https://firebasestorage.googleapis.com/v0/b/green-books-21d43.appspot.com/o/Medicine.png?alt=media&token=99454dee-70d2-45c0-9337-133934a18ca5",
+      bookCount: 0,
+      userCount: 0,
+    },
+    "Public Health": {
+      imageSrc: "https://firebasestorage.googleapis.com/v0/b/green-books-21d43.appspot.com/o/Public%20Health.png?alt=media&token=b51b375e-06b9-451f-9090-d8801bd74506",
+      bookCount: 0,
+      userCount: 0,
+    },
+    "Pure & Applied Sciences": {
+      imageSrc: "https://firebasestorage.googleapis.com/v0/b/green-books-21d43.appspot.com/o/pure%20and%20applied%20science.webp?alt=media&token=e69a7678-fdb8-4e6d-8008-1408c3b48786",
+      bookCount: 0,
+      userCount: 0,
+    },
+    "Visual & Performing Art": {
+      imageSrc: "https://firebasestorage.googleapis.com/v0/b/green-books-21d43.appspot.com/o/Visual%20and%20Performing%20Arts.png?alt=media&token=d5cca70a-44ac-4c6d-affa-b5ebe1ba612d",
+      bookCount: 0,
+      userCount: 0,
+    },
+    "Confucius Institute": {
+      imageSrc: "https://firebasestorage.googleapis.com/v0/b/green-books-21d43.appspot.com/o/Confucius%20Institute.png?alt=media&token=dd927ba4-4d33-4dfb-8b1f-133dcfaa36d2",
+      bookCount: 0,
+      userCount: 0,
+    },
+    "Peace & Security Studies": {
+      imageSrc: "https://firebasestorage.googleapis.com/v0/b/green-books-21d43.appspot.com/o/Peace%20and%20Security.png?alt=media&token=aa6361d5-92cb-42b3-bfe7-a976e7e12ece",
+      bookCount: 0,
+      userCount: 0,
+    },
+    "Creative Arts, Film & Media Studies": {
+      imageSrc: "https://firebasestorage.googleapis.com/v0/b/green-books-21d43.appspot.com/o/Film%20and%20Media%20studies.png?alt=media&token=2b5b1446-d97c-46a4-ba9b-1643da96be8c",
+      bookCount: 0,
+      userCount: 0,
+    },
+    "Architecture": {
+      imageSrc: "https://firebasestorage.googleapis.com/v0/b/green-books-21d43.appspot.com/o/Architecture.png?alt=media&token=0baa0b3e-8298-4974-828c-d51cacc544ca",
+      bookCount: 0,
+      userCount: 0,
+    },
+  };
+
+// Function to escape HTML for safe rendering (for static text)
+const escapeHtml = (unsafe) => {
+  return unsafe
+    .replace(/&/g, "&")
+    .replace(/</g, "<")
+    .replace(/>/g, ">")
+    .replace(/'/g, "'");
+};
+
+app.get('/library', async (req, res) => {
   const userAgent = req.headers['user-agent'] || '';
   const isBot = botUserAgents.some((botRegex) => botRegex.test(userAgent));
 
   if (isBot) {
+    console.log("Is Bot:", isBot);
+    console.log("User-Agent:", userAgent);
+
+    // Structured data (Schema.org) for better SEO
+    const structuredData = `
+      <script type="application/ld+json">
+        {
+          "@context": "https://schema.org",
+          "@type": "Library",
+          "name": "Green Books University Library",
+          "description": "Explore various fields of tertiary education. This is an initiative to make university-level education open source.",
+          "url": "https://greenbooks.co.ke/library",
+          "hasPart": [
+            ${Object.keys(updatedSchools).map((school) => `
+              {
+                "@type": "Collection",
+                "name": "${escapeHtml(school)}",
+                "description": "${escapeHtml(school)} collection with ${updatedSchools[school].bookCount} books and ${updatedSchools[school].userCount} users.",
+                "image": "${escapeHtml(updatedSchools[school].imageSrc)}"
+              }
+            `).join(',')}
+          ]
+        }
+      </script>
+    `;
+
+    // Generate the school items HTML
+    const schoolItemsHtml = Object.keys(updatedSchools).map((school) => `
+      <div class="school-item">
+        <h3>${escapeHtml(school)}</h3>
+        <img src="${escapeHtml(updatedSchools[school].imageSrc)}" alt="${escapeHtml(school)} logo" />
+        <p>${updatedSchools[school].bookCount} Books</p>
+        <p>${updatedSchools[school].userCount} Users</p>
+      </div>
+    `).join('');
+
     const html = `
       <!DOCTYPE html>
       <html lang="en">
       <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <meta property="og:title" content="Become a Publisher on Green Books" />
-        <meta property="og:description" content="Digitize notes, publish academic content, and share knowledge. Earn recognition and contribute to open access education on Green Books." />
+        <meta name="robots" content="index, follow">
+        <meta property="og:title" content="Green Books University Library - Open Source Education" />
+        <meta property="og:description" content="Explore various fields of tertiary education. Join the course and begin publishing and acquiring research papers and curriculum modules from this university library today." />
         <meta property="og:image" content="https://firebasestorage.googleapis.com/v0/b/green-books-21d43.appspot.com/o/logo512.png?alt=media&token=cbfa42e0-0226-4eec-8d5c-450f8bee1cbb" />
-        <meta property="og:url" content="https://greenbooks.co.ke/publisher" />
+        <meta property="og:url" content="https://greenbooks.co.ke/library" />
         <meta property="og:type" content="website" />
-        <link rel="canonical" href="https://greenbooks.co.ke/publisher" />
-        <title>Publish Academic Content | Green Books</title>
+        <link rel="canonical" href="https://greenbooks.co.ke/library" />
+        ${structuredData}
+        <title>Green Books University Library - Open Source Education</title>
+        <style>
+          .library-container { text-align: center; padding: 20px; }
+          .school-items-container { display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; margin-top: 30px; }
+          .school-item { width: 200px; text-align: center; }
+          .school-item img { max-width: 100%; height: auto; }
+        </style>
       </head>
       <body>
-        <h1>Become a Publisher on Green Books</h1>
-        <p>This page is optimized for bots to index Green Books' publishing features.</p>
+        <div class="library-container">
+          <h1>University Library</h1>
+          <p>Explore various fields of tertiary education. This is an initiative to make university-level education open source. Join the course and begin publishing and acquiring research papers and curriculum modules from this university library today.</p>
+          <div class="school-items-container">
+            ${schoolItemsHtml}
+          </div>
+        </div>
       </body>
       </html>
     `;
+
+    // Set caching headers (consistent with previous routes)
+    res.set('Cache-Control', 'public, max-age=600, s-maxage=1200');
     return res.status(200).send(html);
   }
 
@@ -2018,6 +2354,188 @@ app.get('/publisher', (req, res) => {
 });
 
 
+// POST to create short URL
+// app.post('/shorten', async (req, res) => {
+//   const { longUrl } = req.body;
+//   if (!longUrl) return res.status(400).json({ error: 'Missing longUrl' });
+
+//   const shortCode = nanoid(6);
+//   const shortUrl = `https://greenbooks.co.ke/ovo/${shortCode}`;
+
+//   await Url.create({ shortCode, longUrl });
+//   res.json({ shortUrl });
+// });
+
+// GET to redirect to original URL
+// app.get('/:code', async (req, res) => {
+//   const url = await Url.findOne({ shortCode: req.params.code });
+//   if (url) return res.redirect(url.longUrl);
+//   res.status(404).send('URL not found');
+// });
+
+const slugify = (text) =>
+  text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+
+
+app.get('/sitemap.xml', async (req, res) => {
+  try {
+    const posts = await BlogPost.find().sort({ createdAt: -1 });
+    const documents = await Document.find().sort({ createdAt: -1 });
+
+    let xml = `<?xml version="1.0" encoding="UTF-8"?>\n`;
+    xml += `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n`;
+
+    // Static key pages
+    const staticRoutes = [
+      '/',
+      '/library',
+      '/studio',
+      '/publisher',
+      '/blogs',
+      '/developer',
+      '/privacy-policy',
+      '/terms-of-service',
+    ];
+
+    staticRoutes.forEach((path) => {
+      xml += `<url><loc>https://greenbooks.co.ke${path}</loc><changefreq>weekly</changefreq></url>\n`;
+    });
+
+    // Blog posts with slug fallback
+    posts.forEach((post) => {
+      const slug = slugify(post.title || '');
+      const fullPath = `https://greenbooks.co.ke/blog-post/${slug}-${post._id}`;
+      xml += `<url>
+        <loc>${fullPath}</loc>
+        <lastmod>${post.updatedAt?.toISOString() || new Date().toISOString()}</lastmod>
+        <changefreq>weekly</changefreq>
+      </url>\n`;
+    });
+
+    // Documents
+    documents.forEach((doc) => {
+      const fullPath = `https://greenbooks.co.ke/document/${doc._id}`;
+      xml += `<url>
+        <loc>${fullPath}</loc>
+        <lastmod>${doc.updatedAt?.toISOString() || new Date().toISOString()}</lastmod>
+        <changefreq>weekly</changefreq>
+      </url>\n`;
+    });
+
+    xml += `</urlset>`;
+
+    res.header('Content-Type', 'application/xml');
+    res.status(200).send(xml);
+
+  } catch (error) {
+    console.error('Error generating sitemap:', error);
+    res.status(500).send('Internal Server Error');
+  }
+});
+
+// Describe document using Vertex AI
+app.post('/api/describe-doc', async (req, res) => {
+  const { fileUrl } = req.body;
+
+  if (!fileUrl) return res.status(400).json({ error: 'Missing fileUrl' });
+
+  try {
+    const FileType = await import('file-type');
+
+    const fileRes = await axios.get(fileUrl, { responseType: 'arraybuffer' });
+    const buffer = fileRes.data;
+
+    const type = await FileType.fileTypeFromBuffer(buffer);
+
+    if (!type || type.mime !== 'application/pdf') {
+      console.error('Detected MIME:', type);
+      return res.status(400).json({ error: 'The provided file is not a valid PDF' });
+    }
+    const parsed = await pdfParse(buffer);
+    const textContent = parsed.text.slice(0, 3000);
+
+    const result = await model.generateContent({
+      contents: [{ role: 'user', parts: [{ text: `Summarize this document in 2–3 sentences:\n\n${textContent}` }] }]
+    });
+
+    const summary = result.response?.candidates?.[0]?.content?.parts?.[0]?.text;
+
+    if (!summary) return res.status(500).json({ error: 'Vertex AI returned no summary' });
+
+    res.json({ description: summary });
+  } catch (err) {
+    console.error('❌Error producing PDF description:', err);
+    res.status(500).json({ error: 'Failed to generate description from PDF' });
+  }
+});
+
+app.post("/api/digest-doc", async (req, res) => {
+  const { fileUrl, goal, difficulty } = req.body;
+
+  if (!fileUrl) return res.status(400).json({ error: "Missing fileUrl" });
+
+  try {
+    const fileRes = await axios.get(fileUrl, { responseType: "arraybuffer" });
+    const buffer = fileRes.data;
+
+    const parsed = await pdfParse(buffer);
+    const fullText = parsed.text.trim();
+
+    const instruction = `You are an AI university lecturer. Your task is to help a student understand this document. Their goal is: "${goal}". Please break the content down into digestible insights in a ${difficulty} tone. Limit to 3 paragraphs.`;
+    
+    const result = await model.generateContent({
+      contents: [
+        {
+          role: "user",
+          parts: [{ text: `${instruction}\n\n${fullText.slice(0, 6000)}` }],
+        },
+      ],
+    });
+
+    const digest = result.response?.candidates?.[0]?.content?.parts?.[0]?.text;
+
+    if (!digest) throw new Error("No digest generated");
+
+    res.json({ digest });
+  } catch (err) {
+    console.error("❌ Digest error:", err.message || err);
+    res.status(500).json({ error: "Failed to generate document digest" });
+  }
+});
+
+app.post('/api/analyze-blog', async (req, res) => {
+    const { content, focus = 'overall' } = req.body;
+
+    if (!content) {
+      return res.status(400).json({ error: 'Missing blog content' });
+    }
+
+    let prompt = `Analyze this blog post for truthfulness, grammar, and writing style. Offer insights and improvements:\n\n${content}`;
+
+    if (focus === 'truth') {
+      prompt = `Check this blog post for factual accuracy and flag any likely false claims. Add comments or suggestions:\n\n${content}`;
+    } else if (focus === 'grammar') {
+      prompt = `Check this blog post for grammar and sentence structure issues. Suggest improvements:\n\n${content}`;
+    } else if (focus === 'style') {
+      prompt = `Analyze this blog post’s writing style. Suggest how to improve tone, clarity, or structure:\n\n${content}`;
+    } else if (focus === 'bias') {
+      prompt = `Check this blog post for bias. Point out any one-sided or emotionally charged language and suggest more balanced alternatives:\n\n${content}`;
+    }
+
+    try {
+      const result = await model.generateContent({
+        contents: [{ role: 'user', parts: [{ text: prompt }] }]
+      });
+
+      const responseText = result.response?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!responseText) throw new Error('No response from model');
+
+      res.json({ analysis: responseText });
+    } catch (err) {
+      console.error('❌ Blog analysis error:', err);
+      res.status(500).json({ error: 'AI failed to analyze blog post' });
+    }
+  });
 
 
 app.get('*', async (req, res) => {
@@ -2029,9 +2547,6 @@ app.get('*', async (req, res) => {
     res.status(500).send('Something went wrong.');
   }
 });
-
-
-
 
 setInterval(async () => {
   Object.keys(activePresenters).forEach(async (lectureId) => {

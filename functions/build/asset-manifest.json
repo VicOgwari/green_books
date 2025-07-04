@@ -1,15 +1,34 @@
 {
   "files": {
-    "main.css": "/static/css/main.5c632a8d.css",
-    "main.js": "/static/js/main.2efa1dd3.js",
+    "main.css": "/static/css/main.b5be9291.css",
+    "main.js": "/static/js/main.8b4f1aa5.js",
+    "static/media/Hospitality and Tourism Management.jpg": "/static/media/Hospitality and Tourism Management.9dcb96fad8e0ae832a44.jpg",
+    "static/media/Engineering and Technology.jpg": "/static/media/Engineering and Technology.9c551140cf07b6c1d04d.jpg",
+    "static/media/Visual and Performing Arts.jpg": "/static/media/Visual and Performing Arts.804e8dbb8dc2f67ff13b.jpg",
+    "static/media/pure and applied science.jpg": "/static/media/pure and applied science.5422a24709bcee0c817b.jpg",
+    "static/media/Medicine.jpg": "/static/media/Medicine.905a0afdbe18033fb871.jpg",
+    "static/media/Architecture.jpg": "/static/media/Architecture.e078c406d2769b102b39.jpg",
+    "static/media/Film and Media studies.jpg": "/static/media/Film and Media studies.e46893a9bd18be606168.jpg",
+    "static/media/Public Health.jpg": "/static/media/Public Health.2470e3ba203678b906ef.jpg",
+    "static/media/Peace and Security.jpg": "/static/media/Peace and Security.efc61b403918a292805e.jpg",
+    "static/media/Agriculuture.jpg": "/static/media/Agriculuture.ef1182e322d7739e625c.jpg",
+    "static/media/Environmental Studies.jpg": "/static/media/Environmental Studies.d47aec9c8676b3417d72.jpg",
+    "static/media/Economics.jpg": "/static/media/Economics.dceee3dbd10d054d54ab.jpg",
+    "static/media/Confucius Institute.jpg": "/static/media/Confucius Institute.51d683bd4e23deb207a4.jpg",
+    "static/media/applied human sciences.jpg": "/static/media/applied human sciences.a994cb8792ec61453754.jpg",
+    "static/media/Law.jpg": "/static/media/Law.a527889cdc801dc77e56.jpg",
+    "static/media/Humanities & Social Sciences.jpg": "/static/media/Humanities & Social Sciences.1c07f393aa1766cb0957.jpg",
+    "static/media/Education.jpg": "/static/media/Education.5c996241d10f2f8f7dfb.jpg",
+    "static/media/Business.jpg": "/static/media/Business.c212800dac311f22fabc.jpg",
+    "static/media/typing-sound.mp3": "/static/media/typing-sound.3a7e3739a048bdd5ec49.mp3",
     "static/media/logo512.png": "/static/media/logo512.0952c3a42498ac5a5200.png",
     "static/media/studio-icon.png": "/static/media/studio-icon.8d7452a7ff0224577d4e.png",
     "index.html": "/index.html",
-    "main.5c632a8d.css.map": "/static/css/main.5c632a8d.css.map",
-    "main.2efa1dd3.js.map": "/static/js/main.2efa1dd3.js.map"
+    "main.b5be9291.css.map": "/static/css/main.b5be9291.css.map",
+    "main.8b4f1aa5.js.map": "/static/js/main.8b4f1aa5.js.map"
   },
   "entrypoints": [
-    "static/css/main.5c632a8d.css",
-    "static/js/main.2efa1dd3.js"
+    "static/css/main.b5be9291.css",
+    "static/js/main.8b4f1aa5.js"
   ]
 }

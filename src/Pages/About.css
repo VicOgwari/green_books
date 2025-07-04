@@ -1,0 +1,15 @@
+.about-page {
+  max-width: 800px;
+  margin: auto;
+  padding: 40px 20px;
+  background-color: #0d1b2a;
+  color: #eee;
+  font-size: 1.1rem;
+  line-height: 1.7;
+}
+
+.about-page h1, .about-page h2 {
+  color: #64aaf0;
+  font-size: 1.8rem;
+  margin-bottom: 15px;
+}
