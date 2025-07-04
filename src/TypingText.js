@@ -3,7 +3,6 @@ import typingSound from './Assets/typing-sound.mp3';
 import "./TypingText.css";
 import ReactMarkdown from "react-markdown";
 
-
 const TypingText = ({ fullText = "", muted }) => {
   const [typed, setTyped] = useState("");
   const indexRef = useRef(0);
@@ -13,7 +12,6 @@ const TypingText = ({ fullText = "", muted }) => {
   useEffect(() => {
     setTyped("");
     indexRef.current = 0;
-
     const speed = Math.max(10, 4000 / fullText.length);
 
     const typeChar = () => {
@@ -22,7 +20,7 @@ const TypingText = ({ fullText = "", muted }) => {
         setTyped((prev) => prev + nextChar);
         indexRef.current += 1;
 
-        if (!muted && audioRef.current) {
+        if (!muted && audioRef.current?.paused) {
           audioRef.current.currentTime = 0;
           audioRef.current.play().catch(() => {});
         }
@@ -33,12 +31,20 @@ const TypingText = ({ fullText = "", muted }) => {
 
     typeChar();
 
-    return () => clearTimeout(frameRef.current);
-  }, [fullText, muted]);
+    return () => {
+      clearTimeout(frameRef.current);
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current.currentTime = 0;
+      }
+    };
+  }, [fullText]); // 🔁 Only depend on `fullText`, NOT `muted`
 
-  return (<div className="typed-output">
+  return (
+    <div className="typed-output">
       <ReactMarkdown>{typed}</ReactMarkdown>
-    </div>);
+    </div>
+  );
 };
 
 export default TypingText;
