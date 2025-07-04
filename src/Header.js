@@ -64,11 +64,11 @@ const Header = ({ participants = [], inviteSection }) => {
           {!isLectureSharing && !isBlogEditor && (
             <>
               <li className="nav-item"><NavLink to="/">Home</NavLink></li>
-              {/* <li className="nav-item"><NavLink to="/library">Library</NavLink></li> */}
+              <li className="nav-item"><NavLink to="/library">Library</NavLink></li>
               <li className="nav-item"><NavLink to="/studio">Studio</NavLink></li>
               <li className="nav-item"><NavLink to="/publisher">Publisher</NavLink></li>
-              <li className="nav-item"><NavLink to="/about">About</NavLink></li>
-              <li className="nav-item"><NavLink to="/contact">Contact</NavLink></li>
+              {/* <li className="nav-item"><NavLink to="/about">About</NavLink></li>
+              <li className="nav-item"><NavLink to="/contact">Contact</NavLink></li> */}
               <li className="nav-item profile-item"><NavLink to="/profile">{userName || "Sign up!"}</NavLink></li>
             </>
           )}

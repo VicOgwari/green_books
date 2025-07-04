@@ -107,11 +107,31 @@
   color: white;
 }
 
-/* Media query for smaller screens */
 @media (max-width: 768px) {
   .header {
     flex-direction: column;
     align-items: flex-start;
+  }
+
+  .nav-links {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); /* Responsive grid */
+    gap: 10px;
+    width: 100%;
+    padding: 0;
+    margin-top: 10px;
+  }
+
+  .nav-item {
+    text-align: center;
+    background-color: #011335;
+    border-radius: 6px;
+    padding: 8px;
+  }
+
+  .nav-item a {
+    display: block;
+    font-size: 15px;
   }
 
   .nav-links {
@@ -125,6 +145,7 @@
     text-align: left;
   }
 }
+
 
 .website-icon {
   width: 32px; /* Adjust as needed */
