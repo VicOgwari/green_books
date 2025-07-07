@@ -1,0 +1,65 @@
+.careers-page {
+  padding: 2rem;
+  font-family: 'Segoe UI', sans-serif;
+  color: #f0f0f0;
+  background: linear-gradient(180deg, #0d1b2a, #132b4c);
+  min-height: 100vh;
+}
+
+.careers-hero {
+  text-align: center;
+  margin-bottom: 2rem;
+}
+
+.careers-hero h1 {
+  font-size: 2.5rem;
+  color: #39d751;
+  margin-bottom: 0.5rem;
+}
+
+.careers-hero p {
+  font-size: 1.2rem;
+  color: #ccc;
+  margin-bottom: 1rem;
+}
+
+.apply-btn {
+  background-color: #39d751;
+  color: #0d1b2a;
+  border: none;
+  padding: 10px 18px;
+  border-radius: 6px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: 0.3s ease;
+}
+
+.apply-btn:hover {
+  background-color: #2db745;
+}
+
+.careers-section {
+  margin-bottom: 2rem;
+}
+
+.careers-section h2 {
+  font-size: 1.5rem;
+  color: #ffffff;
+  margin-bottom: 0.8rem;
+}
+
+.careers-section p {
+  font-size: 1rem;
+  color: #cbd2d9;
+  line-height: 1.6;
+}
+
+.careers-section ul {
+  padding-left: 1.2rem;
+  margin-top: 0.5rem;
+  color: #cbd2d9;
+}
+
+.careers-section li {
+  margin-bottom: 0.6rem;
+}

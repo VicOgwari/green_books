@@ -19,6 +19,8 @@ const Footer = () => {
           <span className="footer-divider">|</span>
           <Link to="/contact" className="footer-link">Contact</Link>
           <span className="footer-divider">|</span>
+          <Link to="/careers" className="footer-link">Careers</Link>
+          <span className="footer-divider">|</span>
           <Link to="/terms-of-service" className="footer-link">Terms of Service</Link>
           <span className="footer-divider">|</span>
           <Link to="/privacy-policy" className="footer-link">Privacy Policy</Link>

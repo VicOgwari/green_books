@@ -620,14 +620,14 @@ const BlogCanvas = ({ userId, blogID }) => {
           />
         </div>
 
-        <label>
+        {/* <label>
           <input
             type="checkbox"
             checked={includePayPal}
             onChange={(e) => setIncludePayPal(e.target.checked)}
           />
               Add “Support Green Books Authors” button to this post
-        </label>
+        </label> */}
 
         
 

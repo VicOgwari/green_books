@@ -101,8 +101,9 @@ const Home = ({ schools }) => {
           <h1>📚 Welcome to Green Books</h1>
           <p>Access & contribute open-source university knowledge.</p>
           <div className="hero-buttons">
-            <button onClick={() => navigate("/library")} className="hero-btn">📖 Explore Library</button>
+            {/* <button onClick={() => navigate("/library")} className="hero-btn">📖 Explore Library</button> */}
             <button onClick={() => navigate("/publisher")} className="hero-btn">✍️ Become a Publisher</button>
+            <button onClick={() => navigate("/studio")} className="hero-btn">🎙️ Create Lectures</button>
             <button onClick={isSignedIn ? createPost : () => setIsModalOpen(true)} className="hero-btn">✨ Create a Post</button>
           </div>
         </div>

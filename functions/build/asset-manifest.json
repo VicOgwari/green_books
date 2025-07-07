@@ -1,7 +1,7 @@
 {
   "files": {
-    "main.css": "/static/css/main.b5be9291.css",
-    "main.js": "/static/js/main.8b4f1aa5.js",
+    "main.css": "/static/css/main.9a50ac33.css",
+    "main.js": "/static/js/main.eab007d6.js",
     "static/media/Hospitality and Tourism Management.jpg": "/static/media/Hospitality and Tourism Management.9dcb96fad8e0ae832a44.jpg",
     "static/media/Engineering and Technology.jpg": "/static/media/Engineering and Technology.9c551140cf07b6c1d04d.jpg",
     "static/media/Visual and Performing Arts.jpg": "/static/media/Visual and Performing Arts.804e8dbb8dc2f67ff13b.jpg",
@@ -24,11 +24,11 @@
     "static/media/logo512.png": "/static/media/logo512.0952c3a42498ac5a5200.png",
     "static/media/studio-icon.png": "/static/media/studio-icon.8d7452a7ff0224577d4e.png",
     "index.html": "/index.html",
-    "main.b5be9291.css.map": "/static/css/main.b5be9291.css.map",
-    "main.8b4f1aa5.js.map": "/static/js/main.8b4f1aa5.js.map"
+    "main.9a50ac33.css.map": "/static/css/main.9a50ac33.css.map",
+    "main.eab007d6.js.map": "/static/js/main.eab007d6.js.map"
   },
   "entrypoints": [
-    "static/css/main.b5be9291.css",
-    "static/js/main.8b4f1aa5.js"
+    "static/css/main.9a50ac33.css",
+    "static/js/main.eab007d6.js"
   ]
 }

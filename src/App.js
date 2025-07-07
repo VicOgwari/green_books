@@ -13,6 +13,7 @@ import Library from "./Pages/Library"
 import ProfilePage from "./Pages/ProfilePage"
 import About from "./Pages/About"
 import Contact from "./Pages/Contact"
+import Careers from "./Pages/Careers"
 import LectureRecorder from "./Pages/LectureRecorder"
 import LectureSharing from "./Pages/LectureSharing"
 import Publisher from "./Pages/Publisher"
@@ -294,6 +295,7 @@ function App() {
             <Route path="/blogs" element={<AllBlogsPage />} />
             <Route path="/developer" element={<Developer />} />
             <Route path="/about" element={<About />} />
+            <Route path="/careers" element={<Careers />} />
             <Route path="/contact" element={<Contact />} />
             <Route path="/publisher" element={<Publisher/>} />
             <Route path="/blogEditor/:blogId?" element={<BlogEditor userId={userId} />} />
