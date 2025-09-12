@@ -44,17 +44,6 @@
 }
 
 
-.add-document-btn {
-  background: linear-gradient(135deg, #bb86fc, #6200ea);
-  color: white;
-  padding: 8px 14px;
-  border: none;
-  border-radius: 6px;
-  font-size: 14px;
-  cursor: pointer;
-  transition: all 0.3s ease;
-}
-
 .add-document-btn:hover {
   background: linear-gradient(135deg, #6200ea, #3700b3);
 }
@@ -77,4 +66,47 @@
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.school-title {
+  font-size: 2rem;
+  font-weight: bold;
+  margin-left: 10px;
+  color: #2c3e50;
+}
+
+.subscribe-btn {
+  background-color: #007bff;
+  color: white;
+  font-size: 1rem;
+  font-weight: 600;
+  padding: 8px 16px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.3s;
+}
+
+.add-document-btn {
+  background: #6200ea;
+  color: white;
+  padding: 8px 16px;
+  border: none;
+  border-radius: 6px;
+  margin-left: 10px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.subscribe-btn:hover {
+  background-color: #0056b3;
 }

@@ -35,6 +35,7 @@ const Publisher = () => {
   const [selectedVideoFile, setSelectedVideoFile] = useState(null);
   const [selectedInstitution, setSelectedInstitution] = useState('');
   const [customInstitution, setCustomInstitution] = useState('');
+  const [selectedUniversity, setSelectedUniversity] = useState('');
   const [mime, setMime] = useState(true);
   const [useAiDesc, setUseAiDesc] = useState(false);
   const [aiOverrodeDesc, setAiOverrodeDesc] = useState(false);
@@ -43,7 +44,7 @@ const Publisher = () => {
   const [description, setDescription] = useState('');
   const [uploadResults, setUploadResults] = useState([]); // holds uploaded file info
   const [finalizing, setFinalizing] = useState(false);
-
+  const [finalize, setFinalize] = useState(false);
 
 
   const universities = [
@@ -125,30 +126,31 @@ const Publisher = () => {
     'application/vnd.ms-powerpoint': 'pptx-icon.png'
   };
 
-    const handleFinalizeUpload = async () => {
-      setFinalizing(true);
-
-      try {
-        for (const result of uploadResults) {
-          await saveMetadataToMongoDB(
-            result.file,
-            result.index,
-            result.downloadURL,
-            result.coverURL,
-            result.fileHash
-          );
-        }
-
-        alert("✅ All documents finalized and saved!");
-        setUploadResults([]); // reset
-        setShowModal(false);
-      } catch (err) {
-        console.error("❌ Finalizing failed:", err);
-        alert("Something went wrong while saving to database.");
-      } finally {
-        setFinalizing(false);
+  const handleFinalizeUpload = async () => {
+    setFinalizing(true);
+    try {
+      for (const result of uploadResults) {
+        await saveMetadataToMongoDB(
+          result.file,
+          result.index,
+          result.downloadURL,
+          result.coverURL,
+          result.fileHash
+        );
       }
-    };
+      alert("✅ All documents finalized and saved!");
+      setUploadResults([]);
+      setShowModal(false);
+      window.location.reload();
+    } catch (err) {
+      console.error("❌ Finalizing failed:", err);
+      alert("Something went wrong while saving to database.");
+    } finally {
+      setFinalizing(false);
+    }
+  };
+
+
   
 
   const handleCustomInstitutionChange = (e) => {
@@ -233,6 +235,7 @@ const Publisher = () => {
           isCourseContent: false,
           backgroundColor: '',
           coverArt: '',
+          useAiDesc: false,
           fileHash: hash // Store file hash
         };
       }));
@@ -321,9 +324,30 @@ const Publisher = () => {
   }
 
   const handleNext = () => {
-    scrollToTop()
-    setCurrentIndex((prevIndex) => Math.min(prevIndex + 1, selectedFiles.length - 1))
-  }
+    scrollToTop();
+
+    setCurrentIndex((prev) => {
+      const nextIndex = Math.min(prev + 1, selectedFiles.length - 1);
+
+      // 🔹 Reset department (or other fields) for the *next* file
+      if (nextIndex !== prev) {
+        const updated = [...fileDetails];
+        updated[nextIndex] = {
+          ...updated[nextIndex],
+          department: "",         // reset to default
+          useAiDesc: true,     // reset AI desc checkbox
+          // description: "",      // uncomment if you also want fresh description
+          // levels: [],           // reset levels if needed
+          isTestPaper: false,   // reset checkboxes if needed
+          isCourseContent: false
+        };
+        setUseAiDesc(true);
+        setFileDetails(updated);
+      }
+
+      return nextIndex;
+    });
+  };
 
   const handleUpload = async (e) => {
     e.preventDefault();
@@ -344,183 +368,320 @@ const Publisher = () => {
       const fileDetail = fileDetails[i];
       
       if (
-        !fileDetail.description || !fileDetail.department ||
-        fileDetail.description.trim() === "" ||
-        fileDetail.department.trim() === "" ||
-        !fileDetail.levels || 
-        fileDetail.levels.length === 0 ||
-        (!fileDetail.isTestPaper && !fileDetail.isCourseContent)
+        (!fileDetail.description || fileDetail.description.trim() === "") &&
+        !fileDetail.useAiDesc // ✅ allow AI desc fallback
       ) {
-        alert(`Please complete all details for file "${selectedFiles[i].name}" before uploading.`);
+        alert(`Please add a description for "${selectedFiles[i].name}" or enable AI description.`);
         return;
       }
+
+      if (!fileDetail.department || fileDetail.department.trim() === "") {
+        alert(`Please select a department for "${selectedFiles[i].name}".`);
+        return;
+      }
+
+      if (!fileDetail.levels || fileDetail.levels.length === 0) {
+        alert(`Please select at least one level for "${selectedFiles[i].name}".`);
+        return;
+      }
+
+      if (!fileDetail.isTestPaper && !fileDetail.isCourseContent) {
+        alert(`Please mark whether "${selectedFiles[i].name}" is a test paper or course content.`);
+        return;
+      }
+
     }
   
     
+    // selectedFiles.forEach((file, index) => {
+    //   const { fileHash } = fileDetails[index];
+    //     // Function to check MongoDB for existing files with the same hash
+    //   const checkDuplicate = async () => {
+    //     const response = await fetch(`${TRIGGER}/api/check-duplicate?fileHash=${fileHash}`);
+    //     if (!response.ok) {
+    //       const errorText = await response.text(); // Get the response as text
+    //       console.error('Error fetching duplicate check:', errorText);
+    //       throw new Error('Failed to check for duplicates');
+    //     }
+        
+    //     const isDuplicate = await response.json();
+    //     console.log(`Duplicate test for: ${file.name}`, isDuplicate);
+    //     return isDuplicate;
+    //   };
+  
+    //   checkDuplicate().then(isDuplicate => {
+    //     if (!isDuplicate) {
+    //       // Proceed with upload if no duplicate is found
+    //       // Create a reference for the file inside "library-documents"
+    //       //const fileRef = ref(documentStorage, `library-documents/${file.name}`);
+    //       const isPdf = file.type === 'application/pdf';
+
+    //       if (!isPdf) {
+    //         setUseAiDesc(false);
+    //         setMime(false);
+    //         alert("Only PDF files are supported for description.");
+    //         return;
+    //       }
+
+    //       const storageRef = ref(storage, `library-document-uploads/${file.name}-${Date.now()}`);
+    //       const uploadTask = uploadBytesResumable(storageRef, file);          
+      
+    //       uploadTask.on(
+    //         "state_changed",
+    //         (snapshot) => {
+    //           setUploading(true);
+    //           setShowModal(false);
+    //           const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
+    //           setUploadProgress((prevProgress) => {
+    //             const updatedProgress = [...prevProgress];
+    //             updatedProgress[index] = { fileName: file.name, progress: Math.round(progress) };
+    //             return updatedProgress;
+    //           });
+    //         },
+    //         (error) => {
+    //           setUploading(false);
+    //           console.error("Upload error:", error);
+    //           alert(`Failed to upload ${file.name}`);
+    //         },
+    //         async () => {
+    //           try {
+    //             const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
+    //             if(fileDetails[index].coverArt){
+    //               const storageRef1 = ref(storage, `document-cover-art/${file.name}-${Date.now()}`);
+    //               const uploadTask1 = uploadBytesResumable(storageRef1, fileDetails[index].coverArt);
+    //               uploadTask1.on("state_changed", (snapshot) => {
+      
+    //               }, (error) => {
+    //                 setUploading(false);
+    //                 console.error("Cover art error:", error);
+    //                 alert(`Cover art upload failure: ${file.name}`);
+    //               }, 
+    //               async () => {
+    //                 try {
+    //                   const coverURL = await getDownloadURL(uploadTask1.snapshot.ref);
+    //                   setUploading(false);
+    //                   try {
+    //                     // 🔥 Get AI-generated description
+    //                     const aiRes = await axios.post(`${TRIGGER}/api/describe-doc`, {
+    //                       fileUrl: downloadURL
+    //                     });
+
+    //                     const aiDescription = aiRes.data.description;
+    //                     const parsedText = aiRes.data.parsedText || "";
+
+    //                     // 📝 Update description for the file
+    //                     if (aiDescription && aiDescription.trim() !== "") {
+    //                       setUserOriginalDesc(fileDetails[currentIndex].description || ""); // store user version
+    //                       setAiOverrodeDesc(true);
+    //                       setDescription(aiDescription);
+
+    //                       const updated = [...fileDetails];
+    //                       updated[currentIndex].description = aiDescription;
+    //                       updated[currentIndex].parsedText = parsedText;
+    //                       setFileDetails(updated);
+    //                     }
+
+
+    //                     setUploadResults(prev => [
+    //                       ...prev,
+    //                       {
+    //                         file,
+    //                         index,
+    //                         downloadURL,
+    //                         coverURL: coverURL || "",
+    //                         fileHash
+    //                       }
+    //                     ]);
+
+    //                     // saveMetadataToMongoDB(file, index, downloadURL, coverURL, fileHash);
+    //                     setUploading(false);
+    //                   } catch (descErr) {
+    //                     console.error("❌ AI description fetch failed:", descErr);
+    //                     setUploading(false);
+    //                     alert("Failed to generate document description.");
+    //                   }
+    //                   // saveMetadataToMongoDB(file, index, downloadURL, coverURL, fileHash); // Save metadata once file is uploaded
+    //                   // setUploading(false);
+    //                 } catch (error) {
+    //                   console.error(`Error fetching cover art URL for ${file.name}:`, error);
+    //                 }
+    //               },)
+    //             } else {
+    //               try {
+    //                 // 🔥 Get AI-generated description
+    //                 const aiRes = await axios.post(`${TRIGGER}/api/describe-doc`, {
+    //                   fileUrl: downloadURL
+    //                 });
+
+    //                 const aiDescription = aiRes.data.description;
+    //                 const parsedText = aiRes.data.parsedText || "";
+
+    //                 if (aiDescription && aiDescription.trim() !== "") {
+    //                   setUserOriginalDesc(fileDetails[currentIndex].description || ""); // store user version
+    //                   setAiOverrodeDesc(true);
+    //                   setDescription(aiDescription);
+
+    //                   const updated = [...fileDetails];
+    //                   updated[currentIndex].description = aiDescription;
+    //                   updated[currentIndex].parsedText = parsedText; 
+    //                   setFileDetails(updated);
+    //                 }
+
+    //                 setUploadResults(prev => [
+    //                   ...prev,
+    //                   {
+    //                     file,
+    //                     index,
+    //                     downloadURL,
+    //                     coverURL: "",
+    //                     fileHash
+    //                   }
+    //                 ]);
+
+    //                 // 🧾 Proceed to save metadata
+    //                 // saveMetadataToMongoDB(file, index, downloadURL, "", fileHash);
+    //                 setUploading(false);
+    //               } catch (descErr) {
+    //                 console.error("❌ AI description fetch failed:", descErr);
+    //                 alert("Failed to generate document description.");
+    //               }
+    //               // saveMetadataToMongoDB(file, index, downloadURL, "", fileHash); // Save metadata once file is uploaded
+    //               // setUploading(false);
+    //             }
+    //           } catch (error) {
+    //             console.error(`Error fetching download URL for ${file.name}:`, error);
+    //           }
+    //         },
+            
+    //       );
+    //     } else {
+    //       alert(`Duplicate file detected for ${file.name}, skipping upload.`);
+    //       console.log(`Duplicate file detected for ${file.name}, skipping upload.`);
+    //     }
+    //   });
+      
+    //   });
+
     selectedFiles.forEach((file, index) => {
       const { fileHash } = fileDetails[index];
-        // Function to check MongoDB for existing files with the same hash
+
       const checkDuplicate = async () => {
         const response = await fetch(`${TRIGGER}/api/check-duplicate?fileHash=${fileHash}`);
         if (!response.ok) {
-          const errorText = await response.text(); // Get the response as text
+          const errorText = await response.text();
           console.error('Error fetching duplicate check:', errorText);
           throw new Error('Failed to check for duplicates');
         }
-        
-        const isDuplicate = await response.json();
-        console.log(`Duplicate test for: ${file.name}`, isDuplicate);
-        return isDuplicate;
+
+        return await response.json(); // Now returns { duplicate: true/false, documentId?, fileUrl?, title? }
       };
-  
-      checkDuplicate().then(isDuplicate => {
-        if (!isDuplicate) {
-          // Proceed with upload if no duplicate is found
-          // Create a reference for the file inside "library-documents"
-          //const fileRef = ref(documentStorage, `library-documents/${file.name}`);
-          const isPdf = file.type === 'application/pdf';
 
-          if (!isPdf) {
-            setUseAiDesc(false);
-            setMime(false);
-            alert("Only PDF files are supported for description.");
-            return;
+      checkDuplicate().then(async (result) => {
+        if (result.duplicate) {
+          const view = window.confirm(`⚠️ ${file.name} already exists.\n\nDo you want to view the existing document?`);
+          if (view && result.documentId) {
+            window.open(`/document/${result.documentId}`, '_blank');
           }
-
-          const storageRef = ref(storage, `library-document-uploads/${file.name}-${Date.now()}`);
-          const uploadTask = uploadBytesResumable(storageRef, file);          
-      
-          uploadTask.on(
-            "state_changed",
-            (snapshot) => {
-              setUploading(true);
-              setShowModal(false);
-              const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-              setUploadProgress((prevProgress) => {
-                const updatedProgress = [...prevProgress];
-                updatedProgress[index] = { fileName: file.name, progress: Math.round(progress) };
-                return updatedProgress;
-              });
-            },
-            (error) => {
-              setUploading(false);
-              console.error("Upload error:", error);
-              alert(`Failed to upload ${file.name}`);
-            },
-            async () => {
-              try {
-                const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
-                if(fileDetails[index].coverArt){
-                  const storageRef1 = ref(storage, `document-cover-art/${file.name}-${Date.now()}`);
-                  const uploadTask1 = uploadBytesResumable(storageRef1, fileDetails[index].coverArt);
-                  uploadTask1.on("state_changed", (snapshot) => {
-      
-                  }, (error) => {
-                    setUploading(false);
-                    console.error("Cover art error:", error);
-                    alert(`Cover art upload failure: ${file.name}`);
-                  }, 
-                  async () => {
-                    try {
-                      const coverURL = await getDownloadURL(uploadTask1.snapshot.ref);
-                      setUploading(false);
-                      try {
-                        // 🔥 Get AI-generated description
-                        const aiRes = await axios.post(`${TRIGGER}/api/describe-doc`, {
-                          fileUrl: downloadURL
-                        });
-
-                        const aiDescription = aiRes.data.description;
-
-                        // 📝 Update description for the file
-                        if (aiDescription && aiDescription.trim() !== "") {
-                          setUserOriginalDesc(fileDetails[currentIndex].description || ""); // store user version
-                          setAiOverrodeDesc(true);
-                          setDescription(aiDescription);
-
-                          const updated = [...fileDetails];
-                          updated[currentIndex].description = aiDescription;
-                          setFileDetails(updated);
-                        }
-
-
-                        setUploadResults(prev => [
-                          ...prev,
-                          {
-                            file,
-                            index,
-                            downloadURL,
-                            coverURL: coverURL || "",
-                            fileHash
-                          }
-                        ]);
-
-                        // saveMetadataToMongoDB(file, index, downloadURL, coverURL, fileHash);
-                        setUploading(false);
-                      } catch (descErr) {
-                        console.error("❌ AI description fetch failed:", descErr);
-                        setUploading(false);
-                        alert("Failed to generate document description.");
-                      }
-                      // saveMetadataToMongoDB(file, index, downloadURL, coverURL, fileHash); // Save metadata once file is uploaded
-                      // setUploading(false);
-                    } catch (error) {
-                      console.error(`Error fetching cover art URL for ${file.name}:`, error);
-                    }
-                  },)
-                } else {
-                  try {
-                    // 🔥 Get AI-generated description
-                    const aiRes = await axios.post(`${TRIGGER}/api/describe-doc`, {
-                      fileUrl: downloadURL
-                    });
-
-                    const aiDescription = aiRes.data.description;
-
-                    if (aiDescription && aiDescription.trim() !== "") {
-                      setUserOriginalDesc(fileDetails[currentIndex].description || ""); // store user version
-                      setAiOverrodeDesc(true);
-                      setDescription(aiDescription);
-
-                      const updated = [...fileDetails];
-                      updated[currentIndex].description = aiDescription;
-                      setFileDetails(updated);
-                    }
-
-                    setUploadResults(prev => [
-                      ...prev,
-                      {
-                        file,
-                        index,
-                        downloadURL,
-                        coverURL: "",
-                        fileHash
-                      }
-                    ]);
-
-                    // 🧾 Proceed to save metadata
-                    // saveMetadataToMongoDB(file, index, downloadURL, "", fileHash);
-                    setUploading(false);
-                  } catch (descErr) {
-                    console.error("❌ AI description fetch failed:", descErr);
-                    alert("Failed to generate document description.");
-                  }
-                  // saveMetadataToMongoDB(file, index, downloadURL, "", fileHash); // Save metadata once file is uploaded
-                  // setUploading(false);
-                }
-              } catch (error) {
-                console.error(`Error fetching download URL for ${file.name}:`, error);
-              }
-            },
-            
-          );
-        } else {
-          alert(`Duplicate file detected for ${file.name}, skipping upload.`);
-          console.log(`Duplicate file detected for ${file.name}, skipping upload.`);
+          console.log(`🛑 Skipping upload for duplicate file: ${file.name}`);
+          return; // Stop processing this file
         }
+
+        // ✅ Proceed if no duplicate
+        const isPdf = file.type === 'application/pdf';
+        if (!isPdf) {
+          setUseAiDesc(false);
+          setMime(false);
+          alert("Only PDF files are supported for description.");
+          return;
+        }
+
+        const storageRef = ref(storage, `library-document-uploads/${file.name}-${Date.now()}`);
+        const uploadTask = uploadBytesResumable(storageRef, file);
+
+        uploadTask.on(
+          "state_changed",
+          (snapshot) => {
+            setUploading(true);
+            setShowModal(false);
+            const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
+            setUploadProgress((prevProgress) => {
+              const updated = [...prevProgress];
+              updated[index] = { fileName: file.name, progress: Math.round(progress) };
+              return updated;
+            });
+          },
+          (error) => {
+            setUploading(false);
+            console.error("Upload error:", error);
+            alert(`Failed to upload ${file.name}`);
+          },
+          async () => {
+            try {
+              const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
+
+              // ✅ Optional Cover Art Upload
+              const handleCoverUpload = async () => {
+                if (!fileDetails[index].coverArt) return "";
+
+                const coverRef = ref(storage, `document-cover-art/${file.name}-${Date.now()}`);
+                const coverTask = uploadBytesResumable(coverRef, fileDetails[index].coverArt);
+
+                return new Promise((resolve, reject) => {
+                  coverTask.on("state_changed", null,
+                    (error) => reject(error),
+                    async () => {
+                      const url = await getDownloadURL(coverTask.snapshot.ref);
+                      resolve(url);
+                    }
+                  );
+                });
+              };
+
+              const coverURL = await handleCoverUpload();
+
+              // ✅ Get AI Description
+              try {
+                const aiRes = await axios.post(`${TRIGGER}/api/describe-doc`, {
+                  fileUrl: downloadURL
+                });
+
+                const aiDescription = aiRes.data.description;
+                const parsedText = aiRes.data.parsedText || "";
+
+                if (aiDescription && aiDescription.trim() !== "") {
+                  setUserOriginalDesc(fileDetails[index].description || "");
+                  setAiOverrodeDesc(true);
+                  setDescription(aiDescription);
+
+                  const updated = [...fileDetails];
+                  updated[index].description = aiDescription;
+                  updated[index].parsedText = parsedText;
+                  setFileDetails(updated);
+                }
+
+                setUploadResults((prev) => [
+                  ...prev,
+                  {
+                    file,
+                    index,
+                    downloadURL,
+                    coverURL,
+                    fileHash
+                  }
+                ]);
+
+              } catch (descErr) {
+                console.error("❌ AI description fetch failed:", descErr);
+                alert("AI failed to generate description.");
+              }
+            } catch (error) {
+              console.error(`Error fetching download URL for ${file.name}:`, error);
+            }
+            setUploading(false);
+          }
+        );
       });
-      
-      });
+    });
   };
   
   
@@ -558,12 +719,11 @@ const Publisher = () => {
   const saveMetadataToMongoDB = async (file, index, downloadURL, coverUrl, fileHash) => {
     // Create a JavaScript object to hold the data
     const token = localStorage.getItem('token');
-    const institution = localStorage.getItem('university');
 
     const metadata = {
       publisherId: userId,
       publisher: userName,
-      institution: institution,
+      institution: selectedUniversity,
       title: file.name,
       fileHash: fileHash,
       description: fileDetails[index].description,
@@ -590,6 +750,14 @@ const Publisher = () => {
   
       if (response.status === 200 || response.status === 201) {
         console.log(`${file.name} metadata saved successfully`);
+        const schoolTopic = `${selectedSchool.toLowerCase()}`;
+        await sendNotificationToTopic(
+          [selectedDepartment, schoolTopic],
+          `📚 New ${schoolTopic} Book!`,
+          `${metadata.publisher} uploaded "${metadata.title}" inside the "${selectedDepartment}" department.`,
+          `https://greenbooks.co.ke/document/${response.data._id}`
+        );
+
         alert('Documents uploaded successfully');
         setSelectedFiles([]);
         setFileDetails([]);
@@ -623,23 +791,46 @@ const Publisher = () => {
     window.open(`/blogEditor`, '_blank');
   };
 
-   const handleAiCheckboxChange = (e) => {
-      if (mime) {
-        const checked = e.target.checked;
-        setUseAiDesc(checked);
+  const handleAiCheckboxChange = (e) => {
+    if (mime) {
+      const checked = e.target.checked;
+      setUseAiDesc(checked);
 
-        const updated = [...fileDetails];
-        updated[currentIndex].description = checked ? "To be described by GB AI..." : "";
-        setDescription(updated[currentIndex].description);
-        setFileDetails(updated);
-      }else {
-        alert("Only PDF files are supported for AI description.");
-        e.target.checked = false; // Uncheck the box if not a PDF
-        setUseAiDesc(false);
+      const updated = [...fileDetails];
+      updated[currentIndex].useAiDesc = checked; // ✅ mark it
+
+      updated[currentIndex].description = checked
+        ? "To be described by GB AI..."
+        : "";
+
+      setDescription(updated[currentIndex].description);
+      setFileDetails(updated);
+    } else {
+      alert("Only PDF files are supported for AI description.");
+      e.target.checked = false;
+      setUseAiDesc(false);
+    }
+  };
+
+  const sendNotificationToTopic = async (topics, title, body, url = "") => {
+    try {
+      const response = await axios.post(
+        `${TRIGGER}/notify/book`,
+        { topics: Array.isArray(topics) ? topics : [topics], title, body, url },
+        { headers: { "Content-Type": "application/json" } }
+      );
+
+      if (response.status === 200) {
+        const topicsList = Array.isArray(topics) ? topics.join(", ") : topics;
+        console.log(`Notification sent to topic(s): ${topicsList}`);
+      } else {
+        console.error("Failed to send notification", response.data);
       }
-    };
-  
-   
+    } catch (error) {
+      console.error("Error sending notification to topic(s):", error);
+    }
+  };
+
 
     return (
         <div className="publisher-container">
@@ -689,6 +880,10 @@ const Publisher = () => {
                 key={fileName}
                 fileName={fileName}
                 progress={progress}
+                description={fileDetails[index]?.description} // show generated desc
+                finalizing={finalizing}
+                final={uploading}
+                onFinalize={handleFinalizeUpload} 
                 onDismiss={() => handleDismiss(fileName)}
               />
             ))
@@ -753,9 +948,102 @@ s
                   <h3 style={{ color: 'white', backgroundColor: 'black', padding: '10px' }}>
                     {selectedFiles[currentIndex].name}
                   </h3>
-                  <p style={{ color: 'aquamarine' }}>
-                    Note: All selected documents are published in one school at a time.
-                  </p>
+                  
+                  <p style={{color: 'aquamarine'}}>Uploads are done one institution and school at a time.</p>
+                  <h4 style={{ color: 'aquamarine' }}>
+                    {`Describe this document: "${selectedFiles[currentIndex].name}"`}
+                  </h4>
+
+                  {/* University Selector */}
+                  <label style={{display: 'block', marginBottom: '8px', marginTop: '20px', fontWeight: 'bold'}}>Select Your University:</label>
+                  <select
+                    value={selectedUniversity}
+                    onChange={(e) => setSelectedUniversity(e.target.value)}
+                    required
+                  >
+                    <option value="">-select option-</option>
+
+                    <optgroup label="🏛️ Public Universities">
+                      <option value="University of Nairobi (UoN)">University of Nairobi (UoN) – Nairobi</option>
+                      <option value="Kenyatta University (KU)">Kenyatta University (KU) – Nairobi</option>
+                      <option value="Moi University">Moi University – Eldoret</option>
+                      <option value="Jomo Kenyatta University of Agriculture and Technology (JKUAT)">JKUAT – Juja</option>
+                      <option value="Egerton University">Egerton University – Njoro, Nakuru</option>
+                      <option value="Maseno University">Maseno University – Maseno</option>
+                      <option value="Masinde Muliro University (MMUST)">MMUST – Kakamega</option>
+                      <option value="Technical University of Kenya (TUK)">TUK – Nairobi</option>
+                      <option value="Multimedia University of Kenya">Multimedia University – Nairobi</option>
+                      <option value="Dedan Kimathi University (DeKUT)">DeKUT – Nyeri</option>
+                      <option value="Meru University of Science and Technology">Meru University – Meru</option>
+                      <option value="Pwani University">Pwani University – Kilifi</option>
+                      <option value="South Eastern Kenya University (SEKU)">SEKU – Kitui</option>
+                      <option value="Laikipia University">Laikipia University – Nyahururu</option>
+                      <option value="Chuka University">Chuka University – Chuka</option>
+                      <option value="Kisii University">Kisii University – Kisii</option>
+                      <option value="Rongo University">Rongo University – Migori County</option>
+                      <option value="University of Eldoret">University of Eldoret – Eldoret</option>
+                      <option value="Taita Taveta University">Taita Taveta University – Voi</option>
+                      <option value="Karatina University">Karatina University – Karatina</option>
+                    </optgroup>
+
+                    <optgroup label="🏛️ Private Universities">
+                      <option value="Strathmore University">Strathmore University – Nairobi</option>
+                      <option value="USIU-Africa">USIU-Africa – Nairobi</option>
+                      <option value="Daystar University">Daystar University – Nairobi/Athi River</option>
+                      <option value="Mount Kenya University (MKU)">MKU – Thika</option>
+                      <option value="Catholic University of Eastern Africa (CUEA)">CUEA – Nairobi</option>
+                      <option value="Kenya Methodist University (KeMU)">KeMU – Meru/Nairobi</option>
+                      <option value="Africa Nazarene University (ANU)">ANU – Ongata Rongai</option>
+                      <option value="Scott Christian University">Scott Christian University – Machakos</option>
+                      <option value="Adventist University of Africa">Adventist University – Nairobi</option>
+                      <option value="Kabarak University">Kabarak University – Nakuru</option>
+                    </optgroup>
+
+                    <optgroup label="🏫 Technical Universities and Polytechnics">
+                      <option value="Technical University of Mombasa (TUM)">TUM – Mombasa</option>
+                      <option value="Kenya Technical Trainers College (KTTC)">KTTC – Nairobi</option>
+                      <option value="Kisumu National Polytechnic">Kisumu National Polytechnic – Kisumu</option>
+                      <option value="Eldoret National Polytechnic">Eldoret National Polytechnic – Eldoret</option>
+                      <option value="Kenya Coast National Polytechnic">Kenya Coast National Polytechnic – Mombasa</option>
+                      <option value="Meru National Polytechnic">Meru National Polytechnic – Meru</option>
+                      <option value="Kabete National Polytechnic">Kabete National Polytechnic – Nairobi</option>
+                      <option value="Nyeri National Polytechnic">Nyeri National Polytechnic – Nyeri</option>
+                      <option value="Rift Valley Technical Training Institute (RVTTI)">RVTTI – Eldoret</option>
+                      <option value="Thika Technical Training Institute">Thika TTI – Thika</option>
+                      <option value="Kiambu Institute of Science and Technology (KIST)">KIST – Kiambu</option>
+                    </optgroup>
+
+                    <optgroup label="🏫 Teacher Training Colleges (TTCs)">
+                      <option value="Kenyatta University School of Education">Kenyatta University – School of Education</option>
+                      <option value="Kagumo Teachers College">Kagumo Teachers College – Nyeri</option>
+                      <option value="Machakos Teachers College">Machakos Teachers College – Machakos</option>
+                      <option value="Asumbi Teachers College">Asumbi Teachers College – Homa Bay</option>
+                      <option value="Shanzu Teachers College">Shanzu Teachers College – Mombasa</option>
+                      <option value="Egoji Teachers College">Egoji Teachers College – Meru</option>
+                      <option value="Baringo Teachers Training College">Baringo TTC – Baringo</option>
+                    </optgroup>
+
+                    <optgroup label="🏫 Medical Training Colleges">
+                      <option value="Kenya Medical Training College (KMTC)">KMTC – 70+ campuses</option>
+                      <option value="Outspan Medical College">Outspan Medical College – Nyeri</option>
+                      <option value="Karen Hospital Medical Training College">Karen Hospital MTC – Nairobi</option>
+                      <option value="PCEA Chogoria School of Nursing">PCEA Chogoria Nursing – Tharaka Nithi</option>
+                      <option value="Aga Khan University School of Nursing and Midwifery">Aga Khan Nursing – Nairobi</option>
+                    </optgroup>
+
+                    <optgroup label="🏫 Hospitality, ICT, and Specialized Institutions">
+                      <option value="Kenya Utalii College">Kenya Utalii College – Nairobi</option>
+                      <option value="Institute of Advanced Technology (IAT)">IAT – Nairobi & branches</option>
+                      <option value="Zetech University">Zetech University – Nairobi</option>
+                      <option value="Riara University">Riara University – Nairobi</option>
+                      <option value="Gretsa University">Gretsa University – Thika</option>
+                      <option value="East African School of Aviation">East African School of Aviation – Nairobi</option>
+                      <option value="Kenya Institute of Mass Communication (KIMC)">KIMC – Nairobi</option>
+                      <option value="Kenya School of Law">Kenya School of Law – Karen</option>
+                      <option value="Kenya Institute of Management (KIM)">KIM – Nationwide</option>
+                      <option value="Tangaza University College">Tangaza University College – Nairobi</option>
+                    </optgroup>
+                  </select>
 
                   {/* School Selection */}
                   <h2 style={{ color: 'white', marginTop: '20px' }}>Select School:</h2>
@@ -797,9 +1085,7 @@ s
                           alt="icon" 
                           className="document-icon"
                         />
-                        <h4 style={{ color: 'aquamarine' }}>
-                          {`Describe this document: "${selectedFiles[currentIndex].name}"`}
-                        </h4>
+                        
                         <div>
                           <label style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "10px" }}>
                             <input
@@ -966,7 +1252,7 @@ s
                    {uploadResults.length > 0 && (
                     <button
                       type="button"
-                      onClick={handleFinalizeUpload}
+                      onClick={handleFinalizeUpload(selectedFiles[currentIndex].name)}
                       disabled={finalizing}
                       style={{
                         backgroundColor: finalizing ? "#999" : "#28a745",

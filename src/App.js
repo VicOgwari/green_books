@@ -1,6 +1,6 @@
 import Header from "./Header"
 import Footer from "./Footer"
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import DepartmentShelf from "./DepartmentShelf"
 import { BrowserRouter, Routes, Route, useParams, useLocation } from "react-router-dom"
 import Studio from "./Pages/Studio"
@@ -8,6 +8,7 @@ import NotFound from "./Pages/NotFound"
 import BlogEditor from "./Pages/BlogEditor"
 import AllBlogsPage from "./Pages/AllBlogsPage"
 import Home from "./Home"
+import UsersGrid from "./Pages/UsersGrid"
 import DocumentViewer from "./Pages/DocumentViewer"
 import Library from "./Pages/Library"
 import ProfilePage from "./Pages/ProfilePage"
@@ -44,6 +45,7 @@ import Visual from "./Assets/Visual and Performing Arts.jpg"
 import Applied from "./Assets/applied human sciences.jpg"
 import PublicHealth from "./Assets/Public Health.jpg"
 import PureApplied from "./Assets/pure and applied science.jpg"
+import useQRTracker from "./useQRTracker";
 
 
 
@@ -64,67 +66,84 @@ function App() {
   const studioId = location.pathname.includes("/lecture-sharing/") ? `lecture-${title}` : null;
 
 
+  useQRTracker();
+
+  const deferredPromptRef = useRef(null);
 
   useEffect(() => {
-    window.addEventListener("beforeinstallprompt", (event) => {
-      event.preventDefault(); 
-      setInstallPrompt(event);
-    });
+      // 🔍 Initial check on mount
+    const isRunningStandalone =
+      window.matchMedia("(display-mode: standalone)").matches ||
+      window.navigator.standalone === true;
+
+    if (isRunningStandalone) {
+      console.log("📱 App is already installed and running standalone");
+      setIsInstalled(true);
+    } else {
+      console.log("🌐 App is not installed yet");
+    }
+
+    const handler = (event) => {
+      event.preventDefault();
+      deferredPromptRef.current = event;
+      setInstallPrompt(event); // update state so button shows
+      console.log("💾 'beforeinstallprompt' event captured");
+    };
+
+    window.addEventListener("beforeinstallprompt", handler);
 
     window.addEventListener("appinstalled", () => {
       setIsInstalled(true);
+      setInstallPrompt(null); // hide button
+      deferredPromptRef.current = null;
     });
 
     if (token) {
-      const decoded = jwtDecode(token);
-      setIsSignedIn(true);
-      setUserId(decoded.userId);
-      // fetchUserData(userId);
-    }
+        const decoded = jwtDecode(token);
+        setIsSignedIn(true);
+        setUserId(decoded.userId);
+        // fetchUserData(userId);
+      }
+
+    return () => {
+      window.removeEventListener("beforeinstallprompt", handler);
+    };
   }, []);
 
-  const handleInstall = () => {
+
+  
+  const handleInstall = async () => {
     if (isSignedIn) {
       if (installPrompt) {
         installPrompt.prompt();
-        installPrompt.userChoice.then(async (choice) => {
-          if (choice.outcome === "accepted") {
-            console.log("User installed the app.");
-            await fetch(`${TRIGGER}/api/general-data/increment-install`, {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                Authorization: `Bearer ${token}`,
-              },
-              body: JSON.stringify({ userId }),
-            });
-            
-          }
-        });
+
+        const choice = await installPrompt.userChoice;
+        if (choice.outcome === "accepted") {
+          console.log("✅ User installed the app");
+
+          await fetch(`${TRIGGER}/api/general-data/increment-install`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({ userId }),
+          });
+        }
+
+        // Clear prompt after use
+        setInstallPrompt(null);
+        deferredPromptRef.current = null;
       }
     } else {
-       if (window.confirm("Please sign in to install the app. Would you like to sign in now?")) {
+      if (
+        window.confirm(
+          "Please sign in to install the app. Would you like to sign in now?"
+        )
+      ) {
         setIsModalOpen(true);
       }
     }
-
-    // if (installPrompt) {
-    //     installPrompt.prompt();
-    //     installPrompt.userChoice.then(async (choice) => {
-    //       if (choice.outcome === "accepted") {
-    //         console.log("User installed the app.");
-    //         await fetch(`${TRIGGER}/api/general-data/increment-install`, {
-    //           method: 'POST',
-    //           headers: {
-    //             'Content-Type': 'application/json',
-    //             Authorization: `Bearer ${token}`,
-    //           },
-    //           body: JSON.stringify({ userId }),
-    //         });
-            
-    //       }
-    //     });
-    //   }
   };
    
   // const fetchUserData = async (userId) => {
@@ -289,7 +308,7 @@ function App() {
         {isModalOpen && <SignIn closeModal={() => setIsModalOpen(false)} />}
 
         <Routes>
-            <Route exact path="/" element={<Home schools={schools}/>} />
+            <Route exact path="/" element={<Home schools={schools} userId={userId}/>} />
             <Route path="/library" element={<Library schools={schools}/>} />
             <Route path="/studio" element={<Studio />} />
             <Route path="/blogs" element={<AllBlogsPage />} />
@@ -301,6 +320,8 @@ function App() {
             <Route path="/blogEditor/:blogId?" element={<BlogEditor userId={userId} />} />
             <Route path="/blog-post/:slugAndId" element={<BlogPostView />} />
             <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/profile/:userId/followers" element={<UsersGrid type="followers" />} />
+            <Route path="/profile/:userId/following" element={<UsersGrid type="following" />} />
             <Route path="/privacy-policy" element={<PrivacyPolicy />} />
             <Route path="/terms-of-service" element={<TermsOfService />} />
             <Route path="/edit-profile" element={<EditProfilePage/>} />

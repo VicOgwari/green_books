@@ -24,11 +24,13 @@ export const requestPermission = async () => {
   if (permission === "granted") {
     console.log("Notification permission granted.");
     getToken(messaging, {
-      vapidKey: "BEdXvEH_sgIdrTEmUDWXkcSs49cABf-HRosXlGYajkaMsfs-cTMJ06l4PGNcFpWrVtL44py-g7Y5kYPVJx4rDEg", // Get from Firebase Cloud Messaging
+      vapidKey: process.env.REACT_APP_FIREBASE_VAPID_KEY, 
     })
       .then((currentToken) => {
         if (currentToken) {
           console.log("FCM Token:", currentToken);
+          localStorage.setItem("fcmToken", currentToken);
+
           // Send token to your backend
         } else {
           console.log("No registration token available.");
@@ -43,10 +45,17 @@ export const requestPermission = async () => {
 };
 
 // Listen for messages when the app is in the foreground
+// Listen for messages when the app is in the foreground
 onMessage(messaging, (payload) => {
-  console.log("Message received: ", payload);
-  alert(`New Notification: ${payload.notification.title}`);
+  console.log("📩 Message received: ", payload);
+
+  // Prefer notification if available
+  const title = payload.notification?.title || payload.data?.title || "New Notification";
+  const body = payload.notification?.body || payload.data?.body || "";
+
+  alert(`New notification: ${title}\n${body}`);
 });
+
 
 const analytics = getAnalytics(app);
 

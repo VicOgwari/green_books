@@ -15,7 +15,7 @@ const userSchema = new mongoose.Schema({
   videosContributed: { type: Number, default: 0 },
   badges: { type: Number, default: 0 },
   recentActivity: [{ title: String, date: Date }],
-
+  aiTokens: { type: Number, default: 25 },
   // Authentication-related fields
   googleId: { type: String, unique: true, sparse: true }, // Sparse allows it to be optional
   passwordHash: { type: String }, // For password-based sign-in

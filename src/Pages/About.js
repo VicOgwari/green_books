@@ -7,7 +7,7 @@ const About = () => {
       <h1>📘 About Green Books</h1>
 
       <p>
-        Green Books is an open knowledge platform built to democratize access to
+        Green Books Techoversity is an open knowledge platform built to democratize access to
         university-level learning materials. Whether you're a student, lecturer,
         or lifelong learner, we believe educational content should be openly
         available and preserved for future generations.

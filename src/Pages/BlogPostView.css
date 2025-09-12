@@ -109,3 +109,120 @@
   background: #65f668;
   color: #0d1b2a;
 }
+
+.similar-posts-section {
+  margin: 40px 0;
+}
+
+.similar-posts-section h2 {
+  margin-bottom: 15px;
+}
+
+.similar-posts-scroll {
+  display: flex;
+  overflow-x: auto;
+  gap: 15px;
+  padding-bottom: 10px;
+  scrollbar-width: thin;
+}
+
+.similar-posts-scroll::-webkit-scrollbar {
+  height: 8px;
+}
+
+.similar-posts-scroll::-webkit-scrollbar-thumb {
+  background: #bbb;
+  border-radius: 10px;
+}
+
+
+.hero-btn {
+  background: linear-gradient(135deg, #6a11cb, #2575fc);
+  color: white;
+  font-size: 16px;
+  font-weight: bold;
+  width: 300px;
+  padding: 12px 25px;
+  border: none;
+  border-radius: 25px;
+  cursor: pointer;
+  transition: all 0.3s ease-in-out;
+}
+
+.hero-btn:hover {
+  background: linear-gradient(135deg, #2575fc, #6a11cb);
+  transform: scale(1.05);
+  box-shadow: 0px 6px 10px rgba(0, 0, 0, 0.2);
+}
+
+
+.similar-post-card {
+  width: 220px; /* narrower, consistent grid feel */
+  background: #fff;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  display: flex;
+  flex-direction: column;
+}
+
+.similar-post-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 6px 16px rgba(0,0,0,0.12);
+}
+
+.similar-post-image-wrapper {
+  width: 100%;
+  height: 140px; /* fixed height for consistency */
+  overflow: hidden;
+}
+
+.similar-post-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover; /* crop nicely */
+  display: block;
+}
+
+.similar-post-content {
+  padding: 12px 14px;
+  flex: 1;
+}
+
+.similar-post-title {
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 0 0 6px;
+  color: #333;
+  line-height: 1.4;
+}
+
+.similar-post-meta {
+  font-size: 0.85rem;
+  color: #666;
+}
+
+.blog-title-subscribe {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.subscribe-btn {
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-weight: bold;
+  cursor: pointer;
+  border: none;
+  background: #7dfa72;
+  color: black;
+  transition: 0.3s ease;
+}
+
+.subscribe-btn.subscribed {
+  background: #ff6b6b;
+  color: white;
+}

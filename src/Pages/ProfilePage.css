@@ -9,7 +9,7 @@
 /* Sidebar - Occupies 25% of the screen */
 .profile-sidebar-container {
   width: 25%;
-  min-width: 300px; /* Ensures it doesn’t shrink too much */
+  min-width: 300px;
   background-color: #1b263b;
   color: white;
   padding: 20px;
@@ -17,29 +17,73 @@
   overflow-y: auto;
 }
 
+.profile-sidebar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.profile-header {
+  margin-bottom: 20px;
+}
+
+.profile-image {
+  border-radius: 50%;
+  width: 120px;
+  height: 120px;
+  object-fit: cover;
+  margin-bottom: 10px;
+}
+
+.follow-btn {
+  margin-top: 10px;
+  padding: 8px 16px;
+  border-radius: 20px;
+  border: none;
+  cursor: pointer;
+  background: #0077ff;
+  color: white;
+  font-weight: bold;
+}
+
+.follow-btn.unfollow {
+  background: #e63946;
+}
+
+.followers-count {
+  margin-top: 5px;
+  font-size: 14px;
+  color: #ddd;
+}
+
 /* Contribution Section - Occupies the rest of the screen */
 .profile-main-content {
   flex-grow: 1;
   padding: 20px;
   overflow-y: auto;
+  color: white;
 }
 
 /* Responsive Layout for Mobile */
 @media (max-width: 768px) {
   .profile-page {
-      flex-direction: column;
-      height: auto;
+    flex-direction: column;
+    height: auto;
+    align-items: center;
+    justify-content: center;
   }
 
   .profile-sidebar-container {
-      width: 100%;
-      min-width: unset;
-      box-shadow: none;
-      padding-bottom: 10px;
+    width: 100%;
+    min-width: unset;
+    box-shadow: none;
+    padding: 20px;
+    text-align: center;
   }
 
   .profile-main-content {
-      width: 100%;
-      padding: 10px;
+    width: 100%;
+    padding: 15px;
   }
 }

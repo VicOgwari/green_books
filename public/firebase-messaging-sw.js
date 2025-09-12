@@ -1,6 +1,6 @@
-// Import Firebase SDKs inside the Service Worker
-importScripts("https://www.gstatic.com/firebasejs/10.4.0/firebase-app-compat.js");
-importScripts("https://www.gstatic.com/firebasejs/10.4.0/firebase-messaging-compat.js");
+// Update the version number in the URLs
+importScripts("https://www.gstatic.com/firebasejs/12.2.1/firebase-app-compat.js");
+importScripts("https://www.gstatic.com/firebasejs/12.2.1/firebase-messaging-compat.js");
 
 // Initialize Firebase
 firebase.initializeApp({
@@ -13,17 +13,17 @@ firebase.initializeApp({
   measurementId: "G-N80220S8TZ"
 });
 
-// Get Firebase Messaging
+// Retrieve Firebase Messaging
 const messaging = firebase.messaging();
 
-// Handle Background Messages
+// Handle background messages
 messaging.onBackgroundMessage((payload) => {
   console.log("📩 Received background message: ", payload);
 
   const notificationTitle = payload.notification?.title || "Green Books";
   const notificationOptions = {
     body: payload.notification?.body || "You have a new notification!",
-    icon: "/logo512.png", // Make sure this exists in the `public` folder
+    icon: "/logo512.png",
   };
 
   self.registration.showNotification(notificationTitle, notificationOptions);

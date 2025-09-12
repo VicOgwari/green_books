@@ -1,7 +1,8 @@
 {
   "files": {
-    "main.css": "/static/css/main.9a50ac33.css",
-    "main.js": "/static/js/main.eab007d6.js",
+    "main.css": "/static/css/main.a7f92cd6.css",
+    "main.js": "/static/js/main.855efcfb.js",
+    "static/js/124.0135f7e6.chunk.js": "/static/js/124.0135f7e6.chunk.js",
     "static/media/Hospitality and Tourism Management.jpg": "/static/media/Hospitality and Tourism Management.9dcb96fad8e0ae832a44.jpg",
     "static/media/Engineering and Technology.jpg": "/static/media/Engineering and Technology.9c551140cf07b6c1d04d.jpg",
     "static/media/Visual and Performing Arts.jpg": "/static/media/Visual and Performing Arts.804e8dbb8dc2f67ff13b.jpg",
@@ -21,14 +22,16 @@
     "static/media/Education.jpg": "/static/media/Education.5c996241d10f2f8f7dfb.jpg",
     "static/media/Business.jpg": "/static/media/Business.c212800dac311f22fabc.jpg",
     "static/media/typing-sound.mp3": "/static/media/typing-sound.3a7e3739a048bdd5ec49.mp3",
+    "static/media/green_books.jpg": "/static/media/green_books.7421246e99448e51864c.jpg",
     "static/media/logo512.png": "/static/media/logo512.0952c3a42498ac5a5200.png",
     "static/media/studio-icon.png": "/static/media/studio-icon.8d7452a7ff0224577d4e.png",
     "index.html": "/index.html",
-    "main.9a50ac33.css.map": "/static/css/main.9a50ac33.css.map",
-    "main.eab007d6.js.map": "/static/js/main.eab007d6.js.map"
+    "main.a7f92cd6.css.map": "/static/css/main.a7f92cd6.css.map",
+    "main.855efcfb.js.map": "/static/js/main.855efcfb.js.map",
+    "124.0135f7e6.chunk.js.map": "/static/js/124.0135f7e6.chunk.js.map"
   },
   "entrypoints": [
-    "static/css/main.9a50ac33.css",
-    "static/js/main.eab007d6.js"
+    "static/css/main.a7f92cd6.css",
+    "static/js/main.855efcfb.js"
   ]
 }

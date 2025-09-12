@@ -43,8 +43,8 @@ const Developer = () => {
           <a href="https://github.com/VicOgwari" className="dev-btn" target="_blank" rel="noopener noreferrer">🐙 GitHub</a>
           <a href="https://www.linkedin.com/in/victor-or-58ba44321/" className="dev-btn" target="_blank" rel="noopener noreferrer">🔗 LinkedIn</a>
           <a href="https://x.com/VicoHq" className="dev-btn" target="_blank" rel="noopener noreferrer">🐦 Twitter</a>
-          <button className="dev-btn" onClick={() => setShowMpesa(true)}>📲 M-PESA</button>
-          <button className="dev-btn" onClick={() => setShowPayPal(true)}>💳 PayPal</button>
+          {/* <button className="dev-btn" onClick={() => setShowMpesa(true)}>📲 M-PESA</button>
+          <button className="dev-btn" onClick={() => setShowPayPal(true)}>💳 PayPal</button> */}
         </div>
 
        {/* Paystack Payment Modal */}

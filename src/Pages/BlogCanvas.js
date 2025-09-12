@@ -47,12 +47,113 @@ const BlogCanvas = ({ userId, blogID }) => {
 
 
   const categories = {
-    News: ["Business", "Politics", "Sports", "Crime", "Education", "Not applicable"],
-    Literature: ["Short Stories", "Drama", "Poetry", "Non-fiction", "Biography", "Creative Writing", "Free Writing", "Not applicable"],
-    Science: ["Physics", "Biology", "Chemistry", "Tech", "Health Care", "Social Science", "Not applicable"],
-    "Arts & Culture": ["Music", "Painting", "Sculpture", "Art", "Not applicable"],
-    History: ["Ancient", "Modern", "Wars", "Not applicable"],
-  };
+  News: [
+    "Business",
+    "Politics",
+    "Sports",
+    "Crime",
+    "Education",
+    "Campus Life",
+    "Global Affairs",
+    "Not applicable"
+  ],
+  Literature: [
+    "Short Stories",
+    "Poetry",
+    "Drama",
+    "Biography",
+    "Memoir",
+    "Creative Writing",
+    "Fan Fiction",
+    "Free Writing",
+    "Not applicable"
+  ],
+  Science: [
+    "Physics",
+    "Biology",
+    "Chemistry",
+    "Tech & Innovation",
+    "Health & Wellness",
+    "Environmental Science",
+    "Social Science",
+    "AI & Robotics",
+    "Not applicable"
+  ],
+  "Arts & Culture": [
+    "Music",
+    "Lyrics & Songwriting",
+    "Visual Arts",
+    "Photography",
+    "Film & Screenplay",
+    "Fashion",
+    "Cultural Commentary",
+    "Not applicable"
+  ],
+  History: [
+    "Ancient Civilizations",
+    "Modern History",
+    "Revolutions",
+    "World Wars",
+    "African History",
+    "Historical Fiction",
+    "Not applicable"
+  ],
+  Agriculture: [
+    "Crop Science",
+    "Agri-Tech & Innovation",
+    "Climate-Smart Farming",
+    "Sustainable Agriculture",
+    "Food Security & Policy",
+    "Animal Science",
+    "Agri-Business",
+    "Personal Farming Stories",
+    "Not applicable"
+  ],
+  Philosophy: [
+    "Ethics & Morality",
+    "Logic & Reasoning",
+    "Existential Thought",
+    "African Philosophy",
+    "Modern Thinkers",
+    "Personal Reflections",
+    "Not applicable"
+  ],
+  Education: [
+    "Learning Strategies",
+    "Academic Tips",
+    "Teaching Experiences",
+    "Student Life",
+    "Remote Learning",
+    "Curriculum Ideas",
+    "Not applicable"
+  ],
+  Media: [
+    "Film & TV Reviews",
+    "Book Reviews",
+    "Game Culture",
+    "YouTube & Creators",
+    "Digital Culture",
+    "Not applicable"
+  ],
+  Society: [
+    "Mental Health",
+    "Gender & Identity",
+    "Politics & Power",
+    "Religion & Spirituality",
+    "Justice & Law",
+    "Family & Relationships",
+    "Campus Conversations",
+    "Not applicable"
+  ],
+  Economy: [
+    "Startups & Entrepreneurship",
+    "Finance & Investment",
+    "Global Trade",
+    "Development Economics",
+    "Not applicable"
+  ]
+};
+
 
   const colors = ["#1e1e1e", "#333333", "#ff5733", "#3498db", "#2ecc71", "#f1c40f", "#9b59b6", "#e74c3c", "#16a085", "#f39c12"];
 
@@ -277,6 +378,11 @@ const BlogCanvas = ({ userId, blogID }) => {
       .replace(/\s{2,}/g, " ")     // Remove multiple spaces
       .trim();                     // Trim whitespace at start & end
   };
+
+  const topicify = (str = "") =>
+  str.toLowerCase().trim()
+    .replace(/\s+/g, "_")
+    .replace(/[^a-z0-9_\-~.]/g, ""); 
   
   
   const handleSave = async (isFinalizing = false) => {
@@ -366,6 +472,21 @@ const BlogCanvas = ({ userId, blogID }) => {
   
       if (isFinalizing) {
         await finalizePost(data.blog._id);
+        // ✅ Notify all blog subscribers via backend
+        try {
+          await fetch(`${TRIGGER}/notify/blog`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              postTitle: title,
+              postDesc: finalSeoDescription,
+              postCat: topicify(category),
+            }),
+          });
+          console.log("📢 Notification request sent");
+        } catch (notifyErr) {
+          console.error("Failed to send notifications:", notifyErr);
+        }
         toast.success("Post finalized successfully!");
         setTimeout(() => navigate("/"), 2000);
       } else {

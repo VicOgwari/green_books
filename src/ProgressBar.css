@@ -1,19 +1,112 @@
+/* Progress Bar Container */
 .progress-bar-container {
-  margin: 10px 0;
-  align-items: center;
-  
+  background: #1e1e2f; /* dark card style */
+  color: #fff;
+  padding: 15px;
+  margin: 15px 0;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-family: "Inter", sans-serif;
 }
+
+/* File name */
+.progress-bar-container span {
+  font-size: 0.95rem;
+  font-weight: 500;
+  word-break: break-word;
+}
+
+/* Progress bar track */
 .progress-bar {
-  height: 20px;
+  height: 16px;
   width: 100%;
-  background-color: #e0e0e0;
-  border-radius: 5px;
+  background-color: #2d2d3a;
+  border-radius: 8px;
   overflow: hidden;
-  margin: 5px 0;
   position: relative;
 }
+
+/* Progress fill */
 .progress-fill {
   height: 100%;
-  background-color: #76c7c0;
-  transition: width 0.2s;
+  background: linear-gradient(90deg, #4cafef, #21d4fd);
+  border-radius: 8px;
+  transition: width 0.3s ease-in-out;
+}
+
+/* Percentage text */
+.progress-bar-container > span:last-of-type {
+  align-self: flex-end;
+  font-size: 0.85rem;
+  color: #bbb;
+}
+
+/* When complete */
+.progress-complete {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.description-preview {
+  font-size: 0.9rem;
+  color: #ddd;
+  margin: 8px 0;
+  line-height: 1.4;
+}
+
+/* Action buttons */
+.progress-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.finalize-btn, .dismiss-btn {
+  padding: 8px 14px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  border-radius: 6px;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.finalize-btn {
+  background: #4cafef;
+  color: #fff;
+}
+
+.finalize-btn:hover {
+  background: #399dd8;
+}
+
+.dismiss-btn {
+  background: #333;
+  color: #fff;
+}
+
+.dismiss-btn:hover {
+  background: #555;
+}
+
+/* Responsive for phones */
+@media (max-width: 600px) {
+  .progress-bar-container {
+    padding: 12px;
+    font-size: 0.9rem;
+  }
+
+  .progress-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .finalize-btn, .dismiss-btn {
+    width: 100%;
+    text-align: center;
+  }
 }

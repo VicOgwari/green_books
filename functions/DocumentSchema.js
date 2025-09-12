@@ -15,7 +15,7 @@ const userSchema = new mongoose.Schema({
   videosContributed: { type: Number, default: 0 },
   badges: { type: Number, default: 0 },
   recentActivity: [{ title: String, date: Date }],
-
+  aiTokens: { type: Number, default: 25 },
   // Authentication-related fields
   googleId: { type: String, unique: true, sparse: true }, // Sparse allows it to be optional
   passwordHash: { type: String }, // For password-based sign-in
@@ -38,7 +38,11 @@ const userSchema = new mongoose.Schema({
     documentId: { type: mongoose.Schema.Types.ObjectId, ref: 'Document', required: true },
     fileUrl: { type: String, required: true },
     uploadedAt: { type: Date, default: Date.now },
-  }], //
+  }],
+  fcmTokens: { type: [String], default: [] },           // one per device/browser
+  subscriptions: { type: [String], default: [] },       // topic IDs (slugged)
+  emailNotificationsEnabled: { type: Boolean, default: true }, 
+
 }, { timestamps: true });
 
 const replySchema = new mongoose.Schema({
@@ -88,6 +92,20 @@ const commentSchema = new mongoose.Schema({
   },
 });
 
+const notificationSchema = new mongoose.Schema({
+  recipient: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true }, // who gets the notification
+  sender: { type: mongoose.Schema.Types.ObjectId, ref: "User" }, // who triggered it (optional for system)
+  type: { 
+    type: String, 
+    enum: ["follow", "like", "comment", "reply", "mention", "system"], 
+    required: true 
+  },
+  message: { type: String, required: true },
+  isRead: { type: Boolean, default: false },
+  createdAt: { type: Date, default: Date.now }
+});
+
+
 
 const DocumentSchema = new mongoose.Schema({
     title: {
@@ -102,6 +120,12 @@ const DocumentSchema = new mongoose.Schema({
       type: String,
       required: true
     },
+    parsedPages: [
+      {
+        pageNum: { type: Number, required: true },
+        text: { type: String, default: "" }
+      }
+    ],
     publisherId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
@@ -192,6 +216,7 @@ const DocumentSchema = new mongoose.Schema({
     usersBySchool: { type: Map, of: Number, default: {} },
     installCount: { type: Number, default: 0 },
     installedUsers: { type: [String], default: [] },
+    qrScanCount: { type: Number, default: 0 },
   });
   
   // Static method to update school and department
@@ -426,7 +451,7 @@ const BlogPost = mongoose.model('Blog', blogSchema);
 const Lecture = mongoose.model('Lecture', lectureSchema);
 const Message = mongoose.model('Message', messageSchema);
 const Book = mongoose.model("Book", bookSchema);
-
+const Notification = mongoose.model("Notification", notificationSchema);
 
 // Exporting the models
 module.exports = {
@@ -438,5 +463,6 @@ module.exports = {
   BlogPost,
   Lecture,
   Message,
-  Book
+  Book,
+  Notification
 };

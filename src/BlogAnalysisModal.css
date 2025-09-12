@@ -165,3 +165,12 @@
   50% { transform: scale(1.1); opacity: 1; }
   100% { transform: scale(1); opacity: 0.6; }
 }
+
+.truncate-warning {
+  background: #fff4cc;
+  color: #a66200;
+  padding: 10px;
+  border-radius: 5px;
+  margin-bottom: 12px;
+  font-weight: bold;
+}

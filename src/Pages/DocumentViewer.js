@@ -1,72 +1,98 @@
 import React, { useState, useEffect } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useLocation } from "react-router-dom";
 import { Tabs, Tab } from "@mui/material";
 import axios from "axios";
+import { jwtDecode } from "jwt-decode";
 import CommentsSection from "./CommentsSection";
 import ContributorsSection from "./ContributorsSection";
-import { jwtDecode } from "jwt-decode";
+import AIStudyViewerModal from "../AIStudyViewerModal";
 import "./DocumentViewer.css";
+import { Document, Page, pdfjs } from 'react-pdf';
+pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.min.js`;
 
 const DocumentViewer = () => {
+  const location = useLocation();
   const { id } = useParams();
+  const TRIGGER = process.env.REACT_APP_TRIGGER;
+
   const [fileUrl, setFileUrl] = useState("");
-  const [isPdf, setIsPdf] = useState(true);
+  const [isPdf, setIsPdf] = useState(false);
   const [isVideo, setIsVideo] = useState(false);
   const [isOffice, setIsOffice] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loading1, setLoading1] = useState(false);
   const [docResponse, setDocResponse] = useState(null);
   const [publisherResponse, setPublisherResponse] = useState(null);
   const [currentUser, setCurrentUser] = useState(null);
   const [activeTab, setActiveTab] = useState(0);
-  const [isSidePanelVisible, setIsSidePanelVisible] = useState(true);
-  const TRIGGER = process.env.REACT_APP_TRIGGER;
+  const [isSidePanelVisible, setIsSidePanelVisible] = useState(false);
+  const [numPages, setNumPages] = useState(null);
+  // AI study states
+  const [isStudyModalOpen, setIsStudyModalOpen] = useState(false);
+  const [studyChunks, setStudyChunks] = useState([]);
+  const [studySettings, setStudySettings] = useState({
+    school: "",
+    department: "",
+    levels: [],
+    type: "",
+    duration: "",
+    query: "",
+  });
+
+  let fileUrl1 = "";
 
   useEffect(() => {
-    if (!id) {
-      console.error("Document ID is undefined.");
-      return;
-    }
+    if (!id) return;
 
     const fetchDocumentData = async () => {
       try {
         setLoading(true);
+
+        // track unique views
         const viewed = sessionStorage.getItem(`viewed-${id}`);
         if (!viewed) {
           await fetch(`${TRIGGER}/api/documents/${id}/view`, { method: "PATCH" });
           sessionStorage.setItem(`viewed-${id}`, "true");
         }
 
+        // fetch document
         const response = await axios.get(`${TRIGGER}/api/documents/${id}`);
         const documentData = response.data;
 
         if (!documentData || !documentData.fileUrl) {
-          console.error("Invalid document data or missing file URL.");
+          console.error("Invalid document data");
           return;
         }
 
-        // Detect file type
+        // detect type
         if (documentData.type === "video") {
           setIsVideo(true);
-          setIsPdf(false);
-          setIsOffice(false);
         } else if (documentData.title.endsWith(".pdf")) {
           setIsPdf(true);
-          setIsVideo(false);
-          setIsOffice(false);
-        } else if (documentData.title.endsWith(".doc") || documentData.title.endsWith(".docx") ||
-                   documentData.title.endsWith(".ppt") || documentData.title.endsWith(".pptx")) {
+        } else if (
+          documentData.title.endsWith(".doc") ||
+          documentData.title.endsWith(".docx") ||
+          documentData.title.endsWith(".ppt") ||
+          documentData.title.endsWith(".pptx")
+        ) {
           setIsOffice(true);
-          setIsPdf(false);
-          setIsVideo(false);
-        } else {
-          setIsPdf(false);
-          setIsVideo(false);
-          setIsOffice(false);
         }
 
         setDocResponse(documentData);
-        fetchPublisherData(documentData.publisherId);
         setFileUrl(documentData.fileUrl);
+        fileUrl1 = documentData.fileUrl;
+        console.log("File Url:", fileUrl1);
+
+        setStudySettings({
+          school: documentData.school || "",
+          department: documentData.department || "",
+          levels: documentData.levels || [],
+          type: documentData.isTestPaper ? "test" : "course",
+          duration: documentData.duration || "",
+          query: documentData.query || "",
+        });
+
+        fetchPublisherData(documentData.publisherId);
       } catch (error) {
         console.error("Error fetching document data:", error);
       } finally {
@@ -86,8 +112,7 @@ const DocumentViewer = () => {
     const fetchUserData = async (userId) => {
       try {
         const token = localStorage.getItem("token");
-        if (!token) throw new Error("No token found");
-
+        if (!token) return;
         const currentUserResponse = await axios.get(`${TRIGGER}/api/users/${userId}`, {
           headers: { Authorization: `Bearer ${token}` },
         });
@@ -104,18 +129,170 @@ const DocumentViewer = () => {
     }
 
     fetchDocumentData();
-  }, [id]);
+  }, [id, TRIGGER]);
+
+  useEffect(() => {
+    // open study modal if coming from "?aiStudy=true"
+    const params = new URLSearchParams(location.search);
+    if (params.get("aiStudy") === "true") {
+      const storedPayload = sessionStorage.getItem("aiStudyPayload");
+      if (storedPayload) {
+        const { parsedPages, studySettings } = JSON.parse(storedPayload);
+        const chunks = createPageAwareChunks(parsedPages, 10000);
+        setStudyChunks(chunks);
+        setStudySettings(studySettings);
+        setIsStudyModalOpen(true);
+      }
+    }
+  }, [location.search]);
 
   const toggleSidePanel = () => setIsSidePanelVisible((prev) => !prev);
   const handleTabChange = (event, newValue) => setActiveTab(newValue);
 
-  const downloadFile = () => {
-    window.open(fileUrl, "_blank");
+  const downloadFile = async () => { 
+    await fetch(`${TRIGGER}/api/documents/${id}/download`, { method: "PATCH" });
+    sessionStorage.setItem(`viewed-${id}`, "true");
+    window.open(fileUrl, "_blank"); 
   };
+
+  const handleAiStudy = async () => {
+    try {
+      if (!docResponse?.fileUrl) {
+        alert("No file URL available for this document.");
+        return;
+      }
+
+      setLoading1(true); // show loading overlay
+
+      // 1️⃣ Ask backend to parse PDF into full text + parsedPages
+      const { data } = await axios.post(`${TRIGGER}/api/parse-pdf`, {
+        url: docResponse.fileUrl
+      });
+
+      if (!data?.parsedPages || data.parsedPages.length === 0) {
+        setLoading1(false);
+        alert("No page-level text could be extracted from this document.");
+        return;
+      }
+
+      // 2️⃣ Use your pre-existing chunking function
+      const chunks = createPageAwareChunks(data.parsedPages, 10000);
+
+      // 3️⃣ Pass chunks to modal
+      setStudyChunks(chunks);
+      setIsStudyModalOpen(true);
+
+    } catch (err) {
+      console.error("Error starting AI study:", err);
+      alert("Failed to prepare study content. Please try again.");
+    } finally {
+      setLoading1(false); // hide loading overlay
+    }
+  };
+
+
+
+
+  const goToPdfPage = (pageNum) => {
+    const iframe = document.querySelector(".document-frame");
+    if (iframe) {
+      iframe.src = `${fileUrl}#page=${pageNum}`;
+    }
+  };
+
+  // keep inside component 
+  function createPageAwareChunks(parsedPages, targetCharCount = 6000) {
+    const chunks = [];
+    let currentText = "";
+    let startPage = null;
+    let endPage = null;
+
+    parsedPages.forEach((page, idx) => {
+      const text = page.text || "";
+
+      if (startPage === null) startPage = page.pageNum;
+      endPage = page.pageNum;
+
+      // If adding this whole page would go over the limit,
+      // split smartly at the nearest sentence end.
+      if ((currentText + text).length > targetCharCount) {
+        const remainingSpace = targetCharCount - currentText.length;
+
+        // If the page is long, split within it
+        if (remainingSpace > 0) {
+          const splitIndex = findSentenceBoundary(text, remainingSpace);
+          currentText += text.slice(0, splitIndex).trim();
+          chunks.push({
+            startPage,
+            endPage,
+            text: currentText.trim(),
+          });
+
+          // Start new chunk with leftover text
+          currentText = text.slice(splitIndex).trim() + "\n";
+          startPage = page.pageNum; // This leftover starts on same page
+          endPage = page.pageNum;
+        } else {
+          // If no space left, push current and start fresh
+          chunks.push({
+            startPage,
+            endPage,
+            text: currentText.trim(),
+          });
+          currentText = text + "\n";
+          startPage = page.pageNum;
+          endPage = page.pageNum;
+        }
+      } else {
+        // Safe to add whole page
+        currentText += text + "\n";
+      }
+
+      // Last page case
+      if (idx === parsedPages.length - 1 && currentText.trim().length > 0) {
+        chunks.push({
+          startPage,
+          endPage,
+          text: currentText.trim(),
+        });
+      }
+
+    });
+
+    return chunks;
+  }
+
+  /**
+   * Finds the nearest sentence boundary before the limit.
+   * This avoids cutting sentences in half.
+   */
+  function findSentenceBoundary(text, limit) {
+    if (limit >= text.length) return text.length;
+    const sub = text.slice(0, limit);
+    const lastPeriod = sub.lastIndexOf(".");
+    const lastExcl = sub.lastIndexOf("!");
+    const lastQuest = sub.lastIndexOf("?");
+
+    // Pick the furthest sentence-ending punctuation found
+    const bestBreak = Math.max(lastPeriod, lastExcl, lastQuest);
+    return bestBreak > 0 ? bestBreak + 1 : limit;
+  }
+
+  function onDocumentLoadSuccess({ numPages }) {
+    setNumPages(numPages);
+  }
 
   return (
     <div className="document-viewer">
-      {/* Document Viewer */}
+
+      {loading1 && (
+        <div className="loading-overlay">
+          <div className="spinner"></div>
+          <p>Preparing study mode...</p>
+        </div>
+      )}
+
+      {/* Document Display */}
       <div className="viewer-container">
         {loading ? (
           <p className="loading-text">Loading document...</p>
@@ -133,15 +310,37 @@ const DocumentViewer = () => {
         )}
       </div>
 
+      {/* AI Study Modal */}
+      <AIStudyViewerModal
+        isOpen={isStudyModalOpen}
+        onClose={() => {setIsStudyModalOpen(false); setLoading1(false);}}
+        chunks={studyChunks}
+        studySettings={studySettings}
+        onGoToPage={goToPdfPage}
+      />
+
+
+
       {/* Side Panel */}
       {isSidePanelVisible && (
         <div className="side-panel">
-          <Tabs value={activeTab} onChange={handleTabChange} indicatorColor="primary" textColor="primary">
+          <Tabs
+            value={activeTab}
+            onChange={handleTabChange}
+            indicatorColor="primary"
+            textColor="primary"
+          >
             <Tab label="Comments" />
             <Tab label="Contributors" />
           </Tabs>
           {activeTab === 0 && <CommentsSection documentId={id} />}
-          {activeTab === 1 && <ContributorsSection document={docResponse} user={currentUser} publisher={publisherResponse} />}
+          {activeTab === 1 && (
+            <ContributorsSection
+              document={docResponse}
+              user={currentUser}
+              publisher={publisherResponse}
+            />
+          )}
         </div>
       )}
 
@@ -153,9 +352,61 @@ const DocumentViewer = () => {
         <button className="download-button" onClick={downloadFile}>
           Download
         </button>
+        {(isPdf || isOffice) && (
+          <button className="study-button" onClick={handleAiStudy}>
+            🤖 Study with AI
+          </button>
+        )}
       </div>
     </div>
   );
 };
 
 export default DocumentViewer;
+
+
+  // {/* Document Display */}
+  //     <div className="viewer-container">
+  //       {loading ? (
+  //           <p className="loading-text">Loading document...</p>
+  //       ) : (
+  //           <>
+  //               {fileUrl1 === "<file_url>" ? (
+  //                   <p className="error-text">No file available</p>
+
+  //               ) : (
+  //                   isPdf ? (
+  //                       <div className="pdf-viewer-container">
+  //                           {/* Add a check for fileUrl here */}
+  //                           {fileUrl1 && (
+  //                               <Document
+  //                                   file={fileUrl1}
+  //                                   onLoadSuccess={onDocumentLoadSuccess}
+  //                               >
+  //                                   {Array.from(new Array(numPages), (el, index) => (
+  //                                       <div key={`page-${index + 1}`}>
+  //                                           <Page pageNumber={index + 1} />
+  //                                           <p className="page-number">
+  //                                               Page {index + 1} of {numPages}
+  //                                           </p>
+  //                                       </div>
+  //                                   ))}
+  //                               </Document>
+  //                           )}
+  //                       </div>
+  //                   ) : isVideo ? (
+  //                       <video controls className="video-player">
+  //                           <source src={fileUrl} type="video/mp4" />
+  //                           Your browser does not support the video tag.
+  //                       </video>
+  //                   ) : (
+  //                       <iframe
+  //                           src={`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(fileUrl)}`}
+  //                           className="document-frame"
+  //                           title="Office Document Viewer"
+  //                       />
+  //                   )
+  //               )}
+  //           </>
+  //       )}
+  //     </div>

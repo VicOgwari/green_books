@@ -3,6 +3,7 @@ import { getAuth, signInWithPopup, GoogleAuthProvider, TwitterAuthProvider } fro
 import { useNavigate } from "react-router-dom";
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
+import { requestForToken } from "../firebase"; 
 import axios from "axios";
 
 const SignIn = ({ closeModal }) => {
@@ -25,34 +26,48 @@ const SignIn = ({ closeModal }) => {
     }
   }, [navigate]);
 
-  const handleGoogleLogin = async () => {
-    const auth = getAuth();
-    const provider = new GoogleAuthProvider();
-    try {
-      const result = await signInWithPopup(auth, provider);
-      const user = result.user;
-      const idToken = await user.getIdToken();
-      
-      const response = await axios.post(`${TRIGGER}/auth/google`, {
-        credential: idToken,
+ const handleGoogleLogin = async () => {
+  const auth = getAuth();
+  const provider = new GoogleAuthProvider();
+  try {
+    const result = await signInWithPopup(auth, provider);
+    const user = result.user;
+    const idToken = await user.getIdToken();
+
+    const response = await axios.post(`${TRIGGER}/auth/google`, {
+      credential: idToken,
+    });
+
+    if (response.data.token) {
+      localStorage.setItem("token", response.data.token);
+      localStorage.setItem("userName", user.displayName);
+      localStorage.setItem("userId", user.uid); // ✅ Save userId locally
+
+      // ✅ Request permission and get FCM token
+      requestForToken().then(async (fcmToken) => {
+        if (!fcmToken) return;
+        localStorage.setItem("fcmToken", fcmToken);
+        await fetch(`${TRIGGER}/save-fcm-token`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ userId: user.uid, fcmToken: fcmToken }),
+        });
       });
 
-      if (response.data.token) {
-        localStorage.setItem("token", response.data.token);
-        localStorage.setItem("userName", user.displayName);
-        toast.success("Google login successful!");
-        setTimeout(() => {
-          window.location.reload();
-        }, 3000);
-      } else {
-        console.error("Google Auth Error:", response.data.error); 
-        toast.error("Google sign-in failed.");
-      }
-    } catch (error) {
-      console.error("Error during Google sign-in:", error);
-      toast.error("Something went wrong.");
+      toast.success("Google login successful!");
+      setTimeout(() => {
+        window.location.reload();
+      }, 3000);
+    } else {
+      console.error("Google Auth Error:", response.data.error); 
+      toast.error("Google sign-in failed.");
     }
-  };
+  } catch (error) {
+    console.error("Error during Google sign-in:", error);
+    toast.error("Something went wrong.");
+  }
+};
+
 
   const handleTwitterLogin = async () => {
     const auth = getAuth();
@@ -77,6 +92,17 @@ const SignIn = ({ closeModal }) => {
       if (response.data.token) {
         localStorage.setItem("token", response.data.token);
         localStorage.setItem("userName", user.displayName);
+
+        // ✅ Request permission and get FCM token
+        requestForToken().then(async (fcmToken) => {
+          if (!fcmToken) return;
+          localStorage.setItem("fcmToken", fcmToken);
+          await fetch(`${TRIGGER}/save-fcm-token`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ userId: user.uid, fcmToken: fcmToken }),
+          });
+        });
         toast.success("Twitter login successful!");
         setTimeout(() => {
           window.location.reload();
@@ -90,6 +116,62 @@ const SignIn = ({ closeModal }) => {
     }
   };
   
+  const handleEmailAuth = async (e) => {
+    e.preventDefault();
+
+    try {
+      if (isSignUp) {
+        // ✅ Sign Up flow
+        if (password !== confirmPassword) {
+          toast.error("Passwords do not match");
+          return;
+        }
+
+        const response = await axios.post(`${TRIGGER}/auth/signup`, {
+          email,
+          password,
+          name: email.split("@")[0], // Or add an input for name
+        });
+        // ✅ Request permission and get FCM token
+        // requestForToken().then(async (fcmToken) => {
+        //   if (fcmToken) {
+        //     await fetch("/api/save-fcm-token", {
+        //       method: "POST",
+        //       headers: { "Content-Type": "application/json" },
+        //       body: JSON.stringify({
+        //         userId: currentUserId, // send null if not logged in
+        //         fcmToken: fcmToken,
+        //       }),
+        //     });
+        //   }
+        // });
+
+        toast.success(response.data.message || "Sign-up successful! Check your email to verify.");
+        setIsSignUp(false); // Switch to login after successful signup
+      } else {
+        // ✅ Log In flow
+        const response = await axios.post(`${TRIGGER}/auth/login`, {
+          email,
+          password,
+        });
+
+        if (response.data.token) {
+          localStorage.setItem("token", response.data.token);
+          localStorage.setItem("userName", response.data.user?.name || email);
+          toast.success("Login successful!");
+          setTimeout(() => {
+            window.location.reload();
+          }, 2000);
+        } else {
+          toast.error("Login failed");
+        }
+      }
+    } catch (error) {
+      console.error("Auth error:", error);
+      toast.error(error.response?.data?.message || "Something went wrong");
+    }
+  };
+
 
   return (
     <div style={styles.modal}>
@@ -116,7 +198,7 @@ const SignIn = ({ closeModal }) => {
 
         {/* Manual Email/Password Login */}
         <div style={styles.formContainer}>
-          <form>
+          <form onSubmit={handleEmailAuth}>
             <input
               type="email"
               placeholder="Email"
@@ -148,6 +230,7 @@ const SignIn = ({ closeModal }) => {
               {isSignUp ? "Sign Up" : "Log In"}
             </button>
           </form>
+
 
           {/* Toggle between Sign Up & Sign In */}
           <p onClick={() => setIsSignUp(!isSignUp)} style={styles.toggleForm}>

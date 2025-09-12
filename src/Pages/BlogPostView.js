@@ -32,6 +32,12 @@ const BlogPostView = () => {
   const [showPayPal, setShowPayPal] = useState(false); 
   const [showMpesa, setShowMpesa] = useState(false); 
   const [showBlogAnalysis, setShowBlogAnalysis] = useState(false);
+  const [similarPosts, setSimilarPosts] = useState([]);
+  const [isSubscribed, setIsSubscribed] = useState(false);
+  const [loadingCategory, setLoadingCategory] = useState(null); 
+  const [subscribedSchools, setSubscribedSchools] = useState(
+      JSON.parse(localStorage.getItem("subscribedSchools")) || []
+    );
   const TRIGGER = process.env.REACT_APP_TRIGGER;
   const { slugAndId } = useParams();
   const blogId = slugAndId.split('-').pop(); 
@@ -132,7 +138,107 @@ const BlogPostView = () => {
     //   }
     // }
 
+    
+
   }, [blogId, userId]);
+
+  useEffect(() => {
+    if (!blogData?._id || !blogData.category) return;
+
+    const fetchSimilar = async () => {
+      try {
+        const response = await fetch(
+          `${TRIGGER}/api/blogs/similar?category=${encodeURIComponent(
+            blogData.category
+          )}&exclude=${blogData._id}`
+        );
+
+        if (response.ok) {
+          const data = await response.json();
+          setSimilarPosts(data);
+        } else {
+          console.error("Failed to fetch similar posts");
+        }
+      } catch (err) {
+        console.error("Error fetching similar posts:", err);
+      }
+    };
+
+   
+    fetchSimilar();
+  }, [blogData?._id, blogData?.category]);
+
+  useEffect(() => {
+    let lastScroll = 0;
+    const onScroll = () => { /* ... */ };
+
+    window.addEventListener("scroll", onScroll);
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+    if (!token) return;
+
+    const userId = jwtDecode(token).userId;
+
+    const fetchSubscriptions = async () => {
+      try {
+        const res = await fetch(`${TRIGGER}/subscriptions/${userId}`);
+        if (!res.ok) throw new Error("Failed to fetch subscriptions");
+        const data = await res.json();
+        setSubscribedSchools(data.subscriptions || []);
+      } catch (err) {
+        console.error("Failed to load subscriptions:", err);
+      }
+    };
+
+    fetchSubscriptions();
+  }, []);
+
+
+
+
+
+   async function handleToggleSubscription({ topic, isSubscribed }) {
+    const fcmToken = localStorage.getItem("fcmToken");
+    if (!fcmToken) {
+      requestPermission();
+      return alert("Please allow notifications first.");
+    }
+
+    const token = localStorage.getItem("token");
+    const userId = token ? jwtDecode(token).userId : null;
+
+    const action = isSubscribed ? "unsubscribe" : "subscribe";
+
+    try {
+      setLoadingCategory(topic); 
+
+      const res = await fetch(`${TRIGGER}/subscriptions/toggle`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fcmToken, topic, action, userId }),
+      });
+
+      if (!res.ok) throw new Error("Failed to toggle subscription");
+
+      // Update UI only after success
+      setSubscribedSchools(prev =>
+        action === "subscribe"
+          ? [...prev, topic]
+          : prev.filter(s => s !== topic)
+      );
+    } catch (err) {
+      console.error("Subscription error:", err);
+      alert("⚠️ Something went wrong. Please try again.");
+    } finally {
+      setLoadingCategory(null); // re-enable button
+    }
+  }
+  
+
+
 
   const handleReaction = async (reaction) => {
     if (reaction === userReaction) return; // No-op if the user is repeating the same action
@@ -180,7 +286,7 @@ const BlogPostView = () => {
   const handleShare = () => {
     const shareData = {
       title: blogData.title,
-      text: blogData.content.slice(0, 100) + `\n\nRead more at:`,
+      text: blogData.seoDescription + `\n\nRead more at:`,
       url: window.location.href,
     };
   
@@ -219,6 +325,18 @@ const BlogPostView = () => {
     setIsModalOpen(false);
   };
 
+  const createPost = () => {
+    localStorage.removeItem("blogId");
+    window.open(`/blogEditor`, '_blank');
+  };
+
+  const generateSlug = (title) =>
+    title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+
+  const openPost = (post) => {
+    const slug = generateSlug(post.title);
+    window.open(`/blog-post/${slug}-${post._id}`, '_blank');
+  };
 
   const toggleCommentsVisibility = () => {
     setShowComments(!showComments);
@@ -231,6 +349,11 @@ const BlogPostView = () => {
     ? Math.ceil(blogData.content.split(' ').length / 200)
     : 1;
   const readingTime = `${wpm < 1 ? 1 : wpm} min`;
+
+  const topicify = (str = "") =>
+  str.toLowerCase().trim()
+    .replace(/\s+/g, "_")
+    .replace(/[^a-z0-9_\-~.]/g, ""); // FCM-safe
 
 
 
@@ -281,8 +404,13 @@ const BlogPostView = () => {
           <span className="separator">• </span> {postDate}    
           <span className="separator">  • </span>{readingTime} read
         </p>
-        <h1>{blogData?.title}</h1>
+
+        <div className="blog-title-subscribe">
+          <h1>{blogData?.title}</h1>
+        </div>
+
       </div>
+      
 
 
       {isModalOpen && <SignIn closeModal={closeModal} />}
@@ -339,7 +467,78 @@ const BlogPostView = () => {
       {/* Content */}
       <div className="blog-content" dangerouslySetInnerHTML={{ __html: blogData?.content }} />
 
-      
+      <div className="blog-title-subscribe" style={{ justifyContent: "center", marginBottom: '20px' }}>
+        {blogData?.category && (
+            <button
+            className="subscribe-btn"
+            disabled={loadingCategory === blogData.category}
+            onClick={isSignedIn ? () =>
+              handleToggleSubscription({ topic: topicify(blogData.category), isSubscribed: subscribedSchools.includes(topicify(blogData.category)) })
+              : () => setIsModalOpen(true)}
+          >
+            {loadingCategory === blogData.category
+              ? "⏳ Updating..."
+              : subscribedSchools.includes(topicify(blogData.category))
+              ? "🔕 Unsubscribe"
+              : "🔔 Subscribe"}
+          </button>
+        )}
+      </div>
+      {similarPosts.length > 0 && (
+        <div className="similar-posts-section">
+          <h2 style={{ marginBottom: '20px', color: '#7dfa72ff' }}>
+            More Posts Like This
+          </h2>
+
+          <div className="similar-posts-scroll">
+            {similarPosts.map((post, idx) => {
+              const postDate = format(new Date(post.createdAt), 'MMM d, yyyy');
+              return (
+                <div
+                  key={idx}
+                  className="similar-post-card"
+                  onClick={() => openPost(post)}
+                >
+                  {post.images?.length > 0 && (
+                    <div className="similar-post-image-wrapper">
+                      <img
+                        src={post.images[0].url}
+                        alt={post.images[0].altText}
+                        className="similar-post-image"
+                      />
+                    </div>
+                  )}
+                  <div className="similar-post-content">
+                    <h4 className="similar-post-title">{post.title}</h4>
+                    <p className="similar-post-meta">
+                      📅 {postDate} • ✍️ {post.author}
+                    </p>
+                  </div>
+                </div>
+              );
+
+            })}
+          </div>
+
+          {/* Show "Few posts in this category" section if less than 10 */}
+          {similarPosts.length < 10 && (
+            <div className="few-posts-section" style={{ marginTop: "20px", alignContent: "center", textAlign: "center" }}>
+              <p style={{ color: "#ccc", marginBottom: "10px" }}>
+                Looks like <strong>{blogData.category}</strong> has only{" "}
+                {similarPosts.length} posts.  
+                Why not add your voice to this category?
+              </p>
+              <button
+                onClick={isSignedIn ? createPost : () => setIsModalOpen(true)}
+                className="hero-btn"
+              >
+                ✨ Create a Post
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
       
       {/* Interaction Bar */}
       <div className="donation-buttons">
@@ -360,9 +559,9 @@ const BlogPostView = () => {
       {blogData?.content && (
         <div style={{ margin: '20px 0', textAlign: 'center' }}>
         <div className="donation-buttons" style={{ marginBottom: '20px' }}>
-          <button className="dev-btn" onClick={() => setShowBlogAnalysis(true)}> 🧠 Analyze Post </button>
-        </div>  
-        
+          <button className="dev-btn" onClick={isSignedIn ? () => setShowBlogAnalysis(true) : openModal}> 🧠 Analyze Post </button>
+        </div>
+
         <span style={{ fontWeight: 'bold', marginTop: '20px' }}>Support the writers:</span>
         <div className="donation-buttons">
           <button className="dev-btn" onClick={() => setShowMpesa(true)}>📲 M-PESA</button>
@@ -387,6 +586,9 @@ const BlogPostView = () => {
           </div>
         </div>
       )}
+
+     
+
     </div>
   );
 };

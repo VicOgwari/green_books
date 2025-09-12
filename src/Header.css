@@ -42,27 +42,7 @@
   display: flex;
 }
 
-.nav-links {
-  list-style: none;
-  display: flex;
-  gap: 15px;
-}
 
-.nav-item {
-  position: relative;
-  padding: 10px;
-  /* background-color: #013503; */
-  background-color: #011335;
-  border-radius: 8px;
-  transition: background-color 0.3s ease, box-shadow 0.3s ease;
-}
-
-.nav-item a {
-  text-decoration: none;
-  color: white;
-  font-family: 'Arial', sans-serif;
-  font-size: 18px;
-}
 
 .nav-item:hover {
   background-color: #555;
@@ -74,17 +54,6 @@
   color: #ddd;
 }
 
-.nav-item a.active {
-  color: #39d751;
-}
-
-.nav-item1 a.active {
-  color: #39d751;
-}
-
-.nav-item2 a.active {
-  color: #39d751;
-}
 
 /* New styling for profile item */
 .profile-item a.active {
@@ -107,44 +76,6 @@
   color: white;
 }
 
-@media (max-width: 768px) {
-  .header {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .nav-links {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); /* Responsive grid */
-    gap: 10px;
-    width: 100%;
-    padding: 0;
-    margin-top: 10px;
-  }
-
-  .nav-item {
-    text-align: center;
-    background-color: #011335;
-    border-radius: 6px;
-    padding: 8px;
-  }
-
-  .nav-item a {
-    display: block;
-    font-size: 15px;
-  }
-
-  .nav-links {
-    flex-direction: column;
-    width: 100%;
-  }
-
-  .nav-link {
-    padding: 10px 0;
-    width: 100%;
-    text-align: left;
-  }
-}
 
 
 .website-icon {
@@ -246,4 +177,49 @@
 
 .smallButton:hover {
   background: #35a07e;
+}
+
+/* Base styling (desktop first) */
+.nav-links {
+  list-style: none;
+  display: flex;
+  gap: 15px;
+  padding: 0;
+  margin: 0;
+  flex-wrap: wrap;
+}
+
+.nav-item {
+  background-color: #011335;
+  border-radius: 8px;
+  padding: 10px;
+  text-align: center;
+}
+
+.nav-item a {
+  text-decoration: none;
+  color: white;
+  font-family: 'Arial', sans-serif;
+  font-size: 18px;
+}
+
+/* Active link style */
+.nav-item a.active {
+  color: #39d751;
+}
+
+/* Small screens: Switch to responsive grid */
+@media (max-width: 768px) {
+  .nav-links {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 10px;
+    width: 100%;
+  }
+
+  .nav-item a {
+    font-size: 16px;
+    display: block;
+    width: 100%;
+  }
 }

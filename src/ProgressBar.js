@@ -1,9 +1,15 @@
-import React from 'react'
-import './ProgressBar.css'
+import React from "react";
+import "./ProgressBar.css";
 
-const ProgressBar = ({ fileName, progress, onDismiss }) => {
-
-
+const ProgressBar = ({ 
+  fileName, 
+  progress, 
+  description, 
+  onFinalize, 
+  final,
+  finalizing,
+  onDismiss 
+}) => {
   return (
     <div className="progress-bar-container">
       <span>{fileName}</span>
@@ -14,10 +20,34 @@ const ProgressBar = ({ fileName, progress, onDismiss }) => {
         ></div>
       </div>
       <span>{progress}%</span>
-      {progress === 100 && onDismiss !== undefined && <button onClick={onDismiss}>OK</button>}
+
+      {/* When upload completes */}
+      {progress === 100 && (
+        <div className="progress-complete">
+          {description && (
+            <p className="description-preview">
+              <strong>AI Description:</strong> {description}
+            </p>
+          )}
+
+          <div className="progress-actions">
+            
+              <button
+                onClick={onFinalize}
+                disabled={final}
+                className="finalize-btn"
+              >
+              {finalizing ? "Finalizing..." : "Finalize & Save"}
+            </button>
+            
+            {onDismiss && (
+              <button onClick={onDismiss} className="dismiss-btn" disabled={final}>Dismiss</button>
+            )}
+          </div>
+        </div>
+      )}
     </div>
-  )
-}
+  );
+};
 
-
-export default ProgressBar
+export default ProgressBar;

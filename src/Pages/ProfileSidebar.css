@@ -182,3 +182,19 @@
       align-items: center;
   }
 }
+
+.follow-stats {
+  display: flex;
+  gap: 1rem;
+  margin-top: 0.5rem;
+}
+
+.stat-link {
+  cursor: pointer;
+  color: #007bff; /* blue link style */
+  font-weight: 500;
+}
+
+.stat-link:hover {
+  text-decoration: underline;
+}

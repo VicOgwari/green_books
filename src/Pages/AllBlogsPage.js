@@ -4,48 +4,46 @@ import axios from "axios";
 import "./AllBlogsPage.css";
 
 const AllBlogsPage = () => {
-  const [allPosts, setAllPosts] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [posts, setPosts] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState("");
   const [page, setPage] = useState(1);
-  const [totalPosts, setTotalPosts] = useState(0);
-  const TRIGGER = process.env.REACT_APP_TRIGGER;
-  const postsPerPage = 12; // Number of posts per page
-  const navigate = useNavigate();
+  const [totalPages, setTotalPages] = useState(1);
+  const [loading, setLoading] = useState(false);
 
+  const TRIGGER = process.env.REACT_APP_TRIGGER;
+  const navigate = useNavigate();
+  const postsPerPage = 12;
 
   useEffect(() => {
-      const fetchAllBlogPosts = async () => {
-          try {
-            const response = await axios.get(`${TRIGGER}/api/blogs`);
-            setAllPosts(response.data || []); // Ensure safe data handling
-            setLoading(false);
-              setTotalPosts(response.data.totalPosts);
-              setLoading(false);
-          } catch (error) {
-              console.error("Error fetching all blog posts:", error);
-          }
-      };
+    const fetchPaginatedBlogs = async () => {
+      setLoading(true);
+      try {
+        const response = await axios.get(
+          `${TRIGGER}/api/blogs-paginated?page=${page}&limit=${postsPerPage}`
+        );
+        setPosts(response.data.blogs || []);
+        setTotalPages(response.data.totalPages || 1);
+      } catch (err) {
+        console.error("Failed to fetch blogs:", err);
+      } finally {
+        setLoading(false);
+      }
+    };
 
-      fetchAllBlogPosts();
-  }, [page]); // ✅ Re-fetch when page changes
+    fetchPaginatedBlogs();
+  }, [page]);
 
+  const generateSlug = (title) =>
+    title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+
+  const openPost = (post) => {
+    const slug = generateSlug(post.title);
+    window.open(`/blog-post/${slug}-${post._id}`, "_blank");
+  };
 
   const filteredPosts = selectedCategory
-    ? allPosts.filter((post) => post.category === selectedCategory)
-    : allPosts;
-
-    const generateSlug = (title) => {
-      return title
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-') // replace non-alphanumeric with dashes
-        .replace(/^-+|-+$/g, '');     // remove starting/ending dashes
-    };
-    
-    const openPost = (post) => {
-      const slug = generateSlug(post.title);
-      window.open(`/blog-post/${slug}-${post._id}`, '_blank');
-    };
+    ? posts.filter((post) => post.category === selectedCategory)
+    : posts;
 
   return (
     <div className="all-blogs-container">
@@ -73,11 +71,11 @@ const AllBlogsPage = () => {
               <img src={post.images?.[0]?.url || "/default-placeholder.jpg"} alt="Blog Cover" />
               <h4>{post.title}</h4>
               <p>📅 {new Date(post.createdAt).toLocaleDateString()}</p>
-              <p>👁 {post.viewCount} | ❤️ {post.likeCount} | 💬 {post.commentCount}</p>
+              <p>👁 {post.viewCount || 0} | ❤️ {post.likeCount || 0} | 💬 {post.commentCount || 0}</p>
             </div>
           ))
         ) : (
-          <p>No blogs found.</p>
+          <p>No blogs found for this category.</p>
         )}
       </div>
 
@@ -86,8 +84,8 @@ const AllBlogsPage = () => {
         <button onClick={() => setPage(page - 1)} disabled={page === 1}>
           ⬅️ Previous
         </button>
-        <span>Page {page}</span>
-        <button onClick={() => setPage(page + 1)} disabled={page * postsPerPage >= totalPosts}>
+        <span>Page {page} of {totalPages}</span>
+        <button onClick={() => setPage(page + 1)} disabled={page >= totalPages}>
           Next ➡️
         </button>
       </div>

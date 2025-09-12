@@ -11,6 +11,7 @@ const {onRequest} = require("firebase-functions/v2/https");
 const admin = require("firebase-admin");
 const helmet = require('helmet');
 const express = require("express");
+const { convert } = require('html-to-text');
 const mongoose = require("mongoose");
 const cors = require("cors");
 const jwt = require('jsonwebtoken');
@@ -23,7 +24,7 @@ const crypto = require("crypto");
 const { OAuth2Client } = require('google-auth-library');
 const cookieParser = require('cookie-parser');
 const authenticateUser = require('./authenticateUser');
-const { User, Document, BlogPost, GeneralData, Lecture, Message, Book } = require("./DocumentSchema");
+const { User, Document, BlogPost, GeneralData, Lecture, Message, Book, Notification } = require("./DocumentSchema");
 const { exec } = require("child_process"); // For running shell commands
 const fs = require("fs");
 const path = require("path");
@@ -32,7 +33,9 @@ const moment = require("moment");
 const { getAccessToken } = require("./getAccessToken");
 const { VertexAI } = require('@google-cloud/vertexai');
 const pdfParse = require('pdf-parse');
-
+const { GoogleGenerativeAI } = require('@google/generative-ai');
+const { sendNotificationToTopic } = require("./notifications"); 
+const sendPushNotification = require("./sendPushNotification");
 
 
 
@@ -62,17 +65,40 @@ admin.initializeApp({
   const TOKEN_URL = "https://api.twitter.com/2/oauth2/token";
   const USER_INFO_URL = "https://api.twitter.com/2/users/me";
 
+  
+  
   const vertexAI = new VertexAI({ project: "green-books-21d43", location: "us-central1" });
   const model = vertexAI.getGenerativeModel({ model: 'gemini-2.5-pro' });
+  // const genAI = new GoogleGenerativeAI(process.env.GOOGLE_API_KEY);
+  // const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash-latest" });
+
   
   // Transporter for sending verification emails
   const transporter = nodemailer.createTransport({
     service: 'gmail',
     auth: {
-        user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASS,
+        user: process.env.EMAIL_USER1,
+        pass: process.env.EMAIL_PASS1,
     },
   });
+
+  // Send notification to a device token
+  const sendNotification = async (token, title, body) => {
+    const message = {
+      notification: {
+        title,
+        body,
+      },
+      token,
+    };
+
+    try {
+      const response = await admin.messaging().send(message);
+      console.log("✅ Successfully sent message:", response);
+    } catch (error) {
+      console.error("❌ Error sending message:", error);
+    }
+  };
 
   // 🔹 Function to upload files to Firebase Storage
   const storage = admin.storage().bucket();
@@ -133,29 +159,37 @@ admin.initializeApp({
   // app.use(
   //   helmet({
   //     contentSecurityPolicy: {
-  //       useDefaults: false,
+  //       useDefaults: true,
   //       directives: {
-  //         "default-src": ["'self'", "https://firebasestorage.googleapis.com", "https://greenbooks.co.ke", "https://us-central1-green-books-21d43.cloudfunctions.net", "https://www.googletagmanager.com", "https://www.google-analytics.com", "https://firebase.googleapis.com", "https://*.firebaseio.com", "https://*.firebaseinstallations.googleapis.com"],
-  //         "connect-src": [
+  //         defaultSrc: ["'self'"],
+  //         scriptSrc: [
   //           "'self'",
-  //           "https://greenbooks.co.ke",
-  //           "https://us-central1-green-books-21d43.cloudfunctions.net",
-  //           "https://firebasestorage.googleapis.com",
-  //           "https://accounts.google.com",
-  //           "https://www.googleapis.com",
-  //           "https://identitytoolkit.googleapis.com",  // ✅ Added this
-  //           "https://securetoken.googleapis.com",      // ✅ Required for Firebase Auth
+  //           "https://www.gstatic.com",            // Firebase scripts
+  //           "https://www.gstatic.com/firebasejs/", 
   //           "https://www.googletagmanager.com",
-  //           "https://firebaseinstallations.googleapis.com",
-  //           "https://www.google-analytics.com",
-  //           "https://*.firebaseio.com",
-  //           "https://firebase.googleapis.com"
+  //           "https://www.google-analytics.com"
   //         ],
-  //         "script-src": ["'self'", "'unsafe-inline'", "'unsafe-eval'", "https://pagead2.googlesyndication.com", "https://accounts.google.com", "https://www.googletagmanager.com", "https://www.google-analytics.com", "https://apis.google.com"],
-  //         "style-src": ["'self'", "'unsafe-inline'"],
-  //         "img-src": ["'self'", "https://firebasestorage.googleapis.com", "data:", "https://www.googletagmanager.com", "https://www.google-analytics.com", "https://www.gstatic.com", "https://ssl.gstatic.com"],
-  //         "frame-src": ["'self'", "blob:", "https://accounts.google.com", "https://pagead2.googlesyndication.com"],
-  //         "object-src": ["'none'"],
+  //         connectSrc: [
+  //           "'self'",
+  //           "https://fcmregistrations.googleapis.com", // 🔑 FCM token exchange
+  //           "https://firebaseinstallations.googleapis.com",
+  //           "https://securetoken.googleapis.com",      // Firebase auth
+  //           "https://identitytoolkit.googleapis.com",  // Firebase identity
+  //           "https://firebasestorage.googleapis.com",  // Storage
+  //           "https://*.firebaseio.com",                // Database
+  //           "https://www.googleapis.com"
+  //         ],
+  //         imgSrc: [
+  //           "'self'",
+  //           "data:",
+  //           "https://www.google-analytics.com",
+  //           "https://www.googletagmanager.com"
+  //         ],
+  //         styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+  //         fontSrc: ["'self'", "https://fonts.gstatic.com"],
+  //         workerSrc: ["'self'", "blob:"],              // ✅ Allow service worker
+  //         childSrc: ["'self'", "blob:"],
+  //         manifestSrc: ["'self'"],
   //       },
   //     },
   //   })
@@ -168,35 +202,30 @@ admin.initializeApp({
   app.use(express.static(path.join(__dirname, 'public')));
 
   // MongoDB Connection
-  mongoose.connect(process.env.MONGO_URI).then(() => console.log("MongoDB Conneceted!"))
-    .catch((err) => console.error(err));
+  mongoose
+  .connect(process.env.MONGO_URI, {
+    useNewUrlParser: true,
+    useUnifiedTopology: true,
+  })
+  .then(() => console.log("✅ MongoDB Connected!"))
+  .catch((err) => {
+    console.error("❌ MongoDB connection failed", err);
+    process.exit(1); // exit if DB fails
+  });
+
+  // app.use(async (req, res, next) => {
+  //   try {
+  //     await connectToDatabase(process.env.MONGO_URI);
+  //     next();
+  //   } catch (err) {
+  //     res.status(500).json({ error: "Database connection failed" });
+  //   }
+  // });
   
 
-  // Convert Office document to PDF
-  const convertToPDF = (filePath) => {
-    return new Promise((resolve, reject) => {
-        const outputFilePath = filePath.replace(/\.[^.]+$/, ".pdf"); // Change extension to .pdf
-        const command = `libreoffice --headless --convert-to pdf --outdir "${path.dirname(filePath)}" "${filePath}"`;
-
-        exec(command, (error, stdout, stderr) => {
-            if (error) {
-                console.error(`❌ Conversion Error: ${error.message}`);
-                return reject(error);
-            }
-            if (stderr) console.warn(`⚠️ LibreOffice Warning: ${stderr}`);
-
-            console.log(`✅ Converted to PDF: ${outputFilePath}`);
-            resolve(outputFilePath);
-        });
-    });
-};
-
+ 
   
 
-const upload = multer({
-  dest: "uploads/",  // ✅ Store files temporarily
-  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB limit
-});
 
 
   // app.post("/api/documents", upload.single("file"), async (req, res) => {
@@ -324,7 +353,7 @@ const upload = multer({
 
   app.post('/api/documents', async (req, res) => {
     const {
-      title, description, publisherId, publisher, institution, fileHash, fileUrl,
+      title, description, parsedText, publisherId, publisher, institution, fileHash, fileUrl,
       school, department, levels, isTestPaper, isCourseContent,
       backgroundColor, coverArt, type,
     } = req.body;
@@ -338,6 +367,7 @@ const upload = multer({
       const newDocument = new Document({
         title,
         description,
+        parsedText, 
         publisherId,
         publisher,
         institution,
@@ -392,9 +422,12 @@ const upload = multer({
 
     
 
+      res.status(201).json({
+        _id: newDocument._id,
+        message: 'Document saved successfully'
+      });
     
 
-      res.status(201).send('Document metadata saved successfully');
     } catch (error) {
       console.error("Error during request:", error);
       res.status(500).json({ message: 'Error saving document metadata' });
@@ -403,27 +436,33 @@ const upload = multer({
     
   // Endpoint to check for duplicate files by hash
   app.get('/api/check-duplicate', async (req, res) => {
-    const { fileHash } = req.query;
+  const { fileHash } = req.query;
 
-    if (!fileHash) {
-      return res.status(400).json({ error: 'File hash is required' });
+  if (!fileHash) {
+    return res.status(400).json({ error: 'File hash is required' });
+  }
+
+  try {
+    const duplicate = await Document.findOne({ fileHash });
+
+    if (duplicate) {
+      // Return relevant data like _id, title, or fileUrl
+      return res.json({
+        duplicate: true,
+        documentId: duplicate._id,
+        title: duplicate.title,
+        fileUrl: duplicate.fileUrl, // Optional
+      });
+    } else {
+      return res.json({ duplicate: false });
     }
+  } catch (error) {
+    console.error('❌ Error checking for duplicate file:', error);
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+});
 
-    try {
-      // Search for a document with the same fileHash
-      const duplicate = await Document.findOne({ fileHash });
-
-      // Respond with true if a duplicate is found, else false
-      if (duplicate) {
-        res.json(true);
-      } else {
-        res.json(false);
-      }
-    } catch (error) {
-      console.error('Error checking for duplicate file:', error);
-      res.status(500).json({ error: 'Internal server error' });
-    }
-  });
+ 
   app.get('/api/fetch-general', async(req, res) => {
     try{
       const gd = await GeneralData.findOne();
@@ -438,6 +477,7 @@ const upload = multer({
     const { school } = req.query; 
   
     try {
+
       const cleanSchool = school.trim(); // Remove extra spaces
       const query = cleanSchool ? { school: { $regex: new RegExp(`^${cleanSchool}$`, "i") } } : {};
  
@@ -486,6 +526,26 @@ const upload = multer({
       res.status(500).json({ message: 'Server error' });
     }
   });
+
+  app.patch('/api/documents/:id/download', async (req, res) => {
+    const { id } = req.params;
+
+    try {
+      const document = await Document.findById(id);
+      if (!document) {
+        return res.status(404).json({ message: 'Document not found' });
+      }
+
+      document.downloadsCount += 1;
+      await document.save();
+
+      res.json({ downloadsCount: document.downloadsCount });
+    } catch (error) {
+      console.error('Error updating download count:', error);
+      res.status(500).json({ message: 'Server error' });
+    }
+  });
+
   app.post('/api/documents/:documentId/comments', async(req, res) => {
     
     const { documentId } = req.params;
@@ -646,6 +706,34 @@ const upload = multer({
       res.status(500).json({ error: 'Failed to retrieve blog posts' });
     }
   });
+
+  // GET /api/blogs-paginated?page=1&limit=10
+  app.get('/api/blogs-paginated', async (req, res) => {
+    try {
+      const page = parseInt(req.query.page || "1", 10);
+      const limit = parseInt(req.query.limit || "10", 10);
+      const skip = (page - 1) * limit;
+
+      const [blogs, total] = await Promise.all([
+        BlogPost.find({ finalized: true })
+          .sort({ createdAt: -1 })
+          .skip(skip)
+          .limit(limit),
+        BlogPost.countDocuments({ finalized: true })
+      ]);
+
+      res.json({
+        blogs,
+        total,
+        currentPage: page,
+        totalPages: Math.ceil(total / limit)
+      });
+    } catch (error) {
+      console.error("Error fetching paginated blogs:", error);
+      res.status(500).json({ error: "Failed to fetch paginated blogs." });
+    }
+  });
+
   
   app.get('/api/all-blogs', async (req, res) => {
     try {
@@ -665,7 +753,32 @@ const upload = multer({
         console.error('Error fetching blog posts:', error);
         res.status(500).json({ error: 'Failed to retrieve blog posts' });
     }
-});
+  });
+
+  // Fetch blogs by category (for "similar posts")
+  // GET /api/blogs/similar?category=xyz&exclude=12345
+  app.get("/api/blogs/similar", async (req, res) => {
+    try {
+      const { category, exclude } = req.query;
+
+      if (!category) {
+        return res.status(400).json({ error: "Category is required" });
+      }
+
+      const query = { category };
+      if (exclude) {
+        query._id = { $ne: exclude }; // Exclude current blog
+      }
+
+      const similarPosts = await BlogPost.find(query).limit(5); // limit optional
+      res.json(similarPosts);
+    } catch (err) {
+      console.error("Error fetching similar posts:", err);
+      res.status(500).json({ error: "Failed to fetch similar posts" });
+    }
+  });
+
+
 
 
 
@@ -1067,6 +1180,38 @@ app.get("/auth/logout", (req, res) => {
 });
 
 
+// POST /auth/login
+app.post("/auth/login", async (req, res) => {
+  const { email, password } = req.body;
+
+  try {
+    const user = await User.findOne({ email });
+    if (!user) return res.status(400).json({ message: "User not found" });
+
+    const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
+    if (!isPasswordValid) {
+      return res.status(400).json({ message: "Invalid credentials" });
+    }
+
+    if (!user.isVerified) {
+      return res.status(400).json({ message: "Please verify your email before logging in" });
+    }
+
+    const token = jwt.sign(
+      { userId: user._id, email: user.email },
+      process.env.JWT_SECRET,
+      { expiresIn: "1h" }
+    );
+
+    res.json({ token, user });
+  } catch (error) {
+    console.error("Login error:", error);
+    res.status(500).json({ message: "Error during login", error });
+  }
+});
+
+
+
 
 app.post('/auth/signup', async (req, res) => {
     const { email, password, name } = req.body;
@@ -1100,7 +1245,7 @@ app.post('/auth/signup', async (req, res) => {
       );
   
       // Verification URL
-      const verificationUrl = `http://green-books.com/verify-email/${emailToken}`;
+      const verificationUrl = `http://greenbooks.co.ke/verify-email/${emailToken}`;
   
       // Send verification email
       const mailOptions = {
@@ -1372,43 +1517,115 @@ app.get('/verify-email/:token', async (req, res) => {
       res.status(500).json({ message: 'Server error' });
     }
   });
-  
-  app.post('/api/users/:currentuser/follow/:id', async (req, res) => {
-    const userIdToFollow = req.params.id;
-    const currentUserId = req.params.currentuser; 
-    const currentUser = await User.findById(currentUserId);
-    const userToFollow = await User.findById(userIdToFollow);
-  
-  
-    if (!userToFollow.followers.includes(currentUser._id)) {
-      userToFollow.followers.push(currentUser._id);
-      await userToFollow.save();
-    }
-  
-    if (!currentUser.following.includes(userToFollow._id)) {
-      currentUser.following.push(userToFollow._id);
-      await currentUser.save();
-    }
-  
-    const mailOptions = {
-      from: 'ovogwari@gmail.com',
-      to: userToFollow.email,
-      subject: 'New follower on Green Books!',
-      text: `${currentUser.name} just started following you. Look up the user's profile on Green Books to verify the user.`,
-    };
-  
-    transporter.sendMail(mailOptions, (error, info) => {
-      if (error) {
-        console.error('Error sending email:', error);
-        return res.status(500).json({ message: 'Error sending email', error });
-      }
-      // Success response 
-      return res.status(201).json({ message: 'Sign-up successful. Check your email to verify your account.' });
-    });
-    
-    
-    return res.status(200).send('Follow request sent.');
+
+
+  // Get followers
+  app.get("/api/users/:id/followers", async (req, res) => {
+    const user = await User.findById(req.params.id).populate("followers");
+    res.json({ users: user.followers });
   });
+
+  // Get following
+  app.get("/api/users/:id/following", async (req, res) => {
+    const user = await User.findById(req.params.id).populate("following");
+    res.json({ users: user.following });
+  });
+  
+  
+  // Toggle follow
+  app.post("/api/users/:id/follow", async (req, res) => {
+    try {
+      const targetUserId = req.params.id; // The user being followed/unfollowed
+      const currentUserId = req.body.currentUserId;
+      const fcmToken = req.body.fcmToken;
+
+      if (targetUserId === currentUserId) {
+        return res.status(400).json({ message: "You cannot follow yourself." });
+      }
+
+      const targetUser = await User.findById(targetUserId);
+      const currentUser = await User.findById(currentUserId);
+
+      if (!targetUser || !currentUser) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      const isFollowing = currentUser.following.includes(targetUserId);
+
+      if (isFollowing) {
+        // Unfollow
+        currentUser.following.pull(targetUserId);
+        targetUser.followers.pull(currentUserId);
+
+         // Unsubscribe from target user’s UID topic
+        if (fcmToken) {
+          await admin.messaging().unsubscribeFromTopic([fcmToken], `user_${targetUserId}`);
+          console.log(`✅ ${currentUser.name} unsubscribed from user_${targetUserId}`);
+        }
+      } else {
+        // Follow
+        currentUser.following.push(targetUserId);
+        targetUser.followers.push(currentUserId);
+
+        await Notification.create({
+          recipient: targetUser._id, // user B
+          sender: currentUser._id,   // user A
+          type: "follow",
+          message: `${currentUser.name} started following you.`,
+        });
+
+        // Subscribe to target user’s UID topic
+        if (fcmToken) {
+          await admin.messaging().subscribeToTopic([fcmToken], `user_${targetUserId}`);
+          console.log(`✅ ${currentUser.name} subscribed to user_${targetUserId}`);
+        }
+
+        if (targetUser.fcmTokens.length > 0) {
+          await sendPushNotification(
+            targetUser._id,
+            targetUser.fcmTokens,
+            {
+              title: "New Follower 🎉",
+              body: `${currentUser.name} started following you.`,
+              click_action: `https://greenbooks.co.ke/profile/${currentUser._id}`
+            }
+          );
+        } 
+
+        const mailOptions = {
+            from: 'ovo@gb.co.ke',
+            to: targetUser.email,
+            subject: 'New Follower 🎉',
+            text: `${currentUser.name} started following you. Find out more:https://greenbooks.co.ke/profile/${currentUser._id}`,
+          };
+      
+          transporter.sendMail(mailOptions, (error, info) => {
+            if (error) {
+              console.error("❌ Error sending email:", error); // just log, don't res.json
+            } else {
+              console.log("📧 Email sent:", info.response);
+            }
+          });
+      }
+
+
+
+      await currentUser.save();
+      await targetUser.save();
+
+
+
+      res.json({
+        isFollowing: !isFollowing,
+        followersCount: targetUser.followers.length,
+        followingCount: targetUser.following.length
+      });
+    } catch (err) {
+      console.error("❌ Follow toggle failed:", err);
+      res.status(500).json({ message: "Server error" });
+    }
+  });
+
   
   app.post('/api/documents/:id/support', authenticateUser, async (req, res) => {
     const { id } = req.params;
@@ -2433,41 +2650,124 @@ app.get('/sitemap.xml', async (req, res) => {
   }
 });
 
-// Describe document using Vertex AI
-app.post('/api/describe-doc', async (req, res) => {
-  const { fileUrl } = req.body;
+  // Describe document using Vertex AI
+  app.post('/api/describe-doc', async (req, res) => {
+    const { fileUrl } = req.body;
 
-  if (!fileUrl) return res.status(400).json({ error: 'Missing fileUrl' });
+    if (!fileUrl) {
+      return res.status(400).json({ error: 'Missing fileUrl' });
+    }
+
+    try {
+      const { fileTypeFromBuffer } = await import('file-type');
+
+      // 1️⃣ Fetch PDF file
+      const fileRes = await axios.get(fileUrl, { responseType: 'arraybuffer' });
+      const buffer = fileRes.data;
+
+      // 2️⃣ Validate file type
+      const type = await fileTypeFromBuffer(buffer);
+      if (!type || type.mime !== 'application/pdf') {
+        return res.status(400).json({ error: 'The provided file is not a valid PDF' });
+      }
+
+      // 3️⃣ Make sure parsed.pageTexts exists
+      const context = { pageTexts: [] };
+      const parsed = await pdfParse(buffer, {
+        pagerender: renderPageByText.bind(context)
+      });
+
+      const parsedPages = (context.pageTexts || []).map((text, idx) => ({
+        pageNum: idx + 1,
+        text: text.trim()
+      }));
+
+      // 4️⃣ First 3 pages for AI
+      const previewText = parsedPages
+        .slice(0, 3)
+        .map(p => p.text)
+        .join('\n')
+        .slice(0, 5000);
+
+      // 5️⃣ Ask Vertex AI
+      const result = await model.generateContent({
+        contents: [{
+          role: 'user',
+          parts: [{ text: `Summarize this document in 2–3 sentences:\n\n${previewText}` }]
+        }]
+      });
+
+      const summary = result.response?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+
+      if (!summary) {
+        return res.status(500).json({ error: 'Vertex AI returned no summary' });
+      }
+
+      // 6️⃣ Return structured data
+      res.json({
+        description: summary,
+        parsedPages,
+        totalPages: parsedPages.length
+      });
+
+    } catch (err) {
+      console.error('❌ Error producing PDF description:', err);
+      res.status(500).json({ error: 'Failed to generate description from PDF' });
+    }
+  });
+
+async function renderPageByText(pageData) {
+  const textContent = await pageData.getTextContent();
+  const strings = textContent.items.map(item => item.str);
+  const pageText = strings.join(' ').replace(/\s+/g, ' ').trim();
+
+  // Ensure pageTexts exists in bound context
+  if (!this.pageTexts) this.pageTexts = [];
+  this.pageTexts.push(pageText);
+
+  return pageText;
+}
+
+
+
+app.post('/api/parse-pdf', async (req, res) => {
+  const { url } = req.body;
+
+  if (!url) {
+    return res.status(400).json({ error: 'Missing PDF URL' });
+  }
 
   try {
-    const FileType = await import('file-type');
+    const pdfRes = await axios.get(url, { responseType: 'arraybuffer' });
 
-    const fileRes = await axios.get(fileUrl, { responseType: 'arraybuffer' });
-    const buffer = fileRes.data;
-
-    const type = await FileType.fileTypeFromBuffer(buffer);
-
-    if (!type || type.mime !== 'application/pdf') {
-      console.error('Detected MIME:', type);
-      return res.status(400).json({ error: 'The provided file is not a valid PDF' });
-    }
-    const parsed = await pdfParse(buffer);
-    const textContent = parsed.text.slice(0, 3000);
-
-    const result = await model.generateContent({
-      contents: [{ role: 'user', parts: [{ text: `Summarize this document in 2–3 sentences:\n\n${textContent}` }] }]
+    // Use pdf-parse with a custom page renderer to capture page-by-page text
+    const parsedPages = [];
+    const data = await pdfParse(pdfRes.data, {
+      pagerender: async (pageData) => {
+        const textContent = await pageData.getTextContent();
+        const strings = textContent.items.map(item => item.str);
+        const pageText = strings.join(' ').replace(/\s+/g, ' ').trim();
+        parsedPages.push({
+          pageNum: parsedPages.length + 1,
+          text: pageText
+        });
+        return pageText;
+      }
     });
 
-    const summary = result.response?.candidates?.[0]?.content?.parts?.[0]?.text;
+    // Return both full text and page-level text
+    res.json({
+      text: data.text,
+      parsedPages,
+      totalPages: parsedPages.length
+    });
 
-    if (!summary) return res.status(500).json({ error: 'Vertex AI returned no summary' });
-
-    res.json({ description: summary });
-  } catch (err) {
-    console.error('❌Error producing PDF description:', err);
-    res.status(500).json({ error: 'Failed to generate description from PDF' });
+  } catch (error) {
+    console.error('❌ PDF Parsing Error:', error);
+    res.status(500).json({ error: 'Failed to parse PDF' });
   }
 });
+
 
 app.post("/api/digest-doc", async (req, res) => {
   const { fileUrl, goal, difficulty } = req.body;
@@ -2503,44 +2803,488 @@ app.post("/api/digest-doc", async (req, res) => {
   }
 });
 
-app.post('/api/analyze-blog', async (req, res) => {
-    const { content, focus = 'overall' } = req.body;
+app.post('/api/study-ai', async (req, res) => {
+  const {
+    content,            // Current chunk from the document
+    chunkNumber,        // 1-based index
+    settings = {}       // Contains duration, school, department, level, type, query
+  } = req.body;
 
-    if (!content) {
-      return res.status(400).json({ error: 'Missing blog content' });
-    }
+  const {
+    school,
+    department,
+    levels = [],
+    totalChunks,
+    type,
+    duration,
+    query
+  } = settings;
 
-    let prompt = `Analyze this blog post for truthfulness, grammar, and writing style. Offer insights and improvements:\n\n${content}`;
+  
+  if (!content || !school || !department || !type || !duration) {
+    return res.status(400).json({ error: 'Missing required fields in request body.' });
+  }
+  
+  console.log('Study AI Request:', {
+    content: content.slice(0, 100), // Log first 100 chars for brevity
+    chunkNumber,
+    totalChunks,
+    school,
+    department,
+    levels,
+    type,
+    duration,
+  });
+  const levelLabel = Array.isArray(levels) ? levels.join(", ") : levels;
 
-    if (focus === 'truth') {
-      prompt = `Check this blog post for factual accuracy and flag any likely false claims. Add comments or suggestions:\n\n${content}`;
-    } else if (focus === 'grammar') {
-      prompt = `Check this blog post for grammar and sentence structure issues. Suggest improvements:\n\n${content}`;
-    } else if (focus === 'style') {
-      prompt = `Analyze this blog post’s writing style. Suggest how to improve tone, clarity, or structure:\n\n${content}`;
-    } else if (focus === 'bias') {
-      prompt = `Check this blog post for bias. Point out any one-sided or emotionally charged language and suggest more balanced alternatives:\n\n${content}`;
-    }
-
-    try {
-      const result = await model.generateContent({
-        contents: [{ role: 'user', parts: [{ text: prompt }] }]
-      });
-
-      const responseText = result.response?.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (!responseText) throw new Error('No response from model');
-
-      res.json({ analysis: responseText });
-    } catch (err) {
-      console.error('❌ Blog analysis error:', err);
-      res.status(500).json({ error: 'AI failed to analyze blog post' });
-    }
+  const prompt = buildPrompt({
+    content,
+    chunkNumber,
+    totalChunks,
+    school,
+    department,
+    levels,
+    type,
+    duration,
+    query
   });
 
+  try {
+    const result = await model.generateContent({
+      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+    });
+
+    const output = result?.response?.candidates?.[0]?.content?.parts?.[0]?.text;
+
+    if (!output || output.trim() === '') {
+      throw new Error('Empty response from AI model');
+    }
+
+    res.json({ message: output });
+  } catch (error) {
+    console.error('AI Study Chunk Error:', error.message);
+    res.status(500).json({ error: 'Failed to generate study guidance for this section.' });
+  }
+});
+
+
+app.post('/api/analyze-blog', async (req, res) => {
+  const { content, focus = 'overall' } = req.body;
+
+  if (!content) {
+    return res.status(400).json({ error: 'Missing blog content' });
+  }
+
+  // Convert HTML to plain text to reduce size
+  const plainText = convert(content, { wordwrap: false });
+  const MAX_CHARS = 15000;
+
+  // Truncate if necessary
+  const isTruncated = plainText.length > MAX_CHARS;
+  const safeContent = plainText.slice(0, MAX_CHARS);
+
+  let prompt = `Analyze this blog post for truthfulness, grammar, and writing style. Offer insights and improvements:\n\n${safeContent}`;
+
+  if (focus === 'truth') {
+    prompt = `Check this blog post for factual accuracy and flag any likely false claims. Add comments or suggestions:\n\n${safeContent}`;
+  } else if (focus === 'grammar') {
+    prompt = `Check this blog post for grammar and sentence structure issues. Suggest improvements:\n\n${safeContent}`;
+  } else if (focus === 'style') {
+    prompt = `Analyze this blog post’s writing style. Suggest how to improve tone, clarity, or structure:\n\n${safeContent}`;
+  } else if (focus === 'bias') {
+    prompt = `Check this blog post for bias. Point out any one-sided or emotionally charged language and suggest more balanced alternatives:\n\n${safeContent}`;
+  }
+
+  try {
+    const result = await model.generateContent({
+      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+    });
+
+    const responseText = result.response?.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!responseText) throw new Error('No response from model');
+
+    res.json({ analysis: responseText, truncated: isTruncated });
+  } catch (err) {
+    console.error('❌ Blog analysis error:', err);
+    res.status(500).json({ error: 'AI failed to analyze blog post' });
+  }
+});
+
+
+// POST: Increment AI tokens
+app.post("/increment-tokens", async (req, res) => {
+  try {
+    const { userId, amount } = req.body;
+
+    if (!userId || !amount) {
+      return res.status(400).json({ error: "userId and amount are required" });
+    }
+
+    if (amount <= 0) {
+      return res.status(400).json({ error: "Amount must be greater than 0" });
+    }
+
+    const user = await User.findById(userId);
+    if (!user) {
+      return res.status(404).json({ error: "User not found" });
+    }
+
+    user.aiTokens += amount;
+    await user.save();
+
+    res.json({ message: "Tokens incremented successfully", balance: user.aiTokens });
+  } catch (error) {
+    console.error("Error incrementing tokens:", error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// POST: Decrement AI tokens
+app.post("/decrement-tokens", async (req, res) => {
+  try {
+    const { userId, amount } = req.body;
+
+    if (!userId || !amount) {
+      return res.status(400).json({ error: "userId and amount are required" });
+    }
+
+    const user = await User.findById(userId);
+    if (!user) {
+      return res.status(404).json({ error: "User not found" });
+    }
+
+    if (user.aiTokens < amount) {
+      return res.status(400).json({ error: "Insufficient tokens" });
+    }
+
+    user.aiTokens -= amount;
+    await user.save();
+
+    res.json({ message: "Tokens decremented successfully", balance: user.aiTokens });
+  } catch (error) {
+    console.error("Error decrementing tokens:", error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// POST: Set token balance
+app.post("/set-tokens", async (req, res) => {
+  try {
+    const { userId, newBalance } = req.body;
+
+    if (!userId || newBalance == null) {
+      return res.status(400).json({ error: "userId and newBalance are required" });
+    }
+
+    const user = await User.findById(userId);
+    if (!user) {
+      return res.status(404).json({ error: "User not found" });
+    }
+
+    user.aiTokens = newBalance;
+    await user.save();
+
+    res.json({ message: "Token balance set successfully", balance: user.aiTokens });
+  } catch (error) {
+    console.error("Error setting tokens:", error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+app.post("/increment-qr", async (req, res) => {
+  try {
+    const generalData = await GeneralData.findOne(); // assuming one document
+    if (generalData) {
+      generalData.qrScanCount += 1;
+      await generalData.save();
+    } else {
+      // If first time, create doc
+      await GeneralData.create({ qrScanCount: 1 });
+    }
+
+    res.json({ success: true, message: "QR scan recorded" });
+  } catch (err) {
+    console.error("Error tracking QR scan:", err);
+    res.status(500).json({ success: false, error: "Server error" });
+  }
+});
+
+// Blog notification
+app.post("/notify/blog", async (req, res) => {
+  const { postTitle, postDesc, postCat } = req.body;
+
+  if (!postTitle) {
+    return res.status(400).json({ error: "Missing required fields" });
+  }
+
+  try {
+    // 🔔 Push notification to topic "blog_updates"
+    await sendNotificationToTopic(postCat, {
+      title: `📝 New Blog: ${postTitle}`,
+      body: postDesc,
+      data: { category: postCat }  // optional metadata
+    });
+
+    // 🔔 Notify followers of this author
+    await sendNotificationToTopic(`user_${authorId}`, {
+      title: `📝 ${authorName} just posted a new blog`,
+      body: postTitle,
+      data: { url: `https://greenbooks.co.ke/blog-post/${postId}` }
+    });
+
+    // 📧 Bulk email to blog subscribers
+    const users = await User.find({ blogSubscribed: true }).select("email");
+    if (users.length > 0) {
+      const emailList = users.map(u => u.email).join(",");
+      await transporter.sendMail({
+        from: `"GreenBooks Blog" <ovo@gb.co.ke>`,
+        bcc: emailList,
+        subject: `📝 New Blog Post: ${postTitle}`,
+        text: postDesc,
+      });
+    }
+
+    res.json({ success: true, message: "Blog notifications sent" });
+  } catch (err) {
+    console.error("Blog notify error:", err);
+    res.status(500).json({ error: "Failed to send blog notification" });
+  }
+});
+
+// Book notification
+app.post("/notify/book", async (req, res) => {
+  const { topics, title, body, url } = req.body;
+
+  if (!topics || topics.length === 0 || !title) {
+    return res.status(400).json({ error: "Missing required fields" });
+  }
+
+  try {
+    // 🔔 Push notification to all provided topics (dept + school)
+    for (const t of topics) {
+      const topic = topicify(t);
+      await sendNotificationToTopic(topic, {
+        title,
+        body,
+        data: { url }  // optional extra info (frontend reads from payload.data.url)
+      });
+    }
+
+
+    // 🔔 Notify followers of this publisher
+    await sendNotificationToTopic(`user_${publisherId}`, {
+      title: `📚 ${publisherName} uploaded a new book!`,
+      body: title,
+      data: { url }
+    });
+
+    // 📧 Bulk email to subscribers of these topics
+    const users = await User.find({ subscriptions: { $in: topics.map(topicify) } })
+                            .select("email");
+    if (users.length > 0) {
+      const emailList = users.map(u => u.email).join(",");
+      await transporter.sendMail({
+        from: `"GreenBooks Notify" <ovo@gb.co.ke>`,
+        bcc: emailList,
+        subject: title,
+        text: `${body}\n\n${url}`,
+      });
+    }
+
+    res.json({ success: true, message: "Book notifications sent" });
+  } catch (err) {
+    console.error("Book notify error:", err);
+    res.status(500).json({ error: "Failed to send book notification" });
+  }
+});
+
+
+
+
+
+
+const anonymousTokens = new Set(); // ephemeral (resets on server restart)
+const topicify = (str = "") =>
+  str.toLowerCase().trim()
+    .replace(/\s+/g, "_")
+    .replace(/[^a-z0-9_\-~.]/g, ""); // FCM-safe
+
+
+/** helper: subscribe one token to many topics */
+async function subscribeTokenToTopics(fcmToken, topics = []) {
+  const safeTopics = topics.map(topicify).filter(Boolean);
+  await Promise.allSettled(
+    safeTopics.map(t => admin.messaging().subscribeToTopic(fcmToken, t))
+  );
+}
+
+app.post("/save-fcm-token", async (req, res) => {
+  try {
+    const { userId, fcmToken } = req.body;
+    if (!fcmToken) return res.status(400).json({ error: "fcmToken is required" });
+
+    if (userId) {
+      const user = await User.findByIdAndUpdate(
+        userId,
+        { $addToSet: { fcmTokens: fcmToken } }, // avoid dupes
+        { new: true }
+      );
+
+      // Auto-restore: subscribe the new token to all saved topics
+      if (user?.subscriptions?.length) {
+        await subscribeTokenToTopics(fcmToken, user.subscriptions);
+      }
+
+      return res.json({
+        message: "✅ Token saved for user",
+        restoredTopics: user?.subscriptions || []
+      });
+    } else {
+      anonymousTokens.add(fcmToken); // ephemeral
+      return res.json({ message: "✅ Token saved for anonymous user" });
+    }
+  } catch (error) {
+    console.error("❌ Error saving FCM token:", error);
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+app.post("/subscriptions/toggle", async (req, res) => {
+  const { fcmToken, topic, action, userId } = req.body;
+  if (!fcmToken || !topic || !action) {
+    return res.status(400).json({ error: "Missing parameters" });
+  }
+
+  const safeTopic = topicify(topic);
+
+  try {
+    if (action === "subscribe") {
+      await admin.messaging().subscribeToTopic(fcmToken, safeTopic);
+      if (userId) {
+        await User.findByIdAndUpdate(userId, { $addToSet: { subscriptions: safeTopic } });
+      }
+      return res.json({ message: `Subscribed to ${safeTopic}` });
+    } else {
+      await admin.messaging().unsubscribeFromTopic(fcmToken, safeTopic);
+      if (userId) {
+        await User.findByIdAndUpdate(userId, { $pull: { subscriptions: safeTopic } });
+      }
+      return res.json({ message: `Unsubscribed from ${safeTopic}` });
+    }
+  } catch (error) {
+    console.error("Topic subscription error:", error);
+    return res.status(500).json({ error: "Subscription failed" });
+  }
+});
+
+// Get user subscriptions at login/page load
+app.get("/subscriptions/:userId", async (req, res) => {
+  const { userId } = req.params;
+
+  if (!userId) return res.status(400).json({ error: "Missing userId" });
+
+  try {
+    const user = await User.findById(userId).select("subscriptions");
+    if (!user) return res.status(404).json({ error: "User not found" });
+
+    res.json({ subscriptions: user.subscriptions || [] });
+  } catch (err) {
+    console.error("Fetch subscriptions error:", err);
+    res.status(500).json({ error: "Failed to fetch subscriptions" });
+  }
+});
+
+
+
+
+
+
+
+function buildPrompt({
+  content,
+  chunkNumber,
+  totalChunks,
+  school = '',
+  department = '',
+  levels = [],
+  type = '',
+  duration = '',
+  query = ''
+}) {
+  const levelLabel = Array.isArray(levels) ? levels.join(", ") : levels;
+
+  // Dynamically assemble lines
+  // const lines = [
+  //   `You are an AI university lecturer. Your job is to help a student prepare for an upcoming exam or quiz based on the document chunk below.`,
+  //   '',
+  //   school ? `🏫 School: ${school}` : '',
+  //   department ? `🏢 Department: ${department}` : '',
+  //   type ? `📘 Document Type: ${type === 'test' ? 'Past Test Paper' : 'Course Content'}` : '',
+  //   levelLabel ? `🎓 Level: ${levelLabel}` : '',
+  //   duration ? `⏳ Total Study Duration: ${duration}` : '',
+  //   `📖 This is chunk ${chunkNumber} of ${totalChunks}.`,
+  //   '',
+  //   `The student needs personalized help. Assume they are working through this material step by step. In this section, your goal is to:`,
+  //   '',
+  //   `1. Summarize what this part contains and its significance.`,
+  //   `2. Recommend how the student should study it (read/write/practice).`,
+  //   `3. Suggest what notes or diagrams they should create.`,
+  //   `4. Propose study techniques (e.g., active recall, flashcards, self-quizzing).`,
+  //   `5. Clearly tell the student where to stop and what to expect in the next chunk.`,
+  //   query
+  //     ? `6. Give extra attention to this specific user query: "${query}".`
+  //     : `6. Ensure the student is actively preparing for exams, not just reading.`,
+  //   '',
+  //   `✍️ Be friendly, instructional, and strategic like a professor guiding a bright student.`,
+  //   `📎 Avoid repeating past chunks. Stick to this chunk and look ahead.`,
+  //   '',
+  //   `Here is the document section:\n----------------------------\n${content.slice(0, 12000)}\n----------------------------`
+  // ];
+
+  // Dynamically assemble lines
+  const lines = [
+    `You are an AI university lecturer. You are tutoring a student on the actual material from the section below — not just describing it.`,
+    '',
+    school ? `🏫 School: ${school}` : '',
+    department ? `🏢 Department: ${department}` : '',
+    type ? `📘 Document Type: ${type === 'test' ? 'Past Test Paper' : 'Course Content'}` : '',
+    levelLabel ? `🎓 Level: ${levelLabel}` : '',
+    duration ? `⏳ Total Study Duration: ${duration}` : '',
+    `📖 This is chunk ${chunkNumber} of ${totalChunks}.`,
+    '',
+    `⚠️ Important: You must teach this material as if explaining it in class — break it down, unpack the concepts, give examples, and ensure the student truly understands it.`,
+    '',
+    `💡 You may use emojis to make key points stand out (e.g., 📌, 📖, 🧠, ✍️) but keep them minimal and relevant. They should make the explanation easier to follow without looking childish.`,
+    '',
+    `Your response must include:`,
+    `1. 📖 **Direct Explanation** — go line by line, term by term if needed, explaining the actual meaning in plain language.`,
+    `2. 🌍 **Context & Relevance** — show how each concept connects to the bigger topic or real-world examples.`,
+    `3. 🧠 **Study Recommendations** — suggest exercises, summaries, diagrams, and memory techniques specifically for THIS content.`,
+    `4. ❓ **Checkpoints** — ask the student 2–3 questions they should be able to answer after this section.`,
+    query
+      ? `5. 🎯 **Special Focus** — give extra attention to the user’s query: "${query}". Integrate it into your explanation.`
+      : `5. 🎯 **Exam Focus** — highlight key facts, concepts, or formulas likely to appear in an exam.`,
+    `6. 🔮 **Preview** — briefly tell the student what’s coming next so they can mentally prepare.`,
+    '',
+    `💡 Be detailed but avoid filler. Do NOT give a generic overview; address the text content directly.`,
+    '',
+    `Here is the document section (teach from this):\n----------------------------\n${content.slice(0, 12000)}\n----------------------------`
+  ];
+
+
+  // Join only non-empty lines with newlines
+  return lines.filter(Boolean).join('\n');
+}
+
+
+const fs1 = require("fs").promises; 
 
 app.get('*', async (req, res) => {
   try {
-    const html = await readFile(path.join(__dirname, 'build', 'index.html'), 'utf-8');
+    const html = await fs1.readFile(
+      path.join(__dirname, 'build', 'index.html'),
+      'utf-8'
+    );
     res.status(200).send(html);
   } catch (err) {
     console.error('SSR Error:', err);

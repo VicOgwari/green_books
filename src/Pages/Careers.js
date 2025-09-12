@@ -22,7 +22,7 @@ const Careers = () => {
         <h2>🌍 Who We Are</h2>
         <p>
           <strong>Green Books</strong> is an online academic library dedicated to
-          democratizing university-level learning. We host documents, digitized
+          democratizing university-level learning (Technoversity). We host documents, digitized
           course material, and student-written resources for learners across the globe.
         </p>
         <p>

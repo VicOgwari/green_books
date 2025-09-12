@@ -3,8 +3,8 @@ import "./LoadingScreen.css";
 
 const LoadingScreen = () => {
   return (
-    <div className="loading-overlay">
-      <div className="spinner"></div>
+    <div className="mild-loader">
+      <div className="spinner" />
       <p>Loading, please wait...</p>
     </div>
   );

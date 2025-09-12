@@ -20,10 +20,11 @@ const Footer = () => {
           <Link to="/contact" className="footer-link">Contact</Link>
           <span className="footer-divider">|</span>
           <Link to="/careers" className="footer-link">Careers</Link>
+        </div>
+        <div className="footer-links" style={{ marginTop: '10px' }}>
+          <Link to="/privacy-policy" className="footer-link">Privacy Policy</Link> 
           <span className="footer-divider">|</span>
           <Link to="/terms-of-service" className="footer-link">Terms of Service</Link>
-          <span className="footer-divider">|</span>
-          <Link to="/privacy-policy" className="footer-link">Privacy Policy</Link>
         </div>
       </div>
     </footer>

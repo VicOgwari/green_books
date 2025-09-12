@@ -4,8 +4,10 @@ import DocumentCard from './DocumentCard'
 import './DepartmentShelf.css';
 import { useState, useEffect, useRef } from 'react';
 import VideoCard from './VideoCard';
+import { requestPermission } from "../src/friebaseConfig";
 import DocumentUploadModal from './DocumentUploadModal';
 import SignIn from './Auth/SignIn';
+import { jwtDecode } from 'jwt-decode';
 import { Modal, Box, TextField, Button } from '@mui/material';
 import VideoUploadModal from './VideoUploadModal';
 
@@ -47,6 +49,10 @@ const DepartmentShelf = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [showVideoModal, setShowVideoModal] = useState(false);
   const [selectedVideoFile, setSelectedVideoFile] = useState(null);
+  const [loadingSchool, setLoadingSchool] = useState(null); 
+  const [subscribedSchools, setSubscribedSchools] = useState(
+    JSON.parse(localStorage.getItem("subscribedSchools")) || []
+  );
 
 
   const [loading, setLoading] = useState(true);
@@ -89,7 +95,33 @@ const DepartmentShelf = () => {
     }
 
     fetchData();
+    requestPermission();
   }, [school]);
+
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+    if (!token) return;
+
+    const userId = jwtDecode(token).userId;
+    setLoadingSchool(school);
+
+    const fetchSubscriptions = async () => {
+      try {
+        const res = await fetch(`${TRIGGER}/subscriptions/${userId}`);
+        if (!res.ok) throw new Error("Failed to fetch subscriptions");
+        const data = await res.json();
+        setSubscribedSchools(data.subscriptions || []);
+        console.log("Fetched subscriptions:", data.subscriptions);
+      } catch (err) {
+        console.error("Failed to load subscriptions:", err);
+      } finally {
+        setLoadingSchool(null);
+      }
+    };
+
+    fetchSubscriptions();
+  }, []);
+
 
   // API call to fetch books by school
   const fetchBooksBySchool = async (school) => {
@@ -117,6 +149,43 @@ const DepartmentShelf = () => {
     }
   };
   
+  async function handleToggleSubscription({ topic, isSubscribed }) {
+    const fcmToken = localStorage.getItem("fcmToken");
+    if (!fcmToken) {
+      requestPermission();
+      return alert("Please allow notifications first.");
+    }
+
+    const token = localStorage.getItem("token");
+    const userId = token ? jwtDecode(token).userId : null;
+
+    const action = isSubscribed ? "unsubscribe" : "subscribe";
+
+    try {
+      setLoadingSchool(topic); 
+
+      const res = await fetch(`${TRIGGER}/subscriptions/toggle`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fcmToken, topic, action, userId }),
+      });
+
+      if (!res.ok) throw new Error("Failed to toggle subscription");
+
+      // Update UI only after success
+      setSubscribedSchools(prev =>
+        action === "subscribe"
+          ? [...prev, topic]
+          : prev.filter(s => s !== topic)
+      );
+    } catch (err) {
+      console.error("Subscription error:", err);
+      alert("⚠️ Something went wrong. Please try again.");
+    } finally {
+      setLoadingSchool(null); // re-enable button
+    }
+  }
+
     
 
   const books = [
@@ -202,6 +271,7 @@ const renderItems = (items) => {
           isCourseContent: false,
           backgroundColor: '',
           coverArt: '',
+          useAiDesc: false,
           fileHash: hash // Store file hash
         };
       }));
@@ -246,9 +316,35 @@ const renderItems = (items) => {
     setSelectedVideoFile(null);
   };
 
+  const topicify = (str = "") =>
+    str.toLowerCase().trim()
+      .replace(/\s+/g, "_")
+      .replace(/[^a-z0-9_\-~.]/g, ""); // FCM-safe
+
+
   return (
     <div className="department-shelf">
-      <h2>{school} Departments</h2>
+      <div className="header-row">
+        <h2 className="school-title">{school} Departments</h2>
+        <button
+          className="subscribe-btn"
+          disabled={loadingSchool === school || loadingSchool !== null}
+          onClick={() =>
+            isSignedIn ? handleToggleSubscription({
+              topic: topicify(school),
+              isSubscribed: subscribedSchools.includes(topicify(school)),
+            }) : openModal()
+          }
+        >
+          {loadingSchool === school
+            ? "⏳ Updating..."
+            : subscribedSchools.includes(topicify(school))
+            ? "🔕 Unsubscribe"
+            : "🔔 Subscribe"}
+        </button>
+
+      </div>
+
   
       {loading ? (
         <p>Loading departments...</p>
@@ -257,12 +353,31 @@ const renderItems = (items) => {
           <div key={index} className="department-section">
             <div className="section-header">
               <h3>{departmentName}</h3>
-              <button 
-                className="add-document-btn" 
-                onClick={isSignedIn ? () => setIsModalOpen1(true) : openModal}
-              >
-                + Add Document
-              </button>
+              <div className="section-actions">
+                <button
+                  className="subscribe-btn"
+                  disabled={loadingSchool === departmentName || loadingSchool === school}
+                  onClick={() =>
+                    isSignedIn ? handleToggleSubscription({
+                      topic: topicify(departmentName), // match backend format
+                      isSubscribed: subscribedSchools.includes(topicify(departmentName)),
+                    }) : openModal()
+                  }
+                >
+                  {loadingSchool === departmentName
+                    ? "⏳ Updating..."
+                    : subscribedSchools.includes(topicify(departmentName))
+                    ? "🔕 Unsubscribe"
+                    : "🔔 Subscribe"}
+                </button>
+
+                <button 
+                  className="add-document-btn" 
+                  onClick={isSignedIn ? () => setIsModalOpen1(true) : openModal}
+                >
+                  + Add Document
+                </button>
+              </div>
             </div>
             <div className="documents-container">
               {documentsByDepartment[departmentName] && documentsByDepartment[departmentName].length > 0 ? (

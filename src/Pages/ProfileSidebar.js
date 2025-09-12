@@ -1,14 +1,17 @@
-import React from 'react';
+import React from 'react'; 
 import { googleLogout } from '@react-oauth/google';
 import { useNavigate } from 'react-router-dom';
 import './ProfileSidebar.css';
 
 const ProfileSidebar = ({ 
   profileImage, name, bio, documentsContributed, badges, 
-  email, title, recentActivity, location, isFollowing, handleFollow, hideFollowButton 
+  email, title, recentActivity, location, 
+  isFollowing, handleFollow, btnLoading, hideFollowButton, 
+  followersCount, followingCount, userId
 }) => {
   const navigate = useNavigate();
   const university = localStorage.getItem('university'); 
+
   // Handle logout
   const handleLogout = () => {
     googleLogout();
@@ -29,18 +32,45 @@ const ProfileSidebar = ({
         <p className="user-title">{title || 'Member'}</p>
         <p className="bio">{bio || 'No bio available'}</p>
 
-        {!university && (
+        {hideFollowButton && (
           <button className="edit-profile-btn" onClick={() => navigate('/edit-profile')}>
             Complete Profile
           </button>
+          
         )}
 
+    
         {!hideFollowButton && (
-          <button className={`follow-btn ${isFollowing ? 'unfollow' : ''}`} onClick={handleFollow}>
-            {isFollowing ? 'Unfollow' : 'Follow'}
+          <button
+            className={`follow-btn ${isFollowing ? "unfollow" : ""}`}
+            onClick={handleFollow}
+            disabled={btnLoading}
+          >
+            {btnLoading
+              ? (isFollowing ? "Unfollowing..." : "Following...")
+              : (isFollowing ? "Unfollow" : "Follow")}
           </button>
         )}
+
+
+        {/* Followers & Following counts (clickable) */}
+        <div className="follow-stats">
+          <span 
+            className="stat-link"
+            onClick={() => navigate(`/profile/${userId}/followers`)}
+          >
+            👥 {followersCount} {followersCount === 1 ? "Follower" : "Followers"}
+          </span>
+          <span 
+            className="stat-link"
+            onClick={() => navigate(`/profile/${userId}/following`)}
+          >
+            ➡️ {followingCount} Following
+          </span>
+        </div>
       </div>
+
+
 
       <div className="profile-details">
         <h3>Basic Information</h3>
@@ -70,7 +100,9 @@ const ProfileSidebar = ({
       </div>
 
       <div className="profile-buttons">
-        <button className="edit-profile-btn" onClick={() => navigate('/edit-profile')}>Edit Profile</button>
+        <button className="edit-profile-btn" onClick={() => navigate('/edit-profile')}>
+          Edit Profile
+        </button>
         <button className="logout-btn" onClick={handleLogout}>Log Out</button>
       </div>
     </div>

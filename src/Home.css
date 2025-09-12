@@ -78,6 +78,7 @@ body {
 /* Blog Filters Styling */
 .blog-filters {
   display: flex;
+  flex-direction: column;
   justify-content: center;
   align-items: center;
   gap: 15px;
@@ -275,4 +276,118 @@ body {
   background: linear-gradient(135deg, #2575fc, #6a11cb);
   transform: scale(1.05);
   box-shadow: 0px 6px 10px rgba(0, 0, 0, 0.2);
+}
+
+.ai-btn {
+  background: linear-gradient(to right, #00b894, #00cec9);
+  color: white;
+  font-weight: 600;
+  padding: 10px 16px;
+  border-radius: 8px;
+  box-shadow: 0 0 12px rgba(0, 206, 201, 0.4);
+  transition: all 0.3s ease;
+}
+
+.ai-btn:hover {
+  background: linear-gradient(to right, #00cec9, #00b894);
+  transform: scale(1.05);
+}
+
+.blog-heading {
+  font-size: 2rem;
+  text-align: center;
+  margin-top: 1rem;
+  margin-bottom: 1rem;
+  color: #2c3e50;
+  border-bottom: 2px solid #28a745;
+  padding-bottom: 0.5rem;
+  display: inline-block;
+}
+
+.category-chips, .subcategory-chips {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  white-space: nowrap;
+  padding: 10px 0;
+  scrollbar-width: thin;
+  max-width: 100%;
+}
+
+.category-chips::-webkit-scrollbar {
+  height: 6px;            /* horizontal scrollbar height */
+}
+
+.category-chips::-webkit-scrollbar-thumb {
+  background: #ccc;       /* color of scrollbar */
+  border-radius: 4px;
+}
+
+
+.chip {
+  padding: 6px 14px;
+  border: 1px solid #ccc;
+  border-radius: 20px;
+  color: #333;
+  background: #f8f8f8;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s;
+  font-size: 14px;
+}
+
+.chip:hover {
+  background: #eaeaea;
+}
+
+.chip.active {
+  background: #2c7a7b; /* Greenish highlight */
+  color: #fff;
+  border-color: #2c7a7b;
+}
+
+
+.blog-loading-spinner {
+  text-align: center;
+  padding: 2rem;
+}
+
+.please-wait {
+  font-size: 1.2rem;
+  color: #6a6a6a;
+  font-weight: 500;
+}
+
+.dots::after {
+  content: ' .';
+  animation: dotty 1.5s infinite steps(4, end);
+}
+
+@keyframes dotty {
+  0% { content: ' .' }
+  25% { content: ' ..' }
+  50% { content: ' ...' }
+  75% { content: ' ....' }
+  100% { content: ' .....' }
+}
+
+.no-posts-container {
+  text-align: center;
+  margin-top: 2rem;
+}
+
+.create-post-btn {
+  margin-top: 1rem;
+  background: #2fb4b6;
+  color: white;
+  border: none;
+  padding: 0.75rem 1.5rem;
+  border-radius: 8px;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.create-post-btn:hover {
+  background: #239094;
 }
