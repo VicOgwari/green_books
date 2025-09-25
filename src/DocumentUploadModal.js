@@ -8,6 +8,7 @@ import './DocumentUploadModal.css';
 const DocumentUploadModal = ({
   selectedFiles,
   school,
+  hasDepartments,
   departments,
   schoolToIndexMap,
   modalShow,
@@ -112,11 +113,11 @@ const DocumentUploadModal = ({
   };
 
 
-  const sendNotificationToTopic = async (topics, title, body, url = "") => {
+  const sendNotificationToTopic = async (topics, title, body, url = "", publisherId, publisher) => {
     try {
       const response = await axios.post(
         `${TRIGGER}/notify/book`,
-        { topics: Array.isArray(topics) ? topics : [topics], title, body, url },
+        { topics: Array.isArray(topics) ? topics : [topics], title, body, url, publisherId, publisher },
         { headers: { "Content-Type": "application/json" } }
       );
 
@@ -130,6 +131,9 @@ const DocumentUploadModal = ({
       console.error("Error sending notification to topic(s):", error);
     }
   };
+
+   const generateSlug = (title) =>
+    title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
 
 
@@ -154,6 +158,7 @@ const DocumentUploadModal = ({
       fileUrl: downloadURL, // Store download URL for later access
       coverArt: coverUrl,
       type: 'book',
+      chunks: fileDetails[index].chunks || [],
       token
     };
   
@@ -171,11 +176,14 @@ const DocumentUploadModal = ({
 
         // Notify subscribers of this school
         const schoolTopic = `${selectedSchool.toLowerCase()}`;
+        const slug = generateSlug(metadata.title);
         await sendNotificationToTopic(
           [selectedDepartment, schoolTopic],
           `📚 New ${schoolTopic} Book!`,
           `${metadata.publisher} uploaded "${metadata.title}" inside the "${selectedDepartment}" department.`,
-          `https://greenbooks.co.ke/document/${response.data._id}`
+          `https://greenbooks.co.ke/document/${slug}-${response.data._id}`,
+          userId,
+          metadata.publisher
         );
 
 
@@ -253,10 +261,11 @@ const DocumentUploadModal = ({
         return;
       }
 
-      if (!fileDetail.department || fileDetail.department.trim() === "") {
+      if (hasDepartments && (!fileDetail.department || fileDetail.department.trim() === "")) {
         alert(`Please select a department for "${selectedFiles[i].name}".`);
         return;
       }
+
 
       if (!fileDetail.levels || fileDetail.levels.length === 0) {
         alert(`Please select at least one level for "${selectedFiles[i].name}".`);
@@ -449,6 +458,20 @@ const DocumentUploadModal = ({
     selectedFiles.forEach(async (file, index) => {
       const fileHash = await computeFileHash(file); // ensure async hash function
 
+      // ✅ Proceed with Upload
+      if (file.type === "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" || file.type === "application/vnd.ms-excel" || file.name.endsWith('.ppt')) {
+        setUseAiDesc(false);
+        setMime(false);
+        const updated = [...fileDetails];
+        updated[currentIndex].useAiDesc = false; 
+        updated[currentIndex].description = "";
+        setDescription(updated[currentIndex].description);
+        setFileDetails(updated);
+        alert("Only PDF files are supported for AI description.");
+        alert("You will have to describe it on your own.");
+        return;
+      }
+
       const checkDuplicate = async () => {
         const response = await fetch(`${TRIGGER}/api/check-duplicate?fileHash=${fileHash}`);
         if (!response.ok) {
@@ -468,14 +491,6 @@ const DocumentUploadModal = ({
             window.open(`/document/${result.documentId}`, "_blank");
           }
           console.log(`🛑 Skipped duplicate: ${file.name}`);
-          return;
-        }
-
-        // ✅ Proceed with Upload
-        if (file.type !== "application/pdf") {
-          setUseAiDesc(false);
-          setMime(false);
-          alert("Only PDF files are supported for AI description.");
           return;
         }
 
@@ -502,7 +517,7 @@ const DocumentUploadModal = ({
           async () => {
             try {
               const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
-
+              
               // ✅ Upload optional cover art
               let coverURL = "";
               if (fileDetails[index].coverArt) {
@@ -517,40 +532,59 @@ const DocumentUploadModal = ({
               }
 
               // ✅ AI Description & Parsing
-              try {
-                const aiRes = await axios.post(`${TRIGGER}/api/describe-doc`, { fileUrl: downloadURL });
+              console.log("File type:", file.type);
+              if ((file.type === "application/pdf" || 
+                  file.type === "application/vnd.ms-powerpoint" || 
+                  file.type === "application/x-mspowerpoint" || 
+                  file.type === "application/msword" || 
+                  file.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" || 
+                  file.type === "application/vnd.openxmlformats-officedocument.presentationml.presentation") && 
+                  fileDetails[index].useAiDesc) {
+                    console.log("Requesting AI description for:", file.name);
+                try {
+                  const aiRes = await axios.post(`${TRIGGER}/api/describe-doc`, { 
+                    fileUrl: downloadURL, 
+                    fileType: file.type 
+                  });
+                  const aiDescription = aiRes.data.description;
+                  const parsedText = aiRes.data.parsedPages
+                    ? aiRes.data.parsedPages.map(p => p.text).join("\n")
+                    : "";
+                  const chunks = aiRes.data.chunks || [];
 
-                const aiDescription = aiRes.data.description;
-                const parsedText = aiRes.data.parsedText || "";
+                  if (aiDescription && aiDescription.trim() !== "") {
+                    setUserOriginalDesc(fileDetails[index].description || "");
+                    setAiOverrodeDesc(true);
+                    setDescription(aiDescription);
 
-                if (aiDescription && aiDescription.trim() !== "") {
-                  setUserOriginalDesc(fileDetails[index].description || "");
-                  setAiOverrodeDesc(true);
-                  setDescription(aiDescription);
+                    const updated = [...fileDetails];
+                    updated[index].description = aiDescription;
+                    updated[index].parsedText = parsedText;
+                    updated[index].chunks = chunks; 
+                    setFileDetails(updated);
+                  }
 
-                  const updated = [...fileDetails];
-                  updated[index].description = aiDescription;
-                  updated[index].parsedText = parsedText;
-                  setFileDetails(updated);
+                } catch (descErr) {
+                  console.error("❌ AI description failed:", descErr);
+                  alert("AI failed to describe the document.");
+                  alert("Re-upload document.");
+                  setUploading(false);
+                  return;
                 }
-
-                setUploadResults((prev) => [
-                  ...prev,
-                  {
-                    file,
-                    index,
-                    downloadURL,
-                    coverURL,
-                    fileHash,
-                  },
-                ]);
-
-                setUploading(false);
-              } catch (descErr) {
-                console.error("❌ AI description failed:", descErr);
-                alert("AI failed to describe the document.");
-                setUploading(false);
               }
+
+              setUploadResults((prev) => [
+                ...prev,
+                {
+                  file,
+                  index,
+                  downloadURL,
+                  coverURL,
+                  fileHash,
+                },
+              ]);
+
+              setUploading(false);
             } catch (finalErr) {
               console.error("Upload post-processing failed:", finalErr);
               setUploading(false);
@@ -590,24 +624,32 @@ const DocumentUploadModal = ({
   };
 
   const handleAiCheckboxChange = (e) => {
-    if (mime) {
-      const checked = e.target.checked;
-      setUseAiDesc(checked);
+    const checked = e.target.checked;
+    setUseAiDesc(checked);
 
-      const updated = [...fileDetails];
-      updated[currentIndex].useAiDesc = checked; // ✅ mark it
+    const updated = [...fileDetails];
+    updated[currentIndex].useAiDesc = checked; // ✅ mark it
 
-      updated[currentIndex].description = checked
-        ? "To be described by GB AI..."
-        : "";
+    updated[currentIndex].description = checked
+      ? "To be described by AIGB."
+      : "";
 
-      setDescription(updated[currentIndex].description);
-      setFileDetails(updated);
-    } else {
-      alert("Only PDF files are supported for AI description.");
-      e.target.checked = false;
-      setUseAiDesc(false);
-    }
+    setDescription(updated[currentIndex].description);
+    setFileDetails(updated);
+    // if (mime) {
+    // } else {
+    //   const updated = [...fileDetails];
+    //   updated[currentIndex].useAiDesc = checked; // ✅ mark it
+
+    //   updated[currentIndex].description = "";
+
+    //   setDescription(updated[currentIndex].description);
+    //   setFileDetails(updated);
+    //   alert("Only PDF files are supported for AI description.");
+    
+    //   e.target.checked = false;
+    //   setUseAiDesc(false);
+    // }
   };
 
 
@@ -660,6 +702,7 @@ const DocumentUploadModal = ({
     setSelectedDepartment(e.target.value)
     const updatedFileDetails = [...fileDetails]
     updatedFileDetails[currentIndex].department = e.target.value
+    setFileDetails(updatedFileDetails)
   }
 
   const handleCloseModal = () => {
@@ -818,18 +861,19 @@ const DocumentUploadModal = ({
                 </optgroup>
               </select>
 
-
-            
-
               <h3 htmlFor="school-select" style={{color: 'white', marginTop: '20px'}}>Select School:</h3>
               <div className='form-group'>
               <select value={school} disabled>
                 <option>{school}</option>
               </select>
 
-                {selectedSchool && (
-                  <div>
-                    <h3 htmlFor="department-select" style={{color: 'white', marginTop: '30px', marginBottom: '7px'}}>Select Department:</h3>
+              {selectedSchool && (  
+                <div>
+                  {/* ✅ Only show department dropdown if school has departments */}
+                  {hasDepartments && (
+                    <>
+                    <h3 htmlFor="department-select" style={{color: 'white', marginTop: '20px'}}>Select Department:</h3>
+                    
                     <select 
                       id="department-select"
                       value={fileDetails[currentIndex].department}
@@ -840,8 +884,12 @@ const DocumentUploadModal = ({
                         <option key={index} value={department}>{department}</option>
                       ))}
                     </select>
-                  </div>
-                )}
+                    </>
+                  )}
+
+                </div>
+              )}
+              
               </div>
             </div>
 
@@ -854,57 +902,7 @@ const DocumentUploadModal = ({
                       alt="icon" 
                       className="document-icon"
                     /> */}
-                    <div>
-                      <label style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "10px" }}>
-                        <input
-                          type="checkbox"
-                          checked={useAiDesc}
-                          onChange={handleAiCheckboxChange}
-                        />
-                        Let Green Books describe this document
-                      </label>
-                      <textarea
-                        placeholder="Enter document description (Try)"
-                        value={fileDetails[currentIndex]?.description || ''}
-                        onChange={handleDescriptionChange}
-                        disabled={useAiDesc}
-                        style={{
-                          width: '100%',
-                          height: '100px',
-                          marginTop: '8px',
-                          padding: '10px',
-                          border: '1px solid #ccc',
-                          borderRadius: '6px',
-                          backgroundColor: useAiDesc ? '#f1f1f1' : '#fff',
-                          color: useAiDesc ? '#666' : '#000',
-                          resize: 'vertical'
-                        }}
-                      />
-
-                      {loadingDesc && (
-                        <p style={{ color: '#888', fontSize: '13px' }}>⏳ Generating description with AI...</p>
-                      )}
-
-                      {aiOverrodeDesc && !loadingDesc && (
-                        <div style={{ marginTop: '6px' }}>
-                          <p style={{ color: '#28a745', fontSize: '13px', margin: 0 }}>
-                            ✅ Auto-generated by AI
-                          </p>
-                          <button onClick={handleUndoAI} style={{
-                            marginTop: '4px',
-                            background: '#f0f0f0',
-                            color: '#333',
-                            border: '1px solid #ccc',
-                            borderRadius: '4px',
-                            padding: '4px 8px',
-                            fontSize: '12px',
-                            cursor: 'pointer'
-                          }}>
-                            Undo AI Description
-                          </button>
-                        </div>
-                      )}
-                    </div>
+                   
 
 
                     <div className="document-level-section">
@@ -947,6 +945,59 @@ const DocumentUploadModal = ({
                           <label htmlFor="course-content">Course Content</label>
                         </div>
                       </div>
+                    </div>
+
+                     <div>
+                      <label style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "10px", background: "#62f844ff", color: "#000", padding: "6px", borderRadius: "6px", marginTop: '15px', fontWeight: 'bold' }}>
+                        <input
+                          style={{marginTop: '10px', width: '30px', height: '30px'}}
+                          type="checkbox"
+                          checked={fileDetails[currentIndex].useAiDesc}
+                          onChange={handleAiCheckboxChange}
+                        />
+                        {`Let Green Books describe this document: "${selectedFiles[currentIndex].name}"`} 
+                      </label>
+                      <textarea
+                        placeholder="Enter document description (Try)"
+                        value={fileDetails[currentIndex]?.description || ''}
+                        onChange={handleDescriptionChange}
+                        disabled={fileDetails[currentIndex].useAiDesc}
+                        style={{
+                          width: '100%',
+                          height: '100px',
+                          marginTop: '8px',
+                          padding: '10px',
+                          border: '1px solid #ccc',
+                          borderRadius: '6px',
+                          backgroundColor: useAiDesc ? '#f1f1f1' : '#fff',
+                          color: useAiDesc ? '#666' : '#000',
+                          resize: 'vertical'
+                        }}
+                      />
+
+                      {loadingDesc && (
+                        <p style={{ color: '#888', fontSize: '13px' }}>⏳ Generating description with AI...</p>
+                      )}
+
+                      {aiOverrodeDesc && !loadingDesc && (
+                        <div style={{ marginTop: '6px' }}>
+                          <p style={{ color: '#28a745', fontSize: '13px', margin: 0 }}>
+                            ✅ Auto-generated by AI
+                          </p>
+                          <button onClick={handleUndoAI} style={{
+                            marginTop: '4px',
+                            background: '#f0f0f0',
+                            color: '#333',
+                            border: '1px solid #ccc',
+                            borderRadius: '4px',
+                            padding: '4px 8px',
+                            fontSize: '12px',
+                            cursor: 'pointer'
+                          }}>
+                            Undo AI Description
+                          </button>
+                        </div>
+                      )}
                     </div>
                   </>
                 )}
@@ -1036,26 +1087,35 @@ const DocumentUploadModal = ({
                 </button>
               )}
 
-              <button type="submit" disabled={uploadResults.length === selectedFiles.length}> {uploading? "Uploading" : "Upload"} </button>
+              <button
+                type="button"
+                onClick={
+                  uploadResults.length === selectedFiles.length
+                    ? handleFinalizeUpload // ✅ finalize when all uploads are done
+                    : handleUpload // ✅ upload otherwise
+                }
+                disabled={
+                  uploading || finalizing // disable during upload or finalizing
+                }
+                style={{
+                  backgroundColor: (uploading || finalizing) ? "#999" : "#28a745",
+                  color: "#fff",
+                  padding: "10px 15px",
+                  marginLeft: "10px",
+                  border: "none",
+                  cursor: (uploading || finalizing) ? "not-allowed" : "pointer",
+                  borderRadius: "4px"
+                }}
+              >
+                {uploading
+                  ? "Uploading..."
+                  : finalizing
+                    ? "Finalizing..."
+                    : uploadResults.length === selectedFiles.length
+                      ? "Finalize & Save"
+                      : "Upload"}
+              </button>
 
-              {uploadResults.length === selectedFiles.length  && (
-                <button
-                  type="button"
-                  onClick={handleFinalizeUpload}
-                  disabled={finalizing}
-                  style={{
-                    backgroundColor: finalizing ? "#999" : "#28a745",
-                    color: "#fff",
-                    padding: "10px 15px",
-                    marginLeft: "10px",
-                    border: "none",
-                    cursor: "pointer",
-                    borderRadius: "4px"
-                  }}
-                >
-                  {finalizing ? "Finalizing..." : "Finalize & Save"}
-                </button>
-              )}
 
             </div>
 

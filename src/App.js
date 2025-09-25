@@ -328,7 +328,7 @@ function App() {
             <Route path="/departmentShelf/:school" element={<DepartmentShelf />} />
             <Route path="/lecture/:title" element = {<LectureRecorder/>} />
             <Route path="/lecture-sharing/:title" element={<LectureSharing setParticipants={setParticipants} />} />
-            <Route path="/document/:id" element = {<DocumentViewer/>} />
+            <Route path="/document/:slugAndId" element = {<DocumentViewer/>} />
             <Route path="/profile/:userId" element={<ProfilePage/>} />
             <Route path="*" element={<NotFound />} />
         </Routes>          

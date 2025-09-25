@@ -481,6 +481,7 @@ const BlogCanvas = ({ userId, blogID }) => {
               postTitle: title,
               postDesc: finalSeoDescription,
               postCat: topicify(category),
+              authorId: userId
             }),
           });
           console.log("📢 Notification request sent");

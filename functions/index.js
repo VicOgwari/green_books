@@ -24,18 +24,24 @@ const crypto = require("crypto");
 const { OAuth2Client } = require('google-auth-library');
 const cookieParser = require('cookie-parser');
 const authenticateUser = require('./authenticateUser');
-const { User, Document, BlogPost, GeneralData, Lecture, Message, Book, Notification } = require("./DocumentSchema");
+const { User, Document, BlogPost, GeneralData, Lecture, Message, Book, Notification, Chunk } = require("./DocumentSchema");
 const { exec } = require("child_process"); // For running shell commands
 const fs = require("fs");
 const path = require("path");
+const os = require("os");
+const unzipper = require("unzipper");
+const xml2js = require("xml2js");
 const multer = require("multer"); // For file uploads
 const moment = require("moment");
 const { getAccessToken } = require("./getAccessToken");
 const { VertexAI } = require('@google-cloud/vertexai');
 const pdfParse = require('pdf-parse');
+const mammoth = require('mammoth');
+const pptx2json = require('pptx2json');
 const { GoogleGenerativeAI } = require('@google/generative-ai');
 const { sendNotificationToTopic } = require("./notifications"); 
 const sendPushNotification = require("./sendPushNotification");
+
 
 
 
@@ -121,6 +127,71 @@ admin.initializeApp({
       throw error;
     }
   };
+
+  function findSentenceBoundary(text, limit) {
+    if (limit >= text.length) return text.length;
+    const sub = text.slice(0, limit);
+    const lastPeriod = sub.lastIndexOf(".");
+    const lastExcl = sub.lastIndexOf("!");
+    const lastQuest = sub.lastIndexOf("?");
+
+    // Pick the furthest sentence-ending punctuation found
+    const bestBreak = Math.max(lastPeriod, lastExcl, lastQuest);
+    return bestBreak > 0 ? bestBreak + 1 : limit;
+  }
+
+  function createPageAwareChunks(parsedPages, targetCharCount = 6000) {
+    const chunks = [];
+    let currentText = "";
+    let startPage = null;
+    let endPage = null;
+
+    parsedPages.forEach((page, idx) => {
+      const text = page.text || "";
+
+      if (startPage === null) startPage = page.pageNum;
+      endPage = page.pageNum;
+
+      if ((currentText + text).length > targetCharCount) {
+        const remainingSpace = targetCharCount - currentText.length;
+
+        if (remainingSpace > 0) {
+          const splitIndex = findSentenceBoundary(text, remainingSpace);
+          currentText += text.slice(0, splitIndex).trim();
+          chunks.push({
+            startPage,
+            endPage,
+            text: currentText.trim(),
+          });
+
+          currentText = text.slice(splitIndex).trim() + "\n";
+          startPage = page.pageNum;
+          endPage = page.pageNum;
+        } else {
+          chunks.push({
+            startPage,
+            endPage,
+            text: currentText.trim(),
+          });
+          currentText = text + "\n";
+          startPage = page.pageNum;
+          endPage = page.pageNum;
+        }
+      } else {
+        currentText += text + "\n";
+      }
+
+      if (idx === parsedPages.length - 1 && currentText.trim().length > 0) {
+        chunks.push({
+          startPage,
+          endPage,
+          text: currentText.trim(),
+        });
+      }
+    });
+
+    return chunks;
+  }
 
  
   app.use(express.json());
@@ -348,14 +419,19 @@ admin.initializeApp({
     /wget/i,
     /whatsapp/i,
     /pinterestbot/i,
+    /google-inspectiontool/i, 
+    /google-structured-data-testing-tool/i, 
+    /semrushbot/i,
+    /ahrefsbot/i,
   ];
+
   
 
   app.post('/api/documents', async (req, res) => {
     const {
       title, description, parsedText, publisherId, publisher, institution, fileHash, fileUrl,
       school, department, levels, isTestPaper, isCourseContent,
-      backgroundColor, coverArt, type,
+      backgroundColor, coverArt, type, chunks
     } = req.body;
 
   //   if (!fileUrl.toLowerCase().endsWith('.pdf')) {
@@ -385,6 +461,17 @@ admin.initializeApp({
       
 
       await newDocument.save();
+      if (chunks && chunks.length > 0) {
+        const chunkDocs = chunks.map((c, i) => ({
+          docId: newDocument._id,
+          index: i,
+          startPage: c.startPage,
+          endPage: c.endPage,
+          text: c.text,
+        }));
+
+        await Chunk.insertMany(chunkDocs);
+      }
       // Update general data
       let generalData = await GeneralData.findOne({});
       if (!generalData) {
@@ -494,20 +581,158 @@ admin.initializeApp({
     }
   });
   
-  app.get('/api/documents/:id', async (req, res) => {
-    try {
-      const document = await Document.findById(req.params.id);
+  // app.get('/api/documents/:id', async (req, res) => {
+  //   try {
+  //     const document = await Document.findById(req.params.id);
 
-      if (!document) {
-        return res.status(404).json({ message: 'Document not found.' });
+  //     if (!document) {
+  //       return res.status(404).json({ message: 'Document not found.' });
+  //     }
+
+  //     res.json(document); // Send back the document dataz
+  //   } catch (error) {
+  //     console.error("Error fetching document:", error);
+  //     res.status(500).json({ message: 'Server error' });
+  //   }
+  // });
+
+  app.get('/document/:slugAndId', async (req, res) => {
+    const userAgent = req.headers['user-agent'] || '';
+    const isBot = botUserAgents.some((botRegex) => botRegex.test(userAgent));
+    const { slugAndId } = req.params;
+    const id = slugAndId.split('-').pop(); 
+
+    try {
+      const document = await Document.findById(id);
+      if (!document) throw new Error('Document not found');
+
+      if (isBot) {
+        console.log("🤖 Bot detected, serving SSR HTML");
+
+        // 1️⃣ Fetch chunks with AI responses
+        const chunks = await Chunk.find({ docId: id }).sort({ index: 1 });
+
+        const chunkTexts = chunks.map(c => {
+          let base = `<h3>Section ${c.index + 1} (Pages ${c.startPage || "?"}-${c.endPage || "?"})</h3>`;
+          base += `<p>${c.text}</p>`;
+          if (c.aiResponse && c.aiResponse.trim() !== "") {
+            base += `<div><strong>AI Notes:</strong><p>${c.aiResponse}</p></div>`;
+          }
+          return base;
+        }).join("\n");
+
+        // 2️⃣ Educational metadata
+        const school = document.school || "Unknown School";
+        const department = document.department || "General Department";
+        const levels = (document.levels || []).join(", ");
+        const type = document.isTestPaper ? "Test Paper" : (document.isCourseContent ? "Course Content" : "Book");
+
+        // 3️⃣ Schema.org structured data
+        const structuredData = `
+          <script type="application/ld+json">
+          {
+            "@context": "https://schema.org",
+            "@type": "Book",
+            "name": "${document.title}",
+            "description": "${(document.description || "").replace(/"/g, "'")}",
+            "author": {
+              "@type": "Person",
+              "name": "${document.publisher || "GreenBooks Publisher"}"
+            },
+            "educationalAlignment": {
+              "@type": "EducationalAlignment",
+              "alignmentType": "educationalLevel",
+              "targetName": "${levels}"
+            },
+            "inLanguage": "en",
+            "educationalUse": "${type}",
+            "publisher": {
+              "@type": "CollegeOrUniversity",
+              "name": "${document.institution || "GreenBooks University"}",
+              "department": "${department}",
+              "subOrganization": {
+                "@type": "CollegeOrUniversity",
+                "name": "${school}"
+              }
+            },
+            "datePublished": "${document.createdAt || new Date().toISOString()}",
+            "image": "${document.coverArt || "https://greenbooks.co.ke/logo.png"}"
+          }
+          </script>
+        `;
+
+        // 4️⃣ Build bot-facing HTML (like blog SSR)
+        const html = `
+          <!DOCTYPE html>
+          <html lang="en">
+          <head>
+            <meta charset="UTF-8" />
+            <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+            <meta name="robots" content="index, follow">
+
+            <title>${document.title}</title>
+            <meta name="description" content="${(document.description || "").substring(0, 160)}" />
+
+            <!-- Open Graph -->
+            <meta property="og:title" content="${document.title}" />
+            <meta property="og:description" content="${document.description || ""}" />
+            <meta property="og:image" content="${document.coverArt || "https://greenbooks.co.ke/logo.png"}" />
+            <meta property="og:url" content="https://greenbooks.co.ke/document/${slugAndId}" />
+            <meta property="og:type" content="book" />
+
+            <!-- Extra SEO context -->
+            <meta name="school" content="${school}" />
+            <meta name="department" content="${department}" />
+            <meta name="levels" content="${levels}" />
+            <meta name="document-type" content="${type}" />
+
+            <link rel="canonical" href="https://greenbooks.co.ke/document/${slugAndId}" />
+
+            ${structuredData}
+          </head>
+          <body>
+            <h1>${document.title}</h1>
+            <p><em>${document.description || ""}</em></p>
+            <p><strong>School:</strong> ${school}</p>
+            <p><strong>Department:</strong> ${department}</p>
+            <p><strong>Levels:</strong> ${levels}</p>
+            <p><strong>Type:</strong> ${type}</p>
+
+            <h2>Document Content</h2>
+            ${chunkTexts}
+          </body>
+          </html>
+        `;
+
+        res.set('Cache-Control', 'public, max-age=600, s-maxage=1200');
+        res.status(200).send(html);
+      
+
+      } else {
+        console.log("👤 Human detected, serving React app JSON");
+        res.json(document);
       }
 
-      res.json(document); // Send back the document dataz
     } catch (error) {
-      console.error("Error fetching document:", error);
-      res.status(500).json({ message: 'Server error' });
+      console.error('❌ Document SSR Error:', error);
+      res.status(500).send('Something went wrong.');
     }
   });
+
+
+
+  // Get all chunks for a document
+  app.get("/api/documents/:id/chunks", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const chunks = await Chunk.find({ docId: id }).sort({ index: 1 });
+      res.json({ chunks });
+    } catch (err) {
+      console.error("❌ Error fetching chunks:", err);
+      res.status(500).json({ error: "Failed to fetch chunks" });
+    }
+  });
+
   app.patch('/api/documents/:id/view', async (req, res) => {
     const { id } = req.params;
 
@@ -1267,55 +1492,63 @@ app.post('/auth/signup', async (req, res) => {
   });
 
 app.post('/auth/google', async (req, res) => {
-    const { credential } = req.body;
-    if (!credential) {
-      return res.status(400).json({ message: "ID Token is required" });
-    }
-    try {
-      // Verify the Google token   
-      const decodedToken = await admin.auth().verifyIdToken(credential);
-      const { email, name, email_verified, sub: googleId, picture } = decodedToken;
-  
-      // Check if email is verified by Google
-      if (!email_verified) {
-        return res.status(400).json({ message: 'Google email is not verified' });
-      }
-  
-      // Check if the user already exists in the database
-      let user = await User.findOne({ email });
-      if (!user) {
-        // If the user doesn't exist, create a new one
-        user = new User({
-          email,
-          name,
-          googleId, // Store Google ID
-          isVerified: true, // Automatically mark as verified since it's via Google
-          picture
-        });
-  
-        await user.save();
-        const generalData = await GeneralData.findOne({}) || new GeneralData();
-        await generalData.incrementUserCount();
-      }
+  const { credential } = req.body;
+  if (!credential) {
+    return res.status(400).json({ message: "ID Token is required" });
+  }
 
-     
-  
-      // If the user exists, log them in (generate a token)
-      const token = jwt.sign(
-        { userId: user._id, email: user.email },
-        "133b73695475d925ca711d486eec24754e36391b614d8586ccafeede20699c672cdc06ed4dfe2328dbec05dd58567422065a2e14478eb9f0001d3c866bd46a300411cfda5bce6d8c599d45c5745155bb205d2277bbad1c3e2442eca3fc26c96cf811e94ee82dc0c11f3f18f332079f0b9284b6cb3dbd6a7e4ee6e2affb9e425123db16e90685f32bc79e8470e9a429ec1a347e6ac5648b41c7477ec0748282965c91378ccc9bde4681ec8e83092761cefc0de3be2cb5a8947590fea9faadf1a45d78f1ddb495c86c8f292e7ac9e60ec7d1a999d92a771c23ceae0ad04b8cbe7906c3aa6f520b7317f715e280e7cc6ef198238f42717332c1f89550232e8c3c20",
-        { expiresIn: '1h' }
-      );
-  
-      
-      // Send the token back to the frontend
-      res.status(200).json({ token, message: 'Google login successful' });
-  
-    } catch (error) {
-      console.error('Error during Google sign-in:', error);
-      res.status(500).json({ message: 'Error during Google sign-in', error });
+  try {
+    // Verify the Google token
+    const decodedToken = await admin.auth().verifyIdToken(credential);
+    const { email, name, email_verified, sub: googleId, picture } = decodedToken;
+
+    if (!email_verified) {
+      return res.status(400).json({ message: 'Google email is not verified' });
     }
-  });
+
+    // 🔹 Load GeneralData once
+    let gd = await GeneralData.findOne({});
+    if (!gd) {
+      gd = new GeneralData({ emailList: [] });
+    }
+
+    // Check if user exists
+    let user = await User.findOne({ email });
+    if (!user) {
+      // 🆕 Create new user
+      user = new User({
+        email,
+        name,
+        googleId,
+        isVerified: true,
+        picture,
+      });
+      await user.save();
+
+      // Increment user count
+      await gd.incrementUserCount();
+    }
+
+    // Ensure email is in emailList (new or existing user)
+    if (!gd.emailList.includes(email)) {
+      gd.emailList.push(email);
+      await gd.save();
+    }
+
+    // Generate JWT
+    const token = jwt.sign(
+      { userId: user._id, email: user.email },
+      process.env.JWT_SECRET,
+      { expiresIn: '1h' }
+    );
+
+    res.status(200).json({ token, message: 'Google login successful' });
+
+  } catch (error) {
+    console.error('Error during Google sign-in:', error);
+    res.status(500).json({ message: 'Error during Google sign-in', error });
+  }
+});
 
 app.post('/api/edit-profile', async (req, res) => {
     const { name, phone, bio, location, school, department, university, pictureUrl } = req.body;
@@ -1593,7 +1826,7 @@ app.get('/verify-email/:token', async (req, res) => {
         } 
 
         const mailOptions = {
-            from: 'ovo@gb.co.ke',
+            from: 'ovogwari@gmail.com',
             to: targetUser.email,
             subject: 'New Follower 🎉',
             text: `${currentUser.name} started following you. Find out more:https://greenbooks.co.ke/profile/${currentUser._id}`,
@@ -1726,7 +1959,7 @@ app.get('/verify-email/:token', async (req, res) => {
     
         // Resend verification email
         const mailOptions = {
-          from: 'your-email@gmail.com',
+          from: 'ovogrwari@gmail.com',
           to: user.email,
           subject: 'Verify your email',
           text: `Click this link to verify your email: ${verificationUrl}`,
@@ -2651,70 +2884,252 @@ app.get('/sitemap.xml', async (req, res) => {
 });
 
   // Describe document using Vertex AI
-  app.post('/api/describe-doc', async (req, res) => {
-    const { fileUrl } = req.body;
+  // app.post('/api/describe-doc', async (req, res) => {
+  //   const { fileUrl } = req.body;
+  //   if (!fileUrl) return res.status(400).json({ error: 'Missing fileUrl' });
 
-    if (!fileUrl) {
-      return res.status(400).json({ error: 'Missing fileUrl' });
-    }
+  //   try {
+  //     const { fileTypeFromBuffer } = await import('file-type');
+  //     const fileRes = await axios.get(fileUrl, { responseType: 'arraybuffer' });
+  //     const buffer = fileRes.data;
 
-    try {
-      const { fileTypeFromBuffer } = await import('file-type');
+  //     const type = await fileTypeFromBuffer(buffer);
+  //     if (!type || type.mime !== 'application/pdf') {
+  //       return res.status(400).json({ error: 'The provided file is not a valid PDF' });
+  //     }
 
-      // 1️⃣ Fetch PDF file
-      const fileRes = await axios.get(fileUrl, { responseType: 'arraybuffer' });
-      const buffer = fileRes.data;
+  //     const context = { pageTexts: [] };
+  //     const parsed = await pdfParse(buffer, {
+  //       pagerender: renderPageByText.bind(context),
+  //     });
 
-      // 2️⃣ Validate file type
-      const type = await fileTypeFromBuffer(buffer);
-      if (!type || type.mime !== 'application/pdf') {
-        return res.status(400).json({ error: 'The provided file is not a valid PDF' });
+  //     const parsedPages = (context.pageTexts || []).map((text, idx) => ({
+  //       pageNum: idx + 1,
+  //       text: text.trim(),
+  //     }));
+
+  //     const previewText = parsedPages
+  //       .slice(0, 3)
+  //       .map((p) => p.text)
+  //       .join('\n')
+  //       .slice(0, 5000);
+
+  //     const result = await model.generateContent({
+  //       contents: [{ role: 'user', parts: [{ text: `Summarize this document in 2–3 sentences:\n\n${previewText}` }] }],
+  //     });
+
+  //     const summary = result.response?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+  //     if (!summary) return res.status(500).json({ error: 'Vertex AI returned no summary' });
+
+  //     // 🔥 chunk right here
+  //     const chunks = createPageAwareChunks(parsedPages, 10000);
+
+  //     res.json({
+  //       description: summary,
+  //       parsedPages,
+  //       chunks,  // ✅ include chunks directly
+  //       totalPages: parsedPages.length,
+  //     });
+  //   } catch (err) {
+  //     console.error('❌ Error producing PDF description:', err);
+  //     res.status(500).json({ error: 'Failed to generate description from PDF' });
+  //   }
+  // });
+
+  
+app.post('/api/describe-doc', async (req, res) => {
+  const { fileUrl, fileType } = req.body;
+  if (!fileUrl) return res.status(400).json({ error: 'Missing fileUrl' });
+
+  try {
+    const fileRes = await axios.get(fileUrl, { responseType: 'arraybuffer' });
+    const arrayBuffer = fileRes.data;
+    const buffer = Buffer.from(arrayBuffer);
+
+    let parsedPages = [];
+    let totalPages = 0;
+
+    switch (fileType) {
+      // 🔹 PDF → page-aware already
+      case 'application/pdf': {
+        const context = { pageTexts: [] };
+        await pdfParse(buffer, {
+          pagerender: (pageData) => {
+            context.pageTexts.push(
+              pageData.getTextContent().then(textContent =>
+                textContent.items.map(item => item.str).join(' ')
+              )
+            );
+          },
+        });
+
+        const resolvedPageTexts = await Promise.all(context.pageTexts);
+        parsedPages = resolvedPageTexts.map((text, idx) => ({
+          pageNum: idx + 1,
+          text: text.trim(),
+        }));
+        totalPages = parsedPages.length;
+        break;
       }
 
-      // 3️⃣ Make sure parsed.pageTexts exists
-      const context = { pageTexts: [] };
-      const parsed = await pdfParse(buffer, {
-        pagerender: renderPageByText.bind(context)
-      });
+      // 🔹 DOCX → split into pseudo-pages by ~500 words
+      case 'application/vnd.openxmlformats-officedocument.wordprocessingml.document': {
+        const wordResult = await mammoth.extractRawText({ buffer });
+        const wordText = wordResult.value.trim();
 
-      const parsedPages = (context.pageTexts || []).map((text, idx) => ({
-        pageNum: idx + 1,
-        text: text.trim()
-      }));
+        const paragraphs = wordText
+          .split(/\n\s*\n/)
+          .map(p => p.trim())
+          .filter(p => p);
 
-      // 4️⃣ First 3 pages for AI
-      const previewText = parsedPages
-        .slice(0, 3)
-        .map(p => p.text)
-        .join('\n')
-        .slice(0, 5000);
+        parsedPages = [];
+        let currentPage = [];
+        let wordCount = 0;
+        let pageNum = 1;
 
-      // 5️⃣ Ask Vertex AI
-      const result = await model.generateContent({
-        contents: [{
-          role: 'user',
-          parts: [{ text: `Summarize this document in 2–3 sentences:\n\n${previewText}` }]
-        }]
-      });
+        for (let p of paragraphs) {
+          const pWords = p.split(/\s+/).length;
 
-      const summary = result.response?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+          if (wordCount + pWords > 500 && currentPage.length > 0) {
+            parsedPages.push({ pageNum, text: currentPage.join("\n\n") });
+            pageNum++;
+            currentPage = [];
+            wordCount = 0;
+          }
 
-      if (!summary) {
-        return res.status(500).json({ error: 'Vertex AI returned no summary' });
+          currentPage.push(p);
+          wordCount += pWords;
+        }
+
+        if (currentPage.length > 0) {
+          parsedPages.push({ pageNum, text: currentPage.join("\n\n") });
+        }
+
+        totalPages = parsedPages.length;
+        break;
       }
 
-      // 6️⃣ Return structured data
-      res.json({
-        description: summary,
-        parsedPages,
-        totalPages: parsedPages.length
-      });
+      // 🔹 PPTX → merge slides until ~400 words per page
+      case 'application/vnd.openxmlformats-officedocument.presentationml.presentation': // .pptx
+      case 'application/vnd.ms-powerpoint': // .ppt
+      case 'application/mspowerpoint': // legacy
+      case 'application/x-mspowerpoint': {
+         try {
+          const slides = [];
+          const zip = await unzipper.Open.buffer(buffer);
 
-    } catch (err) {
-      console.error('❌ Error producing PDF description:', err);
-      res.status(500).json({ error: 'Failed to generate description from PDF' });
+          // Find all slide XML files
+          const slideFiles = zip.files.filter(f => f.path.startsWith("ppt/slides/slide") && f.path.endsWith(".xml"));
+
+          for (let i = 0; i < slideFiles.length; i++) {
+            const file = slideFiles[i];
+            const content = await file.buffer();
+            const parsed = await xml2js.parseStringPromise(content);
+
+            // Extract <a:t> text values
+            let texts = [];
+            const shapes = parsed["p:sld"]?.["p:cSld"]?.[0]?.["p:spTree"]?.[0]?.["p:sp"] || [];
+            for (const shape of shapes) {
+              const paras = shape["p:txBody"]?.[0]?.["a:p"] || [];
+              for (const para of paras) {
+                const runs = para["a:r"] || [];
+                for (const run of runs) {
+                  const t = run["a:t"]?.[0];
+                  if (t) texts.push(t);
+                }
+              }
+            }
+
+            slides.push({
+              slideNum: i + 1,
+              text: texts.join(" ").trim()
+            });
+          }
+
+          // Chunk into ~400 words per "page"
+          parsedPages = [];
+          let currentPage = [];
+          let wordCount = 0;
+          let pageNum = 1;
+
+          for (let slide of slides) {
+            const words = slide.text.split(/\s+/).length;
+
+            if (wordCount + words > 400 && currentPage.length > 0) {
+              parsedPages.push({
+                pageNum,
+                text: currentPage.join("\n\n")
+              });
+              pageNum++;
+              currentPage = [];
+              wordCount = 0;
+            }
+
+            currentPage.push(`(Slide ${slide.slideNum}) ${slide.text}`);
+            wordCount += words;
+          }
+
+          if (currentPage.length > 0) {
+            parsedPages.push({
+              pageNum,
+              text: currentPage.join("\n\n")
+            });
+          }
+
+          totalPages = parsedPages.length;
+        } catch (err) {
+          console.error("❌ PPTX Parsing Error:", err);
+          return res.status(400).json({
+            error: "Failed to parse .pptx (modern PowerPoint) file"
+          });
+        }
+        break;
+      }
+
+      // 🔹 Excel → reject
+      case 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':
+      case 'application/vnd.ms-excel': {
+        return res.status(400).json({ error: 'Excel files are not supported for AI description.' });
+      }
+
+      default:
+        return res.status(400).json({ error: 'Unsupported file type.' });
     }
-  });
+
+    // Take first 3 pages as preview
+    const previewText = parsedPages
+      .slice(0, 3)
+      .map((p) => p.text)
+      .join('\n')
+      .slice(0, 5000);
+
+    // Summarize
+    const result = await model.generateContent({
+      contents: [{
+        role: 'user',
+        parts: [{ text: `Summarize this document in 4-5 sentences in a search engine optimized manner:\n\n${previewText}` }]
+      }],
+    });
+
+    const summary = result.response?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+    if (!summary) return res.status(500).json({ error: 'Vertex AI returned no summary' });
+
+    // Page-aware chunks
+    const chunks = createPageAwareChunks(parsedPages, 10000);
+
+    res.json({
+      description: summary,
+      parsedPages,
+      chunks,
+      totalPages,
+    });
+  } catch (err) {
+    console.error('❌ Error producing document description:', err);
+    res.status(500).json({ error: 'Failed to generate description from document.' });
+  }
+});
+
+
 
 async function renderPageByText(pageData) {
   const textContent = await pageData.getTextContent();
@@ -2805,9 +3220,10 @@ app.post("/api/digest-doc", async (req, res) => {
 
 app.post('/api/study-ai', async (req, res) => {
   const {
-    content,            // Current chunk from the document
-    chunkNumber,        // 1-based index
-    settings = {}       // Contains duration, school, department, level, type, query
+    content,     // Current chunk text
+    chunkId,     // MongoDB ID of the chunk
+    chunkNumber, // 1-based index
+    settings = {}
   } = req.body;
 
   const {
@@ -2820,13 +3236,23 @@ app.post('/api/study-ai', async (req, res) => {
     query
   } = settings;
 
-  
   if (!content || !school || !department || !type || !duration) {
     return res.status(400).json({ error: 'Missing required fields in request body.' });
   }
-  
-  console.log('Study AI Request:', {
-    content: content.slice(0, 100), // Log first 100 chars for brevity
+
+  // 1️⃣ Find the chunk
+  const chunk = await Chunk.findById(chunkId);
+  if (!chunk) {
+    return res.status(404).json({ error: "Chunk not found" });
+  }
+
+  // 2️⃣ If AI response already exists, return cached
+  if (chunk.aiResponse?.trim()) {
+    return res.json({ message: chunk.aiResponse, cached: true });
+  }
+
+  console.log("Study AI Request:", {
+    content: content.slice(0, 100),
     chunkNumber,
     totalChunks,
     school,
@@ -2835,7 +3261,6 @@ app.post('/api/study-ai', async (req, res) => {
     type,
     duration,
   });
-  const levelLabel = Array.isArray(levels) ? levels.join(", ") : levels;
 
   const prompt = buildPrompt({
     content,
@@ -2846,26 +3271,35 @@ app.post('/api/study-ai', async (req, res) => {
     levels,
     type,
     duration,
-    query
+    query,
   });
 
   try {
     const result = await model.generateContent({
-      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      contents: [{ role: "user", parts: [{ text: prompt }] }],
     });
 
     const output = result?.response?.candidates?.[0]?.content?.parts?.[0]?.text;
 
-    if (!output || output.trim() === '') {
-      throw new Error('Empty response from AI model');
+    if (!output?.trim()) {
+      throw new Error("Empty response from AI model");
     }
 
-    res.json({ message: output });
+    // 3️⃣ Save AI response to this chunk in DB
+    chunk.aiResponse = output.trim();
+    chunk.updatedAt = new Date();
+    await chunk.save();
+
+    // 4️⃣ Return response
+    res.json({ message: chunk.aiResponse, cached: false });
   } catch (error) {
-    console.error('AI Study Chunk Error:', error.message);
-    res.status(500).json({ error: 'Failed to generate study guidance for this section.' });
+    console.error("AI Study Chunk Error:", error.message);
+    res
+      .status(500)
+      .json({ error: "Failed to generate study guidance for this section." });
   }
 });
+
 
 
 app.post('/api/analyze-blog', async (req, res) => {
@@ -3011,7 +3445,7 @@ app.post("/increment-qr", async (req, res) => {
 
 // Blog notification
 app.post("/notify/blog", async (req, res) => {
-  const { postTitle, postDesc, postCat } = req.body;
+  const { postTitle, postDesc, postCat, authorId } = req.body;
 
   if (!postTitle) {
     return res.status(400).json({ error: "Missing required fields" });
@@ -3037,7 +3471,7 @@ app.post("/notify/blog", async (req, res) => {
     if (users.length > 0) {
       const emailList = users.map(u => u.email).join(",");
       await transporter.sendMail({
-        from: `"GreenBooks Blog" <ovo@gb.co.ke>`,
+        from: `"GreenBooks Blog" <ovogwari@gmail.com>`,
         bcc: emailList,
         subject: `📝 New Blog Post: ${postTitle}`,
         text: postDesc,
@@ -3053,7 +3487,7 @@ app.post("/notify/blog", async (req, res) => {
 
 // Book notification
 app.post("/notify/book", async (req, res) => {
-  const { topics, title, body, url } = req.body;
+  const { topics, title, body, url, publisherId, publisher } = req.body;
 
   if (!topics || topics.length === 0 || !title) {
     return res.status(400).json({ error: "Missing required fields" });
@@ -3073,7 +3507,7 @@ app.post("/notify/book", async (req, res) => {
 
     // 🔔 Notify followers of this publisher
     await sendNotificationToTopic(`user_${publisherId}`, {
-      title: `📚 ${publisherName} uploaded a new book!`,
+      title: `📚 ${publisher} uploaded a new book!`,
       body: title,
       data: { url }
     });
@@ -3084,7 +3518,7 @@ app.post("/notify/book", async (req, res) => {
     if (users.length > 0) {
       const emailList = users.map(u => u.email).join(",");
       await transporter.sendMail({
-        from: `"GreenBooks Notify" <ovo@gb.co.ke>`,
+        from: `"GreenBooks Notify" <ovogwari@gmail.com>`,
         bcc: emailList,
         subject: title,
         text: `${body}\n\n${url}`,
@@ -3098,7 +3532,35 @@ app.post("/notify/book", async (req, res) => {
   }
 });
 
+// Notify all users (email blast)
+app.post("/notify/all", async (req, res) => {
+  const { subject, body } = req.body;
 
+  if (!subject || !body) {
+    return res.status(400).json({ error: "Missing subject or body" });
+  }
+
+  try {
+    const gd = await GeneralData.findOne({});
+    if (!gd || !gd.emailList || gd.emailList.length === 0) {
+      return res.status(404).json({ error: "No subscribers found" });
+    }
+
+    const emailList = gd.emailList;
+
+    await transporter.sendMail({
+      from: `"GreenBooks" <ovo@gb.co.ke>`,
+      bcc: emailList.join(","),  // 👈 bulk send in BCC
+      subject,
+      text: body,
+    });
+
+    res.json({ success: true, message: "Email blast sent" });
+  } catch (err) {
+    console.error("Email blast error:", err);
+    res.status(500).json({ error: "Failed to send email blast" });
+  }
+});
 
 
 

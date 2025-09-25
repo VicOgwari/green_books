@@ -335,7 +335,7 @@ const BlogPostView = () => {
 
   const openPost = (post) => {
     const slug = generateSlug(post.title);
-    window.open(`/blog-post/${slug}-${post._id}`, '_blank');
+    window.open(`/blog-post/${slug}-${post._id}`, '_self');
   };
 
   const toggleCommentsVisibility = () => {
@@ -356,6 +356,40 @@ const BlogPostView = () => {
     .replace(/[^a-z0-9_\-~.]/g, ""); // FCM-safe
 
 
+  const insertAdsIntoContent = (htmlContent) => {
+    if (!htmlContent) return '';
+    
+    // The HTML for the in-article ad unit
+    const adHtml = `
+      <div class="in-article-ad" style="margin: 20px 0; text-align: center;">
+          <ins class="adsbygoogle"
+            style="display:block; text-align:center;"
+            data-ad-layout="in-article"
+            data-ad-format="fluid"
+            data-ad-client="ca-pub-7845351650024998"
+            data-ad-slot="5974461927"></ins>
+          <p style="font-size: 12px; color: #888; font-style: italic;">Advertisement</p>
+      </div>`;
+
+    // Split the content by paragraphs
+    const paragraphs = htmlContent.split('</p>');
+    let newContent = '';
+    
+    // Insert the ad after the 3rd paragraph
+    const adPosition = 3;
+
+    paragraphs.forEach((paragraph, index) => {
+      newContent += paragraph + '</p>';
+      if (index === adPosition) {
+        newContent += adHtml;
+      }
+    });
+
+    return newContent;
+  };
+
+
+  const contentWithAds = insertAdsIntoContent(blogData?.content);
 
 
   return (
@@ -465,7 +499,7 @@ const BlogPostView = () => {
 
   
       {/* Content */}
-      <div className="blog-content" dangerouslySetInnerHTML={{ __html: blogData?.content }} />
+      <div className="blog-content" dangerouslySetInnerHTML={{ __html: contentWithAds }} />
 
       <div className="blog-title-subscribe" style={{ justifyContent: "center", marginBottom: '20px' }}>
         {blogData?.category && (

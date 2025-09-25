@@ -4,7 +4,8 @@ import axios from 'axios';
 import './DocumentView.css'
 
 const DocumentView = () => {
-  const { id } = useParams(); // Get document ID from the URL
+  const { slugAndId } = useParams();
+    const id = slugAndId.split('-').pop(); 
   const [document, setDocument] = useState(null);
 
   useEffect(() => {

@@ -155,7 +155,7 @@ const DocumentSchema = new mongoose.Schema({
     },
     department: {
       type: String, 
-      required: true
+      required: false
     },
     levels: [String], 
     isTestPaper: {
@@ -217,6 +217,7 @@ const DocumentSchema = new mongoose.Schema({
     installCount: { type: Number, default: 0 },
     installedUsers: { type: [String], default: [] },
     qrScanCount: { type: Number, default: 0 },
+    emailList: { type: [String], default: [] },
   });
   
   // Static method to update school and department
@@ -431,6 +432,16 @@ const lectureSchema = new mongoose.Schema({
   ],
 });
 
+const chunkSchema = new mongoose.Schema({
+  docId: { type: mongoose.Schema.Types.ObjectId, ref: "Document", required: true },
+  index: { type: Number, required: true },
+  startPage: { type: Number, required: true },
+  endPage: { type: Number, required: true },
+  text: { type: String, required: true },
+  aiResponse: { type: String, default: "" },
+  updatedAt: { type: Date, default: Date.now }
+});
+
 
 
 // Create a general data schema model
@@ -452,6 +463,8 @@ const Lecture = mongoose.model('Lecture', lectureSchema);
 const Message = mongoose.model('Message', messageSchema);
 const Book = mongoose.model("Book", bookSchema);
 const Notification = mongoose.model("Notification", notificationSchema);
+const Chunk = mongoose.model("Chunk", chunkSchema);
+
 
 // Exporting the models
 module.exports = {
@@ -464,5 +477,6 @@ module.exports = {
   Lecture,
   Message,
   Book,
-  Notification
+  Notification,
+  Chunk
 };

@@ -1,7 +1,7 @@
 {
   "files": {
-    "main.css": "/static/css/main.a7f92cd6.css",
-    "main.js": "/static/js/main.855efcfb.js",
+    "main.css": "/static/css/main.bd924453.css",
+    "main.js": "/static/js/main.8b8f87ee.js",
     "static/js/124.0135f7e6.chunk.js": "/static/js/124.0135f7e6.chunk.js",
     "static/media/Hospitality and Tourism Management.jpg": "/static/media/Hospitality and Tourism Management.9dcb96fad8e0ae832a44.jpg",
     "static/media/Engineering and Technology.jpg": "/static/media/Engineering and Technology.9c551140cf07b6c1d04d.jpg",
@@ -26,12 +26,12 @@
     "static/media/logo512.png": "/static/media/logo512.0952c3a42498ac5a5200.png",
     "static/media/studio-icon.png": "/static/media/studio-icon.8d7452a7ff0224577d4e.png",
     "index.html": "/index.html",
-    "main.a7f92cd6.css.map": "/static/css/main.a7f92cd6.css.map",
-    "main.855efcfb.js.map": "/static/js/main.855efcfb.js.map",
+    "main.bd924453.css.map": "/static/css/main.bd924453.css.map",
+    "main.8b8f87ee.js.map": "/static/js/main.8b8f87ee.js.map",
     "124.0135f7e6.chunk.js.map": "/static/js/124.0135f7e6.chunk.js.map"
   },
   "entrypoints": [
-    "static/css/main.a7f92cd6.css",
-    "static/js/main.855efcfb.js"
+    "static/css/main.bd924453.css",
+    "static/js/main.8b8f87ee.js"
   ]
 }

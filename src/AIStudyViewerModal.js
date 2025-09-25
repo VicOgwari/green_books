@@ -24,6 +24,7 @@ const AIStudyViewerModal = ({
   const [duration, setDuration] = useState(studySettings?.duration || '1 week');
   const [muted, setMuted] = useState(false);
   const [error, setError] = useState('');
+  const [studyChunks, setStudyChunks] = useState(chunks || []);
   const abortControllerRef = useRef(null);
 
   // Reset modal state on open
@@ -46,56 +47,72 @@ const AIStudyViewerModal = ({
   };
 
   const handleChunkSelect = async (index) => {
-    try {
-      setError('');
-      setSelectedChunkIndex(index);
-      setAIResponse('');
-      setLoading(true);
+    setError("");
+    setSelectedChunkIndex(index);
+    setAIResponse("");
+    setLoading(true);
 
+    try {
       const chunk = chunks[index];
       onGoToPage?.(chunk.startPage);
 
       const userId = getUserId();
 
-      // Step 1: Decrement token
+      // 2️⃣ Deduct token
       const decRes = await axios.post(`${TRIGGER}/decrement-tokens`, {
         userId,
-        amount: 1
+        amount: 1,
       });
 
       if (decRes.data.error) {
-        setError('Insufficient tokens');
-        setLoading(false);
+        setError("Insufficient tokens. Please top up to continue.");
         return;
       }
 
-      // Step 2: Trigger AI
+      // 1️⃣ Show cached response immediately if available
+      if (chunk.aiResponse?.trim()) {
+        setAIResponse(chunk.aiResponse);
+        return;
+      }
+
+      // 3️⃣ Request AI response
       abortControllerRef.current = new AbortController();
 
-      const res = await axios.post(
+      const { data } = await axios.post(
         `${TRIGGER}/api/study-ai`,
         {
+          chunkId: chunk._id, // backend will check & save once
           content: chunk.text,
           settings: { ...studySettings, duration, query: customQuery },
           chunkNumber: index + 1,
-          totalChunks: chunks.length
+          totalChunks: chunks.length,
         },
         { signal: abortControllerRef.current.signal }
       );
 
-      setAIResponse(res.data.message);
+      setAIResponse(data.message);
+
+      // 4️⃣ Update local state to mark response as cached
+      setStudyChunks((prev) => {
+        const updated = [...prev];
+        updated[index] = { ...updated[index], aiResponse: data.message };
+        return updated;
+      });
     } catch (err) {
       if (axios.isCancel(err)) {
-        setError('Generation stopped by user.');
-      } else if (err.response?.data?.error === 'Insufficient tokens') {
-        setError('Insufficient tokens');
+        setError("Generation stopped by user.");
+      } else if (err.response?.data?.error === "Insufficient tokens") {
+        setError("Insufficient tokens");
       } else {
-        setError('Error loading AI feedback.');
+        console.error("❌ handleChunkSelect error:", err);
+        setError("Error loading AI feedback.");
       }
     } finally {
       setLoading(false);
     }
   };
+
+
 
   const handleStop = () => {
     if (abortControllerRef.current) {

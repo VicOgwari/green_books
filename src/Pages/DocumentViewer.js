@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useParams, useLocation } from "react-router-dom";
 import { Tabs, Tab } from "@mui/material";
 import axios from "axios";
@@ -8,11 +8,19 @@ import ContributorsSection from "./ContributorsSection";
 import AIStudyViewerModal from "../AIStudyViewerModal";
 import "./DocumentViewer.css";
 import { Document, Page, pdfjs } from 'react-pdf';
-pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.min.js`;
+import 'react-pdf/dist/esm/Page/AnnotationLayer.css';
+import 'react-pdf/dist/esm/Page/TextLayer.css';
+
+
+pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.min.mjs`;
+
+console.log("PDF Worker:", pdfjs.GlobalWorkerOptions.workerSrc);
+
 
 const DocumentViewer = () => {
   const location = useLocation();
-  const { id } = useParams();
+  const { slugAndId } = useParams();
+  const id = slugAndId.split('-').pop(); 
   const TRIGGER = process.env.REACT_APP_TRIGGER;
 
   const [fileUrl, setFileUrl] = useState("");
@@ -56,7 +64,7 @@ const DocumentViewer = () => {
         }
 
         // fetch document
-        const response = await axios.get(`${TRIGGER}/api/documents/${id}`);
+        const response = await axios.get(`${TRIGGER}/document/${slugAndId}`);
         const documentData = response.data;
 
         if (!documentData || !documentData.fileUrl) {
@@ -75,13 +83,14 @@ const DocumentViewer = () => {
           documentData.title.endsWith(".ppt") ||
           documentData.title.endsWith(".pptx")
         ) {
+          console.log("Office document detected:", documentData.fileUrl);
           setIsOffice(true);
         }
 
         setDocResponse(documentData);
         setFileUrl(documentData.fileUrl);
         fileUrl1 = documentData.fileUrl;
-        console.log("File Url:", fileUrl1);
+        
 
         setStudySettings({
           school: documentData.school || "",
@@ -131,28 +140,48 @@ const DocumentViewer = () => {
     fetchDocumentData();
   }, [id, TRIGGER]);
 
-  useEffect(() => {
-    // open study modal if coming from "?aiStudy=true"
-    const params = new URLSearchParams(location.search);
-    if (params.get("aiStudy") === "true") {
-      const storedPayload = sessionStorage.getItem("aiStudyPayload");
-      if (storedPayload) {
-        const { parsedPages, studySettings } = JSON.parse(storedPayload);
-        const chunks = createPageAwareChunks(parsedPages, 10000);
-        setStudyChunks(chunks);
-        setStudySettings(studySettings);
-        setIsStudyModalOpen(true);
-      }
-    }
-  }, [location.search]);
+  // useEffect(() => {
+  //   // open study modal if coming from "?aiStudy=true"
+  //   const params = new URLSearchParams(location.search);
+  //   if (params.get("aiStudy") === "true") {
+  //     const storedPayload = sessionStorage.getItem("aiStudyPayload");
+  //     if (storedPayload) {
+  //       const { parsedPages, studySettings } = JSON.parse(storedPayload);
+  //       const chunks = createPageAwareChunks(parsedPages, 10000);
+  //       setStudyChunks(chunks);
+  //       setStudySettings(studySettings);
+  //       setIsStudyModalOpen(true);
+  //     }
+  //   }
+  // }, [location.search]);
 
   const toggleSidePanel = () => setIsSidePanelVisible((prev) => !prev);
   const handleTabChange = (event, newValue) => setActiveTab(newValue);
 
-  const downloadFile = async () => { 
-    await fetch(`${TRIGGER}/api/documents/${id}/download`, { method: "PATCH" });
-    sessionStorage.setItem(`viewed-${id}`, "true");
-    window.open(fileUrl, "_blank"); 
+  // const downloadFile = async () => { 
+  //   await fetch(`${TRIGGER}/api/documents/${id}/download`, { method: "PATCH" });
+  //   sessionStorage.setItem(`viewed-${id}`, "true");
+  //   window.open(fileUrl, "_blank"); 
+  // };
+
+  const downloadFile = async () => {
+    try {
+      // Increment the download count
+      await fetch(`${TRIGGER}/api/documents/${id}/download`, { method: "PATCH" });
+
+      const link = document.createElement("a");
+      link.href = fileUrl;
+      
+      link.download = docResponse.title; 
+
+      document.body.appendChild(link);
+      link.click();
+      
+      document.body.removeChild(link);
+
+    } catch (error) {
+      console.error("Error downloading file:", error);
+    }
   };
 
   const handleAiStudy = async () => {
@@ -164,22 +193,18 @@ const DocumentViewer = () => {
 
       setLoading1(true); // show loading overlay
 
-      // 1️⃣ Ask backend to parse PDF into full text + parsedPages
-      const { data } = await axios.post(`${TRIGGER}/api/parse-pdf`, {
-        url: docResponse.fileUrl
-      });
+      // 1️⃣ Fetch saved chunks from backend
+      const { data } = await axios.get(`${TRIGGER}/api/documents/${docResponse._id}/chunks`);
 
-      if (!data?.parsedPages || data.parsedPages.length === 0) {
+      if (!data?.chunks || data.chunks.length === 0) {
         setLoading1(false);
-        alert("No page-level text could be extracted from this document.");
+        alert("No chunks available for this document.");
         return;
       }
 
-      // 2️⃣ Use your pre-existing chunking function
-      const chunks = createPageAwareChunks(data.parsedPages, 10000);
 
       // 3️⃣ Pass chunks to modal
-      setStudyChunks(chunks);
+      setStudyChunks(data.chunks);
       setIsStudyModalOpen(true);
 
     } catch (err) {
@@ -279,6 +304,7 @@ const DocumentViewer = () => {
   }
 
   function onDocumentLoadSuccess({ numPages }) {
+    console.log("PDF loaded with", numPages, "pages");
     setNumPages(numPages);
   }
 
@@ -292,7 +318,9 @@ const DocumentViewer = () => {
         </div>
       )}
 
-      {/* Document Display */}
+    
+    
+ {/* Document Display */}
       <div className="viewer-container">
         {loading ? (
           <p className="loading-text">Loading document...</p>
@@ -303,12 +331,19 @@ const DocumentViewer = () => {
               Your browser does not support the video tag.
             </video>
           ) :  (
-            <iframe src={`${fileUrl}#toolbar=0`} className="document-frame" title="PDF Viewer" />
+            <iframe
+              src={`https://docs.google.com/gview?url=${encodeURIComponent(fileUrl)}&embedded=true&chrome=false`}
+              className="document-frame"
+              title="Document Viewer"
+              allowFullScreen
+              frameBorder="0"
+            />
           ) 
         ) : (
           <p className="error-text">No file available</p>
         )}
       </div>
+      
 
       {/* AI Study Modal */}
       <AIStudyViewerModal
@@ -365,48 +400,50 @@ const DocumentViewer = () => {
 export default DocumentViewer;
 
 
-  // {/* Document Display */}
-  //     <div className="viewer-container">
-  //       {loading ? (
-  //           <p className="loading-text">Loading document...</p>
-  //       ) : (
-  //           <>
-  //               {fileUrl1 === "<file_url>" ? (
-  //                   <p className="error-text">No file available</p>
 
-  //               ) : (
-  //                   isPdf ? (
-  //                       <div className="pdf-viewer-container">
-  //                           {/* Add a check for fileUrl here */}
-  //                           {fileUrl1 && (
-  //                               <Document
-  //                                   file={fileUrl1}
-  //                                   onLoadSuccess={onDocumentLoadSuccess}
-  //                               >
-  //                                   {Array.from(new Array(numPages), (el, index) => (
-  //                                       <div key={`page-${index + 1}`}>
-  //                                           <Page pageNumber={index + 1} />
-  //                                           <p className="page-number">
-  //                                               Page {index + 1} of {numPages}
-  //                                           </p>
-  //                                       </div>
-  //                                   ))}
-  //                               </Document>
-  //                           )}
-  //                       </div>
-  //                   ) : isVideo ? (
-  //                       <video controls className="video-player">
-  //                           <source src={fileUrl} type="video/mp4" />
-  //                           Your browser does not support the video tag.
-  //                       </video>
-  //                   ) : (
-  //                       <iframe
-  //                           src={`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(fileUrl)}`}
-  //                           className="document-frame"
-  //                           title="Office Document Viewer"
-  //                       />
-  //                   )
-  //               )}
-  //           </>
-  //       )}
-  //     </div>
+
+      // {/* Document Display */}
+      // <div className="viewer-container">
+      //   {loading ? (
+      //       <p className="loading-text">Loading document...</p>
+      //   ) : (
+      //       <>
+      //           {fileUrl === "<file_url>" ? (
+      //               <p className="error-text">No file available</p>
+
+      //           ) : (
+      //               isPdf ? (
+      //                   <div className="pdf-viewer-container">
+      //                       {/* Add a check for fileUrl here */}
+      //                       {fileUrl && (
+      //                           <Document
+      //                               file={fileUrl}
+      //                               onLoadSuccess={onDocumentLoadSuccess}
+      //                           >
+      //                               {Array.from(new Array(numPages), (el, index) => (
+      //                                   <div key={`page-${index + 1}`}>
+      //                                       <Page pageNumber={index + 1} />
+      //                                       <p className="page-number">
+      //                                           Page {index + 1} of {numPages}
+      //                                       </p>
+      //                                   </div>
+      //                               ))}
+      //                           </Document>
+      //                       )}
+      //                   </div>
+      //               ) : isVideo ? (
+      //                   <video controls className="video-player">
+      //                       <source src={fileUrl} type="video/mp4" />
+      //                       Your browser does not support the video tag.
+      //                   </video>
+      //               ) : (
+      //                   <iframe
+      //                       src={`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(fileUrl)}`}
+      //                       className="document-frame"
+      //                       title="Office Document Viewer"
+      //                   />
+      //               )
+      //           )}
+      //       </>
+      //   )}
+      // </div>

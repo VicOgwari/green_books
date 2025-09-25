@@ -244,8 +244,11 @@ const renderItems = (items) => {
   const fileIcons = {
     'application/pdf': 'pdf-icon.png',
     'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx-icon.png',
+    'application/msword': 'docx-icon.png',
     'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'xlsx-icon.png',
-    'application/vnd.ms-powerpoint': 'pptx-icon.png'
+    'application/vnd.ms-powerpoint': 'pptx-icon.png',
+    'application/x-mspowerpoint': 'pptx-icon.png',
+    'application/vnd.openxmlformats-officedocument.presentationml.presentation': 'pptx-icon.png'
   };
 
   const calculateFileHash = async (file) => {
@@ -265,13 +268,13 @@ const renderItems = (items) => {
       const updatedFileDetails = await Promise.all(files.map(async (file) => {
         const hash = await calculateFileHash(file); // Calculate file hash
         return {
-          description: '',
+          description: 'To be described by AIGB.',
           levels: [],
           isTestPaper: false,
           isCourseContent: false,
           backgroundColor: '',
           coverArt: '',
-          useAiDesc: false,
+          useAiDesc: true,
           fileHash: hash // Store file hash
         };
       }));
@@ -389,8 +392,28 @@ const renderItems = (items) => {
           </div>
         ))
       ) : (
-        <p>No departments available for {school}.</p>
+         <div className="school-documents-section">
+          <div className="section-header">
+            <h3>{school} Documents</h3>
+            <div className="section-actions">
+              <button
+                className="add-document-btn"
+                onClick={isSignedIn ? () => setIsModalOpen1(true) : openModal}
+              >
+                + Add Document
+              </button>
+            </div>
+          </div>
+          <div className="documents-container1">
+            {documentsByDepartment[school] && documentsByDepartment[school].length > 0 ? (
+              renderItems(documentsByDepartment[school])
+            ) : (
+              <p>No documents available in {school}.</p>
+            )}
+          </div>
+        </div>
       )}
+      
   
       {isModalOpen && <SignIn closeModal={closeModal} />}
       
@@ -398,6 +421,7 @@ const renderItems = (items) => {
         <DocumentUploadModal
           selectedFiles={files}
           school={school}
+          hasDepartments={departmentList.length > 0}
           departments={departments}
           schoolToIndexMap={schoolToIndexMap}
           modalShow={showModal}

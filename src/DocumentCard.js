@@ -130,28 +130,32 @@ const DocumentCard = ({ document, backgroundColor }) => {
     return title ? title.replace(/\.[^/.]+$/, '') : '';
   };
 
+  const generateSlug = (title) =>
+    title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+
   const openDocument = (e) => {
     e.stopPropagation(); // Prevent parent click event from triggering
   
     const fileUrl = document.title.toLowerCase(); // Convert to lowercase for case-insensitive check
-  
-    if (document.type === "video" || fileUrl.endsWith(".pdf")) {
-      // ✅ Open if it's a video or a PDF document
-      navigate(`/document/${document._id}`);
-    } else if (
-      fileUrl.endsWith(".doc") ||
-      fileUrl.endsWith(".docx") ||
-      fileUrl.endsWith(".ppt") ||
-      fileUrl.endsWith(".pptx") ||
-      fileUrl.endsWith(".xls") ||
-      fileUrl.endsWith(".xlsx")
-    ) {
-      // ⚠️ Show message for Office documents
-      alert("📌 This document format is not supported yet. We're working on adding support for Office files. Check back later!");
-    } else {
-      // ❌ Fallback message for unsupported file types
-      alert("⚠️ Unable to open this document type.");
-    }
+    const slug = generateSlug(document.title);
+    navigate(`/document/${slug}-${document._id}`);
+    // if (document.type === "video" || fileUrl.endsWith(".pdf")) {
+    //   // ✅ Open if it's a video or a PDF document
+    // } 
+    // else if (
+    //   fileUrl.endsWith(".doc") ||
+    //   fileUrl.endsWith(".docx") ||
+    //   fileUrl.endsWith(".ppt") ||
+    //   fileUrl.endsWith(".pptx") ||
+    //   fileUrl.endsWith(".xls") ||
+    //   fileUrl.endsWith(".xlsx")
+    // ) {
+    //   // ⚠️ Show message for Office documents
+    //   alert("📌 This document format is not supported yet. We're working on adding support for Office files. Check back later!");
+    // } else {
+    //   // ❌ Fallback message for unsupported file types
+    //   alert("⚠️ Unable to open this document type.");
+    // }
   };
 
   return (

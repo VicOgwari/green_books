@@ -37,6 +37,7 @@ const AIStudyModal = ({
   const [mime, setMime] = useState(true);
   const [parsedPages, setParsedPages] = useState([]);
   const [uploadedDocId, setUploadedDocId] = useState(null);
+  const [chunks, setChunks] = useState([]);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -109,17 +110,17 @@ const AIStudyModal = ({
   };
 
   const handleAiCheckboxChange = (e) => {
-    if (mime) {
-      const checked = e.target.checked;
-      setUseAiDesc(checked);
+    const checked = e.target.checked;
+    setUseAiDesc(checked);
 
-      const description = checked ? "To be described by AI.GB..." : "";
-      setDescription(description);
-    }else {
-      alert("Only PDF files are supported for AI description.");
-      e.target.checked = false; // Uncheck the box if not a PDF
-      setUseAiDesc(false);
-    }
+    const description = checked ? "To be described by AI.GB..." : "";
+    setDescription(description);
+    // if (mime) {
+    // }else {
+    //   alert("Only PDF files are supported for AI description.");
+    //   e.target.checked = false; // Uncheck the box if not a PDF
+    //   setUseAiDesc(false);
+    // }
   };
 
   const handleLevelChange = (e) => {
@@ -168,14 +169,16 @@ const AIStudyModal = ({
     return hashHex;
   };
 
-
-
+  const generateSlug = (title) =>
+    title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  
   const handleSubmit = async () => {
     if (
       !file ||
       !department ||
       selectedLevels.length === 0 ||
-      !selectedUniversity ||
+      !selectedUniversity || description.trim() === "" ||
+      !selectedSchool ||
       (!isTestPaper && !isCourseContent)
     ) {
       alert('Please fill in all required fields.');
@@ -183,6 +186,15 @@ const AIStudyModal = ({
     }
 
     setUploading(true);
+
+    if (file.type === "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" || file.type === "application/vnd.ms-excel" || file.name.endsWith('.ppt')) {
+        setUseAiDesc(false);
+        setMime(false);
+        setDescription("");
+        alert("Only PDF files are supported for AI description.");
+        alert("You will have to describe it on your own.");
+        return;
+      }
 
     try {
       // ✅ Check for duplicates
@@ -219,6 +231,7 @@ const AIStudyModal = ({
         fileUrl: "",
         coverArt: "",
         type: "book",
+        chunks: chunks || [],
         token: localStorage.getItem("token"),
       };
 
@@ -242,22 +255,48 @@ const AIStudyModal = ({
           try {
             // ✅ Generate AI description & parsed pages
             setLoadingDesc(true);
-            const aiRes = await axios.post(`${TRIGGER}/api/describe-doc`, {
-              fileUrl: downloadURL,
-            });
+            console.log("File type:", file.type);
+              if (file.type === "application/pdf" || 
+                  file.type === "application/vnd.ms-powerpoint" || 
+                  file.type === "application/x-mspowerpoint" || 
+                  file.type === "application/msword" || 
+                  file.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" || 
+                  file.type === "application/vnd.openxmlformats-officedocument.presentationml.presentation") {
+                    console.log("Requesting AI description for:", file.name);
+                try {
+                  const aiRes = await axios.post(`${TRIGGER}/api/describe-doc`, { 
+                    fileUrl: downloadURL, 
+                    fileType: file.type 
+                  });
+                  const aiDescription = aiRes.data.description;
+                 if (aiDescription && aiDescription.trim() !== "") {
+                    setDescription(aiDescription);
+                    metadata.description = aiDescription;
+                    metadata.chunks = aiRes.data.chunks || [];
+                    metadata.parsedPages = aiRes.data.parsedPages || "";
+                    metadata.backgroundColor = backgroundColor;
+                    setParsedPages(aiRes.data.parsedPages || []);
+                    setChunks(aiRes.data.chunks || []);
+                  }
+                  
 
-            const aiDescription = aiRes.data.description;
-            const parsedPages = aiRes.data.parsedPages;
+                   if (aiDescription?.trim()) {
+                    setUserOriginalDesc(description || "");
+                    setAiOverrodeDesc(true);
+                    setDescription(aiDescription);
+                    metadata.description = aiDescription;
+                  }
 
-            if (aiDescription?.trim()) {
-              setUserOriginalDesc(description || "");
-              setAiOverrodeDesc(true);
-              setDescription(aiDescription);
-              metadata.description = aiDescription;
-            }
+                } catch (descErr) {
+                  console.error("❌ AI description failed:", descErr);
+                  alert("AI failed to describe the document.");
+                  alert("Re-upload document.");
+                  setUploading(false);
+                  return;
+                }
+              }
 
-            metadata.parsedPages = parsedPages || "";
-            metadata.backgroundColor = backgroundColor;
+            
 
             // ✅ Save to MongoDB
             const saveRes = await axios.post(`${TRIGGER}/api/documents`, metadata, {
@@ -277,6 +316,8 @@ const AIStudyModal = ({
             setLoadingDesc(false);
 
             // ✅ 🔔 Notify subscribers (department + school)
+            const slug = generateSlug(metadata.title);
+
             await fetch(`${TRIGGER}/notify/book`, {
               method: "POST",
               headers: { "Content-Type": "application/json" },
@@ -284,15 +325,17 @@ const AIStudyModal = ({
                 topics: [department, selectedSchool], // notify both dept + school
                 title: `📚 New Document in ${department}`,
                 body: `${metadata.publisher} uploaded "${metadata.title}"`,
-                url: `https://greenbooks.co.ke/document/${saveRes.data._id}`, // link to doc
+                url: `https://greenbooks.co.ke/document/${slug}-${saveRes.data._id}`, // link to doc
               }),
             });
 
           } catch (descErr) {
             console.error("❌ AI description or upload failed:", descErr);
             alert("Failed to generate description or upload.");
+            alert("You can still study the document, but you'll need to provide your own description.");
             setUploading(false);
             setLoadingDesc(false);
+            return;
           }
         }
       );

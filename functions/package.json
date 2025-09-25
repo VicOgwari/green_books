@@ -29,12 +29,17 @@
     "google-auth-library": "^9.15.1",
     "helmet": "^8.1.0",
     "html-to-text": "^9.0.5",
+    "isbot": "^5.1.30",
+    "mammoth": "^1.11.0",
     "moment": "^2.30.1",
     "mongoose": "^8.10.0",
     "multer": "^1.4.5-lts.1",
     "nodemailer": "^6.10.0",
     "pdf-parse": "^1.1.1",
-    "pdfjs-dist": "^5.4.54"
+    "pdfjs-dist": "^5.4.54",
+    "pptx2json": "^0.0.10",
+    "unzipper": "^0.12.3",
+    "xml2js": "^0.6.2"
   },
   "devDependencies": {
     "firebase-functions-test": "^3.1.0"
