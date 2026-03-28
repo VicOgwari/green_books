@@ -46,6 +46,8 @@
  * limitations under the License.
  */
 
+/*! For license information please see browser.umd.js.LICENSE.txt */
+
 /**
  * @license
  * Copyright 2017 Google LLC

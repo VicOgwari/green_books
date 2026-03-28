@@ -438,10 +438,20 @@ const chunkSchema = new mongoose.Schema({
   startPage: { type: Number, required: true },
   endPage: { type: Number, required: true },
   text: { type: String, required: true },
+  embedding: {      // vector representation
+    type: [Number],     
+    required: true
+  },
   aiResponse: { type: String, default: "" },
   updatedAt: { type: Date, default: Date.now }
 });
 
+const OCRCacheSchema = new mongoose.Schema({
+  fileHash: { type: String, required: true, unique: true },
+  parsedPages: { type: Array, required: true },
+  totalPages: { type: Number, required: true },
+  createdAt: { type: Date, default: Date.now }
+});
 
 
 // Create a general data schema model
@@ -464,6 +474,7 @@ const Message = mongoose.model('Message', messageSchema);
 const Book = mongoose.model("Book", bookSchema);
 const Notification = mongoose.model("Notification", notificationSchema);
 const Chunk = mongoose.model("Chunk", chunkSchema);
+const OCRCache = mongoose.model("OCRCache", OCRCacheSchema);
 
 
 // Exporting the models
@@ -478,5 +489,6 @@ module.exports = {
   Message,
   Book,
   Notification,
-  Chunk
+  Chunk, 
+  OCRCache
 };

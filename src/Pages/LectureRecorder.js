@@ -1,6 +1,7 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
+import './LectureRecorder.css';
 
 const LectureRecorder = () => {
   const { state } = useLocation();
@@ -69,6 +70,12 @@ const LectureRecorder = () => {
         ]);
       }
 
+      if (includeCamera && videoRef.current?.requestPictureInPicture) {
+        setTimeout(() => {
+          videoRef.current.requestPictureInPicture().catch(() => {});
+        }, 1000);
+      }
+
       setRecordedChunks([]);
 
       const mediaRecorder = new MediaRecorder(combinedStream, {
@@ -106,6 +113,23 @@ const LectureRecorder = () => {
       }
     }
   };
+
+  const handlePictureInPicture = async (videoElement) => {
+    if (!videoElement) return;
+
+    try {
+      if (document.pictureInPictureElement) {
+        await document.exitPictureInPicture();
+      } else if (videoElement.requestPictureInPicture) {
+        await videoElement.requestPictureInPicture();
+      } else {
+        alert("Picture-in-Picture not supported in this browser.");
+      }
+    } catch (err) {
+      console.error("Error with Picture-in-Picture:", err);
+    }
+  };
+
 
   const handleCameraToggle = () => {
     setIncludeCamera((prevState) => !prevState);
@@ -178,12 +202,20 @@ const LectureRecorder = () => {
             Include Camera
           </label>
 
+          <button
+            className="pip-button"
+            onClick={() => handlePictureInPicture(videoRef.current)}
+            disabled={!videoRef.current}
+          >
+            📺 Pop Out Camera
+          </button>
+
+
           {/* Start/Stop Recording Buttons */}
-          <div className="buttons">
-            {!isRecording ? (
+           {!isRecording ? (
               <button
                 onClick={handleStartRecording}
-                className="primary-button"
+                className="pip-button"
               >
                 🎬 Start Recording
               </button>
@@ -195,7 +227,6 @@ const LectureRecorder = () => {
                 ⏹ Stop Recording
               </button>
             )}
-          </div>
 
           {/* Recording Status Indicator */}
           {isRecording && <p className="recording-cue">🔴 Recording in Progress...</p>}
@@ -231,115 +262,5 @@ const LectureRecorder = () => {
   
 };
 
-const styles = {
-  container: {
-    display: 'flex',
-    height: '100vh',
-    backgroundColor: '#1e1e2f', // Background color for a modern look
-  },
-  leftSection: {
-    flex: '0 0 300px',
-    padding: '20px',
-    borderRight: '2px solid #3a3a5c', // Slightly darker for better contrast
-    boxSizing: 'border-box',
-    overflowY: 'auto',
-    backgroundColor: '#28283a', // Background color for left section
-    borderRadius: '8px 0 0 8px', // Rounded left side
-    boxShadow: '2px 0 5px rgba(0, 0, 0, 0.5)', // Subtle shadow for depth
-  },
-  controlPanel: {
-    marginBottom: '20px',
-    fontSize: '1.1em', // Slightly larger for readability
-  },
-  cameraPreview: {
-    marginTop: '20px',
-    borderRadius: '8px', // Rounded corners for video preview
-    overflow: 'hidden', // Prevent overflow
-  },
-  cameraVideo: {
-    width: '100%',
-    height: 'auto',
-    borderRadius: '8px', // Rounded corners for video
-    boxShadow: '0 2px 10px rgba(0, 0, 0, 0.3)', // Shadow for depth
-  },
-  buttons: {
-    marginTop: '20px',
-    display: 'flex',
-    justifyContent: 'space-between',
-    gap: '10px', // Space between buttons
-  },
-  recordingCue: {
-    color: '#ff5757', // Bright red for visibility
-    marginTop: '10px',
-    fontWeight: 'bold',
-    textAlign: 'center', // Center align
-  },
-  rightSection: {
-    flex: '1',
-    padding: '20px',
-    overflowY: 'auto',
-    backgroundColor: '#1b1b2e', // Background for right section
-    borderRadius: '0 8px 8px 0', // Rounded right side
-    boxShadow: '-2px 0 5px rgba(0, 0, 0, 0.5)', // Shadow for depth
-  },
-  documentTitle: {
-    whiteSpace: 'nowrap',
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-    fontSize: '1.2em', // Slightly larger for emphasis
-    color: '#e0e0ff', // Light color for contrast
-    marginBottom: '10px', // Spacing below title
-  },
-  pdfViewer: {
-    width: '100%',
-    height: 'calc(100vh - 80px)', // Adjust for title height and padding
-    border: 'none',
-    borderRadius: '8px', // Rounded corners
-    boxShadow: '0 2px 10px rgba(0, 0, 0, 0.3)', // Shadow for depth
-  },
-  title: {
-    display: '-webkit-box', // Use flexbox layout
-    WebkitBoxOrient: 'vertical', // Set the orientation to vertical
-    overflow: 'hidden', // Hide overflow
-    WebkitLineClamp: 2, // Limit to 2 lines
-    textOverflow: 'ellipsis', // Show ellipsis for overflowing text
-    fontSize: '0.9em', 
-    color: '#e0e0ff', 
-    marginBottom: '10px', 
-  },
-  
-};
-
-
-const buttonStyles = {
-  base: {
-    padding: "10px 20px",
-    fontSize: "16px",
-    borderRadius: "5px",
-    border: "none",
-    cursor: "pointer",
-    transition: "background-color 0.3s, transform 0.2s",
-  },
-  primary: {
-    backgroundColor: "#42ba96",
-    color: "#fff",
-  },
-  secondary: {
-    backgroundColor: "#ff4d4d",
-    color: "#fff",
-  },
-  download: {
-    backgroundColor: "#2575fc",
-    color: "#fff",
-  },
-  upload: {
-    backgroundColor: "#ff9800",
-    color: "#fff",
-  },
-  hover: {
-    backgroundColor: "#6a6a99",
-    transform: "scale(1.05)",
-  },
-};
 
 export default LectureRecorder;

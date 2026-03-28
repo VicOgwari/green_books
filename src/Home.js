@@ -11,19 +11,23 @@ import LoadingScreen from './Pages/LoadingScreen';
 import { requestPermission } from "../src/friebaseConfig";
 import AIStudyModal from './AIStudyModal';
 import AIStudyViewerModal from './AIStudyViewerModal';
+import { set } from 'mongoose';
 
 const Home = ({ schools, userId }) => {
   const [blogPosts, setBlogPosts] = useState([]);
   const [isSignedIn, setIsSignedIn] = useState(false);
+  const [userName, setUserName] = useState("");
+  const [userId1, setUserId1] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("");
   const [selectedSubCategory, setSelectedSubCategory] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [selectedBookId, setSelectedBookId] = useState(null);
   const [showStudyModal, setShowStudyModal] = useState(false);
-  const [visibleCount, setVisibleCount] = useState(6); // Initial count for pagination
+  const [visibleCount, setVisibleCount] = useState(10); // Initial count for pagination
   const [aiStudyOpen, setAiStudyOpen] = useState(false);
   const [studyPayload, setStudyPayload] = useState(null);
+  const [totalPosts, setTotalPosts] = useState(0);
 
 
   const bottomRef = useRef(null);
@@ -140,33 +144,55 @@ const Home = ({ schools, userId }) => {
 };
 
 
+const fetchBlogPosts = async (append = false, filters = {}) => {
+  try {
+    setLoading(true);
+    const params = new URLSearchParams({
+      limit: 10,
+      skip: append ? blogPosts.length : 0,
+      ...(filters.category && { category: filters.category }),
+      ...(filters.subCategory && { subCategory: filters.subCategory }),
+      ...(filters.trending && { trending: filters.trending }),
+    }).toString();
+
+    const response = await axios.get(`${TRIGGER}/api/blogs?${params}`);
+    const { blogs, total } = response.data;
+
+    setBlogPosts((prev) => (append ? [...prev, ...blogs] : blogs));
+    setTotalPosts(total);
+  } catch (error) {
+    console.error("Error fetching blog posts:", error);
+  } finally {
+    setLoading(false);
+  }
+};
+
+
+  // Initial load
   useEffect(() => {
-  const fetchBlogPosts = async () => {
-    try {
-      const token = localStorage.getItem("token");
-      if (token) {
-        jwtDecode(token);
-        setIsSignedIn(true);
-        requestPermission();
-      }
+    const token = localStorage.getItem('token');
+    const userName = localStorage.getItem('userName');
 
-      const response = await axios.get(`${TRIGGER}/api/blogs?limit=${10}&skip=${visibleCount * 10}`);
-      const { blogs, total } = response.data;
-
-      // Append if it's not the first page
-      setBlogPosts((prev) => (visibleCount === 0 ? response.data : [...prev, ...response.data]));
-      setVisibleCount(prev => prev + 1); // Or update based on your paging logic
-
-    } catch (error) {
-      console.error("Error fetching blog posts:", error);
-    } finally {
-      setLoading(false);
+    if (userName) {
+      setUserName(userName);
     }
-  };
-  
+    if (token) {
+      setIsSignedIn(true)
+      const decoded = jwtDecode(token);
+      setUserId1(decoded.userId);
+    }
+    fetchBlogPosts(false);
+  }, []);
 
-  fetchBlogPosts();
-}, []);
+  // Load More
+  const handleLoadMore = () => {
+    setVisibleCount((prev) => prev + 6);
+    fetchBlogPosts(true, {
+      category: selectedCategory !== 'trending' ? selectedCategory : undefined,
+      subCategory: selectedSubCategory,
+      trending: selectedCategory === 'trending' ? true : undefined,
+    })
+  };
 
   // if (loading) return <LoadingScreen />;
 
@@ -189,14 +215,16 @@ const Home = ({ schools, userId }) => {
     window.open(`/blog-post/${slug}-${post._id}`, '_blank');
   };
 
-  const filteredPosts = blogPosts.filter((post) =>
-    (!selectedCategory || post.category === selectedCategory) &&
-    (!selectedSubCategory || post.subCategory === selectedSubCategory)
-  ).reverse();
+  const filteredPosts = [...blogPosts].filter(
+    (post) =>
+      (!selectedCategory || post.category === selectedCategory) &&
+      (!selectedSubCategory || post.subCategory === selectedSubCategory)
+  );
 
   const displayedPosts = selectedBookId
     ? filteredPosts.filter((post) => post.bookId === selectedBookId)
     : filteredPosts;
+
 
   function stripTagsWithSpacing(html) {
     return html
@@ -269,9 +297,21 @@ const Home = ({ schools, userId }) => {
                   onClick={() => {
                     setSelectedCategory('');
                     setSelectedSubCategory('');
+                    fetchBlogPosts(false); // reset to all
                   }}
                 >
                   All
+                </span>
+
+                <span
+                  className={`chip ${selectedCategory === 'trending' ? 'active' : ''}`}
+                  onClick={() => {
+                    setSelectedCategory('trending');
+                    setSelectedSubCategory('');
+                    fetchBlogPosts(false, { trending: true });
+                  }}
+                >
+                  🔥 Trending
                 </span>
 
                 {Object.keys(subCategories).map((cat, idx) => (
@@ -281,6 +321,7 @@ const Home = ({ schools, userId }) => {
                     onClick={() => {
                       setSelectedCategory(cat);
                       setSelectedSubCategory('');
+                      fetchBlogPosts(false, { category: cat });
                     }}
                   >
                     {cat}
@@ -288,17 +329,24 @@ const Home = ({ schools, userId }) => {
                 ))}
               </div>
 
+              {selectedCategory && selectedCategory !== 'trending' && (
+                <select
+                  value={selectedSubCategory}
+                  onChange={(e) => {
+                    const sub = e.target.value;
+                    setSelectedSubCategory(sub);
+                    fetchBlogPosts(false, { category: selectedCategory, subCategory: sub });
+                  }}
+                >
+                  <option value="">All</option>
+                  {subCategories[selectedCategory].map((sub, idx) => (
+                    <option key={idx} value={sub}>
+                      {sub}
+                    </option>
+                  ))}
+                </select>
+              )}
 
-              <div>
-                {selectedCategory && (
-                  <select value={selectedSubCategory} onChange={(e) => setSelectedSubCategory(e.target.value)}>
-                    <option value="">All</option>
-                    {subCategories[selectedCategory].map((sub, idx) => (
-                      <option key={idx} value={sub}>{sub}</option>
-                    ))}
-                  </select>
-                )}
-              </div>
             </div>
 
             {selectedBookId && (
@@ -372,19 +420,17 @@ const Home = ({ schools, userId }) => {
             </div>
 
             {/* Load More Button */}
-            {displayedPosts.length > visibleCount && (
+            {blogPosts.length < totalPosts && (
               <div className="view-all-container" style={{ display: 'flex', justifyContent: 'center', marginTop: '20px' }}>
-                <button className="view-all-btn" onClick={() => setVisibleCount(prev => prev + 10)}>
-                  ➕ Load More Posts
+                <button className="view-all-btn" onClick={handleLoadMore} disabled={loading}>
+                  {loading ? "⏳ Loading..." : "➕ Load More Posts"}
                 </button>
 
-                <button style={{marginLeft: '10px'}} className="view-all-btn" onClick={() => navigate("/blogs")}>
+                <button style={{ marginLeft: '10px' }} className="view-all-btn" onClick={() => navigate("/blogs")}>
                   📖 View All Blog Posts
                 </button>
               </div>
-              
             )}
-
 
             
           </section>

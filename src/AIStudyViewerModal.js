@@ -25,6 +25,8 @@ const AIStudyViewerModal = ({
   const [muted, setMuted] = useState(false);
   const [error, setError] = useState('');
   const [studyChunks, setStudyChunks] = useState(chunks || []);
+  const [showFullResponse, setShowFullResponse] = useState(false);
+  const [showChunkText, setShowChunkText] = useState(false);
   const abortControllerRef = useRef(null);
 
   // Reset modal state on open
@@ -47,6 +49,7 @@ const AIStudyViewerModal = ({
   };
 
   const handleChunkSelect = async (index) => {
+    setShowFullResponse(false);
     setError("");
     setSelectedChunkIndex(index);
     setAIResponse("");
@@ -173,34 +176,66 @@ const AIStudyViewerModal = ({
         ) : aiResponse ? (
           <div className="ai-output">
             <h4>
-              📝 Study Guide for Section {selectedChunkIndex + 1}
+              {showChunkText
+                ? `📄 Original Text (Section ${selectedChunkIndex + 1})`
+                : `📝 Study Guide for Section ${selectedChunkIndex + 1}`}
+              
+              {/* Toggle View */}
               <button
-                className="mute-btn"
-                onClick={() => setMuted((prev) => !prev)}
+                className="toggle-btn"
+                onClick={() => setShowChunkText((prev) => !prev)}
               >
-                {muted ? '🔇 Unmute' : '🔊 Mute'}
+                {showChunkText ? "Show AI Response 🤖" : "Show Chunk Text 📄"}
               </button>
-            </h4>
-            <TypingText fullText={aiResponse} muted={muted} />
 
-            {/* Feedback Actions */}
-            <div className="feedback-actions">
-              <button
-                onClick={() => onUseFeedback?.('comment')}
-                className="action-btn comment"
-                disabled={loading}
-              >
-                💬 Use as Comment
-              </button>
-              <button
-                onClick={() => onUseFeedback?.('blog')}
-                className="action-btn blog"
-                disabled={loading}
-              >
-                📝 Post as Blog
-              </button>
-            </div>
+              {/* Mute only makes sense for AI response */}
+              {!showChunkText && !showFullResponse && (
+                <button
+                  className="mute-btn"
+                  onClick={() => setMuted((prev) => !prev)}
+                >
+                  {muted ? "🔇 Unmute" : "🔊 Mute"}
+                </button>
+              )}
+            </h4>
+
+            {showChunkText ? (
+              <div className="chunk-text">
+                <pre>{chunks[selectedChunkIndex].text}</pre>
+              </div>
+            ) : (
+              <TypingText fullText={aiResponse} muted={muted} />
+            )}
+
+            {/* Feedback actions only for AI response */}
+            {!showChunkText && (
+              <div className="feedback-actions">
+                {!showFullResponse && (
+                  <button
+                    onClick={() => setShowFullResponse(true)}
+                    className="action-btn skip"
+                  >
+                    ⏩ Show Full Response
+                  </button>
+                )}
+                <button
+                  onClick={() => onUseFeedback?.("comment")}
+                  className="action-btn comment"
+                  disabled={loading}
+                >
+                  💬 Use as Comment
+                </button>
+                <button
+                  onClick={() => onUseFeedback?.("blog")}
+                  className="action-btn blog"
+                  disabled={loading}
+                >
+                  📝 Post as Blog
+                </button>
+              </div>
+            )}
           </div>
+
         ) : (
           <p className="empty-msg">Start by selecting a section and asking a question.</p>
         )}

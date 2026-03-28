@@ -1,11 +1,12 @@
 import { useState, useEffect } from "react";
-import { useParams, useLocation } from "react-router-dom";
+import { useParams, useLocation, useNavigate } from "react-router-dom";
 import { Tabs, Tab } from "@mui/material";
 import axios from "axios";
 import { jwtDecode } from "jwt-decode";
 import CommentsSection from "./CommentsSection";
 import ContributorsSection from "./ContributorsSection";
 import AIStudyViewerModal from "../AIStudyViewerModal";
+import SignIn from "../Auth/SignIn";
 import "./DocumentViewer.css";
 import { Document, Page, pdfjs } from 'react-pdf';
 import 'react-pdf/dist/esm/Page/AnnotationLayer.css';
@@ -14,7 +15,6 @@ import 'react-pdf/dist/esm/Page/TextLayer.css';
 
 pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.min.mjs`;
 
-console.log("PDF Worker:", pdfjs.GlobalWorkerOptions.workerSrc);
 
 
 const DocumentViewer = () => {
@@ -35,6 +35,7 @@ const DocumentViewer = () => {
   const [activeTab, setActiveTab] = useState(0);
   const [isSidePanelVisible, setIsSidePanelVisible] = useState(false);
   const [numPages, setNumPages] = useState(null);
+  const [isSignedIn, setIsSignedIn] = useState(false);
   // AI study states
   const [isStudyModalOpen, setIsStudyModalOpen] = useState(false);
   const [studyChunks, setStudyChunks] = useState([]);
@@ -56,15 +57,15 @@ const DocumentViewer = () => {
       try {
         setLoading(true);
 
-        // track unique views
+        // ✅ Track unique views
         const viewed = sessionStorage.getItem(`viewed-${id}`);
         if (!viewed) {
           await fetch(`${TRIGGER}/api/documents/${id}/view`, { method: "PATCH" });
           sessionStorage.setItem(`viewed-${id}`, "true");
         }
 
-        // fetch document
-        const response = await axios.get(`${TRIGGER}/document/${slugAndId}`);
+        // ✅ Fetch clean JSON document
+        const response = await axios.get(`${TRIGGER}/api/documents/${id}`);
         const documentData = response.data;
 
         if (!documentData || !documentData.fileUrl) {
@@ -72,7 +73,7 @@ const DocumentViewer = () => {
           return;
         }
 
-        // detect type
+        // ✅ Detect type
         if (documentData.type === "video") {
           setIsVideo(true);
         } else if (documentData.title.endsWith(".pdf")) {
@@ -83,15 +84,14 @@ const DocumentViewer = () => {
           documentData.title.endsWith(".ppt") ||
           documentData.title.endsWith(".pptx")
         ) {
-          console.log("Office document detected:", documentData.fileUrl);
           setIsOffice(true);
         }
 
         setDocResponse(documentData);
         setFileUrl(documentData.fileUrl);
         fileUrl1 = documentData.fileUrl;
-        
 
+        // ✅ Study settings
         setStudySettings({
           school: documentData.school || "",
           department: documentData.department || "",
@@ -101,6 +101,7 @@ const DocumentViewer = () => {
           query: documentData.query || "",
         });
 
+        // ✅ Fetch publisher
         fetchPublisherData(documentData.publisherId);
       } catch (error) {
         console.error("Error fetching document data:", error);
@@ -121,7 +122,11 @@ const DocumentViewer = () => {
     const fetchUserData = async (userId) => {
       try {
         const token = localStorage.getItem("token");
-        if (!token) return;
+        if (!token) {
+          setIsSignedIn(false);
+          return;
+        }
+        setIsSignedIn(true);
         const currentUserResponse = await axios.get(`${TRIGGER}/api/users/${userId}`, {
           headers: { Authorization: `Bearer ${token}` },
         });
@@ -140,6 +145,7 @@ const DocumentViewer = () => {
     fetchDocumentData();
   }, [id, TRIGGER]);
 
+
   // useEffect(() => {
   //   // open study modal if coming from "?aiStudy=true"
   //   const params = new URLSearchParams(location.search);
@@ -157,7 +163,8 @@ const DocumentViewer = () => {
 
   const toggleSidePanel = () => setIsSidePanelVisible((prev) => !prev);
   const handleTabChange = (event, newValue) => setActiveTab(newValue);
-
+  const navigate = useNavigate();
+  const closeModal = () => navigate('/');
   // const downloadFile = async () => { 
   //   await fetch(`${TRIGGER}/api/documents/${id}/download`, { method: "PATCH" });
   //   sessionStorage.setItem(`viewed-${id}`, "true");
@@ -185,33 +192,37 @@ const DocumentViewer = () => {
   };
 
   const handleAiStudy = async () => {
-    try {
-      if (!docResponse?.fileUrl) {
-        alert("No file URL available for this document.");
-        return;
+    if (isSignedIn) {
+      try {
+        if (!docResponse?.fileUrl) {
+          alert("No file URL available for this document.");
+          return;
+        }
+
+        setLoading1(true); // show loading overlay
+
+        // 1️⃣ Fetch saved chunks from backend
+        const { data } = await axios.get(`${TRIGGER}/api/documents/${docResponse._id}/chunks`);
+
+        if (!data?.chunks || data.chunks.length === 0) {
+          setLoading1(false);
+          alert("No chunks available for this document.");
+          return;
+        }
+
+
+        // 3️⃣ Pass chunks to modal
+        setStudyChunks(data.chunks);
+        setIsStudyModalOpen(true);
+
+      } catch (err) {
+        console.error("Error starting AI study:", err);
+        alert("Failed to prepare study content. Please try again.");
+      } finally {
+        setLoading1(false); // hide loading overlay
       }
-
-      setLoading1(true); // show loading overlay
-
-      // 1️⃣ Fetch saved chunks from backend
-      const { data } = await axios.get(`${TRIGGER}/api/documents/${docResponse._id}/chunks`);
-
-      if (!data?.chunks || data.chunks.length === 0) {
-        setLoading1(false);
-        alert("No chunks available for this document.");
-        return;
-      }
-
-
-      // 3️⃣ Pass chunks to modal
-      setStudyChunks(data.chunks);
-      setIsStudyModalOpen(true);
-
-    } catch (err) {
-      console.error("Error starting AI study:", err);
-      alert("Failed to prepare study content. Please try again.");
-    } finally {
-      setLoading1(false); // hide loading overlay
+    } else {
+      alert("Please sign in to use the AI study feature.");
     }
   };
 
@@ -318,8 +329,9 @@ const DocumentViewer = () => {
         </div>
       )}
 
-    
-    
+
+    {!isSignedIn && <SignIn closeModal={closeModal} />}
+
  {/* Document Display */}
       <div className="viewer-container">
         {loading ? (
@@ -332,10 +344,11 @@ const DocumentViewer = () => {
             </video>
           ) :  (
             <iframe
-              src={`https://docs.google.com/gview?url=${encodeURIComponent(fileUrl)}&embedded=true&chrome=false`}
+              src={`https://docs.google.com/gview?url=${encodeURIComponent(fileUrl)}&embedded=true`}
               className="document-frame"
               title="Document Viewer"
               allowFullScreen
+              onLoad={goToPdfPage(1)}
               frameBorder="0"
             />
           ) 
